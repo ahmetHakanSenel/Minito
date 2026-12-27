@@ -8,10 +8,12 @@ import {
   StatusBar,
   TextInput,
   Modal,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -154,6 +156,8 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
 
   const handleSuggestSubtasks = async () => {
     if (!title.trim()) return;
+    // The suggestions come below this button, which is where the keyboard would cover them.
+    Keyboard.dismiss();
     suggestionRequest.current += 1;
     const request = suggestionRequest.current;
     setIsGenerating(true);
@@ -282,6 +286,8 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
               onPress={handleSuggestSubtasks}
               disabled={!title.trim() || isGenerating}
               accessibilityRole="button"
+              // Without a label Android goes on calling it "busy" after it is done.
+              accessibilityLabel={isGenerating ? t('planner.suggesting') : t('planner.suggest')}
               accessibilityState={{ disabled: !title.trim() || isGenerating, busy: isGenerating }}
             >
               <ListPlus size={18} color="#FFFFFF" strokeWidth={2} />
@@ -676,7 +682,7 @@ export default function PlannerScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const caps = useCaps();
-  const { projects, addProject } = useProjects();
+  const { projects, isAwaitingFirstSync, addProject } = useProjects();
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   // The setup sheet is heavy, so it is built once the planner itself is on screen and still.
@@ -735,7 +741,7 @@ export default function PlannerScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       <BehindSessionSetup>
@@ -770,8 +776,8 @@ export default function PlannerScreen() {
             {sortedProjects.length === 0 && (
               <EmptyState
                 icon={ListChecks}
-                title={t('planner.emptyTitle')}
-                description={t('planner.emptyText')}
+                title={t(isAwaitingFirstSync ? 'planner.unsyncedTitle' : 'planner.emptyTitle')}
+                description={t(isAwaitingFirstSync ? 'planner.unsyncedText' : 'planner.emptyText')}
                 action={{ label: t('planner.emptyAction'), onPress: () => setShowAddModal(true) }}
               />
             )}
@@ -788,8 +794,9 @@ export default function PlannerScreen() {
               ))}
             </View>
 
-            {/* Bottom padding for the docked bar and device gesture area */}
-            <View style={{ height: 80 + insets.bottom }} />
+            {/* Room for the docked bar, and for the sound button above it: the last card can be
+                scrolled clear of both. */}
+            <View style={{ height: 140 + insets.bottom }} />
           </ScrollView>
         </KeyboardAvoidingView>
 
@@ -801,21 +808,35 @@ export default function PlannerScreen() {
           onCrisis={() => router.push('/panic')}
         />
 
-        {/* The one way to add a project, docked clear of the system gesture area. */}
-        <View style={[styles.dockedBottomBar, { paddingBottom: insets.bottom }]}>
-          {Platform.OS === 'ios' ? (
-            <BlurView intensity={80} tint="dark" style={styles.bottomBarSurface}>
-              {addButton}
-            </BlurView>
-          ) : (
-            // Android's blur is costly and uneven across versions; a flat surface reads the same.
-            <View style={[styles.bottomBarSurface, styles.androidBottomBar]}>{addButton}</View>
-          )}
-        </View>
+        {/* Docked clear of the system gesture area. An empty planner has the button in its middle. */}
+        {sortedProjects.length > 0 ? (
+          <View style={styles.dockedBottomBar}>
+            {Platform.OS === 'ios' ? (
+              <BlurView
+                intensity={80}
+                tint="dark"
+                style={[styles.bottomBarSurface, { paddingBottom: insets.bottom }]}
+              >
+                {addButton}
+              </BlurView>
+            ) : (
+              // Android's blur is costly and uneven across versions; a flat surface reads the same.
+              <View
+                style={[
+                  styles.bottomBarSurface,
+                  styles.androidBottomBar,
+                  { paddingBottom: insets.bottom },
+                ]}
+              >
+                {addButton}
+              </View>
+            )}
+          </View>
+        ) : null}
       </BehindSessionSetup>
 
       {isSheetBuilt ? <SessionSetupModal /> : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -871,8 +892,9 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
+  // Covers the system's strip as well, or the cards would show again below the bar.
   bottomBarSurface: {
-    height: 60,
+    minHeight: 60,
     justifyContent: 'center',
     alignItems: 'center',
   },

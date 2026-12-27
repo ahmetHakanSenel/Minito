@@ -7,6 +7,7 @@ import Animated, {
   LinearTransition,
   useSharedValue,
   useAnimatedStyle,
+  useReducedMotion,
   withSpring,
   withTiming,
   Easing,
@@ -297,6 +298,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
   // ANIMATIONS
   // ========================================================================
 
+  const reducedMotion = useReducedMotion();
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
@@ -317,7 +319,9 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
   return (
     <AnimatedView
       entering={FadeIn.duration(200)}
-      layout={LinearTransition.duration(200)}
+      // With reduced motion Reanimated skips the transition and the new size along with it: the open
+      // card kept its closed height, and the next one was drawn over it.
+      layout={reducedMotion ? undefined : LinearTransition.duration(200)}
       style={styles.item}
     >
       {/* Project Card */}
@@ -351,7 +355,9 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
           {/* Progress Bar - Animated */}
           <View style={styles.progressContainer}>
             <AnimatedProgressBar progress={project.progress} color={project.color} />
-            <Text style={styles.progressText}>{project.progress}%</Text>
+            <Text style={styles.progressText} numberOfLines={1}>
+              {project.progress}%
+            </Text>
           </View>
         </TouchableOpacity>
 
@@ -477,7 +483,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.6)',
-    width: 36,
+    minWidth: 36,
     textAlign: 'right',
   },
   nextStepContainer: {
