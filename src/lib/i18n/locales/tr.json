@@ -285,7 +285,8 @@
         "body": "Güvendiğin bir arkadaşın, aile üyen ya da profesyonel bir destek hattı varsa, onlarla iletişime geçmeyi düşünebilirsin. İhtiyaç duyduğunda yardım istemek güçsüzlük değil, güç göstergesidir."
       }
     },
-    "callLine": "Ara: {{number}}"
+    "callLine": "Ara: {{number}}",
+    "callFailed": "Arama bu cihazda açılamadı. Başka bir telefondan {{number}} numarasını arayabilirsin."
   },
   "feedback": {
     "question": "Adımlar sana uygun muydu?",

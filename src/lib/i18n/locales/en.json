@@ -285,7 +285,8 @@
         "body": "If you have a trusted friend, family member, or professional support line, consider reaching out to them. Asking for help when you need it is not a sign of weakness, but of strength."
       }
     },
-    "callLine": "Call {{number}}"
+    "callLine": "Call {{number}}",
+    "callFailed": "This device couldn't open the call. You can call {{number}} from another phone."
   },
   "feedback": {
     "question": "Were these steps the right size?",
