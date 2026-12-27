@@ -113,7 +113,12 @@ export const FloatingAudioButton: React.FC<FloatingAudioButtonProps> = ({ isInFo
         </TouchableOpacity>
       </Animated.View>
 
-      <BottomSheet visible={isSheetOpen} onClose={closeSheet} title={t('audio.title')}>
+      <BottomSheet
+        visible={isSheetOpen}
+        onClose={closeSheet}
+        title={t('audio.title')}
+        coversApp={!isInFocus}
+      >
         <SoundList onScreen={isSheetOpen} />
       </BottomSheet>
     </>

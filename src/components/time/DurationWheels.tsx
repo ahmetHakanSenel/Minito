@@ -180,18 +180,21 @@ const Wheel = React.memo(function Wheel({
         if (next >= 0 && next < count) onSettled(field, next);
       }}
     >
-      <WheelPicker
-        data={data}
-        value={value}
-        onValueChanging={handleChanging}
-        onValueChanged={handleChanged}
-        enableScrollByTapOnItem
-        itemHeight={ROW_HEIGHT}
-        visibleItemCount={VISIBLE_ROWS}
-        width={field === 'hours' ? (isNarrow ? 40 : 52) : isNarrow ? 52 : 68}
-        renderItem={renderRow}
-        renderOverlay={null}
-      />
+      {/* Its rows can be tapped, so TalkBack would still stop at every number inside. */}
+      <View importantForAccessibility="no-hide-descendants">
+        <WheelPicker
+          data={data}
+          value={value}
+          onValueChanging={handleChanging}
+          onValueChanged={handleChanged}
+          enableScrollByTapOnItem
+          itemHeight={ROW_HEIGHT}
+          visibleItemCount={VISIBLE_ROWS}
+          width={field === 'hours' ? (isNarrow ? 40 : 52) : isNarrow ? 52 : 68}
+          renderItem={renderRow}
+          renderOverlay={null}
+        />
+      </View>
     </View>
   );
 });

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../features/auth/controller/AuthContext';
 import { haptics } from '../lib/ui/haptics';
 import { homeMenu, useHomeMenuOpen } from '../lib/ui/homeMenu';
+import { useIsSheetOpen } from '../lib/ui/openSheets';
 import { useReveal } from '../lib/ui/useReveal';
 
 const CARD_GAP = 12;
@@ -38,7 +39,10 @@ interface DashboardModalProps {
  * the menu does not redraw what is inside.
  */
 export function BehindDashboard({ children }: { children: React.ReactNode }) {
-  const isCovered = useHomeMenuOpen();
+  const isMenuOpen = useHomeMenuOpen();
+  // The reminder question comes up over the same screen.
+  const isSheetOpen = useIsSheetOpen();
+  const isCovered = isMenuOpen || isSheetOpen;
   return (
     <View
       style={styles.behind}
@@ -139,7 +143,10 @@ export const DashboardModal: React.FC<DashboardModalProps> = ({ onNavigate }) =>
                 accessibilityLabel={t(label)}
               >
                 <Icon size={26} color="#FFFFFF" strokeWidth={1.75} />
-                <Text style={styles.actionLabel}>{t(label)}</Text>
+                {/* Past this a name no longer fits its tile and breaks in the middle. */}
+                <Text style={styles.actionLabel} maxFontSizeMultiplier={1.4}>
+                  {t(label)}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>

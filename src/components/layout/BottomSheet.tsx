@@ -23,6 +23,8 @@ type BottomSheetProps = {
   visible: boolean;
   onClose: () => void;
   title: string;
+  /** Drawn at the root, over every screen, and not inside the one that opened it. */
+  coversApp?: boolean;
   children: ReactNode;
 };
 
@@ -30,7 +32,13 @@ type BottomSheetProps = {
  * A sheet that is always mounted and slides in on the frame after the tap. Not a Modal: opening one
  * creates a second window on Android, which is slow and gets its own idea of the system bars.
  */
-export function BottomSheet({ visible, onClose, title, children }: BottomSheetProps) {
+export function BottomSheet({
+  visible,
+  onClose,
+  title,
+  coversApp = false,
+  children,
+}: BottomSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -48,7 +56,7 @@ export function BottomSheet({ visible, onClose, title, children }: BottomSheetPr
     return () => subscription.remove();
   }, [drag, onClose, visible]);
 
-  useEffect(() => (visible ? sheetOpened() : undefined), [visible]);
+  useEffect(() => (visible ? sheetOpened(coversApp) : undefined), [coversApp, visible]);
 
   const pan = useMemo(() => {
     const settle = () =>
