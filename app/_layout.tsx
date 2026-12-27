@@ -21,6 +21,7 @@ import { clearExports } from '../src/lib/storage/exportFile';
 import { loadPreferences } from '../src/lib/storage/preferencesStore';
 import { useUsageReports } from '../src/lib/usage/useUsageReports';
 import { setHapticsEnabled } from '../src/lib/ui/haptics';
+import { useIsAppCovered } from '../src/lib/ui/openSheets';
 import '../global.css';
 
 initSentry();
@@ -37,16 +38,18 @@ LogBox.ignoreLogs(['SafeAreaView has been deprecated']);
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
-  const { session, isInitializing } = useAuth();
+  const { session, isInitializing, areProvidersKnown } = useAuth();
   const isSignedIn = session !== null;
+  // Signed out, the first screen depends on whether guests are let in; see LoginScreen.
+  const isFirstScreenReady = !isInitializing && (isSignedIn || areProvidersKnown);
   useRestoreRunningSession(isSignedIn && !isInitializing);
   useUsageReports(session?.user.id ?? null);
 
   useEffect(() => {
-    if (!isInitializing) {
+    if (isFirstScreenReady) {
       SplashScreen.hideAsync();
     }
-  }, [isInitializing]);
+  }, [isFirstScreenReady]);
 
   return (
     <Stack
@@ -77,13 +80,23 @@ function RootNavigator() {
   );
 }
 
+/** Every screen, kept from Android's screen reader while a sheet lies over all of them. */
+function BehindAppSheet({ children }: { children: React.ReactNode }) {
+  const isCovered = useIsAppCovered();
+  return (
+    <View
+      style={styles.screens}
+      importantForAccessibility={isCovered ? 'no-hide-descendants' : 'auto'}
+    >
+      {children}
+    </View>
+  );
+}
+
 export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/RouteErrorBoundary';
 
 export default function RootLayout() {
   useEffect(() => {
-    if (Platform.OS === 'android') {
-      NavigationBar.setStyle('light');
-    }
     clearExports();
     // Until this resolves both stay on, which is also the default.
     loadPreferences()
@@ -101,6 +114,10 @@ export default function RootLayout() {
         <AudioProvider>
           <AuroraProvider>
             <View style={styles.container}>
+              {/* Says "shown" for as long as the app runs. The library takes the last value it was
+                  given for its default, so once the session screen had hidden the bar and gone,
+                  nothing brought it back. */}
+              {Platform.OS === 'android' ? <NavigationBar style="light" hidden={false} /> : null}
               <AuroraBackground />
 
               <I18nProvider>
@@ -110,7 +127,9 @@ export default function RootLayout() {
                   <AuthProvider>
                     {/* Inside auth: the planner belongs to the signed-in account. */}
                     <ProjectProvider>
-                      <RootNavigator />
+                      <BehindAppSheet>
+                        <RootNavigator />
+                      </BehindAppSheet>
                     </ProjectProvider>
                   </AuthProvider>
                   <FloatingAudioButton />
@@ -125,6 +144,9 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  screens: {
+    flex: 1,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: 'transparent',

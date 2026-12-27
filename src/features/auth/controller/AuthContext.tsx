@@ -30,6 +30,8 @@ type AuthContextValue = {
   isInitializing: boolean;
   isBackendAvailable: boolean;
   providers: SocialProviders;
+  /** False until the ways to sign in were asked for once, or that took too long. */
+  areProvidersKnown: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, displayName: string) => Promise<SignUpResult>;
   signInWithGoogle: () => Promise<void>;
@@ -49,6 +51,9 @@ type AuthContextValue = {
   updateDisplayName: (displayName: string) => Promise<void>;
 };
 
+// How long the sign-in screen waits for the server to say whether guests are let in.
+const PROVIDERS_WAIT_MS = 2000;
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 // Social providers fill full_name/name, which serve as a fallback until the user picks a handle.
@@ -66,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apple: false,
     guest: false,
   });
+  const [areProvidersKnown, setAreProvidersKnown] = useState(false);
 
   // Supabase emits INITIAL_SESSION on subscribe, so the first callback marks restoration complete.
   useEffect(
@@ -99,14 +105,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         })
         // A provider that cannot be probed is simply not offered.
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (active) setAreProvidersKnown(true);
+        });
     };
     probe();
+    const giveUp = setTimeout(() => setAreProvidersKnown(true), PROVIDERS_WAIT_MS);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') probe();
     });
     return () => {
       active = false;
+      clearTimeout(giveUp);
       subscription.remove();
     };
   }, [needsProviders]);
@@ -121,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInitializing,
       isBackendAvailable: authRepository.isBackendAvailable,
       providers,
+      areProvidersKnown,
       signInWithEmail: authRepository.signInWithEmail,
       signUpWithEmail: authRepository.signUpWithEmail,
       signInWithGoogle: authRepository.signInWithGoogle,
@@ -143,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       updateDisplayName: authRepository.updateDisplayName,
     };
-  }, [session, isInitializing, providers]);
+  }, [session, isInitializing, providers, areProvidersKnown]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
