@@ -550,8 +550,9 @@
     "later": "Sonra devam ederim"
   },
   "notifications": {
-    "sessionEnd": "Oturum bitişi",
-    "sessionEndSilent": "Oturum bitişi, sessiz",
+    "sessionEnd": "Süre bitişi",
+    "sessionEndSilent": "Süre bitişi, sessiz",
+    "stepTimeUp": "Bu adım için ayırdığın süre bitti.",
     "timeUp": "Süre doldu",
     "focused": "{{duration}} odaklandın.",
     "offerTitle": "Süre bitince haber vereyim mi?",

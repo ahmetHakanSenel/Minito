@@ -1,9 +1,11 @@
+import { clearStepTimer } from '../../focus/stepTimer';
 import { clearPlanReminder, readPlanReminder } from '../../reminders/planReminder';
 import { forgetActiveSessionOf, loadActiveSession } from '../activeSessionStore';
 import { removeJson } from '../jsonStore';
 
 const HOUR = 60 * 60 * 1000;
 let mockSession: unknown;
+jest.mock('../../focus/stepTimer', () => ({ clearStepTimer: jest.fn(async () => {}) }));
 jest.mock('../../reminders/planReminder', () => ({
   readPlanReminder: jest.fn(),
   clearPlanReminder: jest.fn(async () => {}),
@@ -54,6 +56,7 @@ describe('forgetActiveSessionOf', () => {
     await forgetActiveSessionOf('thesis');
     expect(removeJson).toHaveBeenCalledWith('active-session');
     expect(clearPlanReminder).toHaveBeenCalled();
+    expect(clearStepTimer).toHaveBeenCalled();
   });
 
   it('keeps the unfinished plan when another task is deleted', async () => {

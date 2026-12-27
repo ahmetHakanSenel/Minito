@@ -32,6 +32,7 @@ import { trackUsage } from '../src/lib/usage/usageEvents';
 import { unstickStep } from '../src/lib/api/unstickStep';
 import type { StuckReason } from '../src/lib/api/breakTask';
 import { replaceStep, shiftCompleted } from '../src/features/tasks/replaceStep';
+import { useStepTimer } from '../src/features/tasks/controller/useStepTimer';
 import { StuckHelp } from '../src/features/tasks/ui/StuckHelp';
 import { useTaskProgressSync } from '../src/features/tasks/controller/useTaskProgressSync';
 import { clearPlanReminder, dropReminderOfOtherPlan } from '../src/lib/reminders/planReminder';
@@ -121,8 +122,17 @@ export default function FocusModeScreen() {
   const [showStepAnimation, setShowStepAnimation] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [timerCompletionLoop, setTimerCompletionLoop] = useState(false);
+  // Clamped so the intro index (-1) and a stale resume index both land on a real step.
+  const stepIndex = Math.min(Math.max(currentStepIndex, 0), steps.length - 1);
+  const stepKey = `${stepIndex}-${steps[stepIndex]?.id}`;
   // Asking for a timer is a decision about this step, not about the whole session.
-  const [timerRequested, setTimerRequested] = useState(false);
+  const [timerRequestedFor, setTimerRequestedFor] = useState<string | null>(null);
+  const stepTimer = useStepTimer(
+    { taskId: params.taskId, input: params.input || '' },
+    stepKey,
+    steps[stepIndex]?.title ?? '',
+    () => setTimerRequestedFor(stepKey)
+  );
   const [isTimerCounting, setTimerCounting] = useState(false);
   // Why the current step looks the way it does, right after it replaced one that did not work.
   const [stuckNote, setStuckNote] = useState<{ stepId: string; text: string } | null>(null);
@@ -139,8 +149,8 @@ export default function FocusModeScreen() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing the pulse when the step changes is what this effect is for
     setTimerCompletionLoop(false);
-    setTimerRequested(false);
-  }, [currentStepIndex]);
+    setTimerRequestedFor((step) => (step === stepKey ? step : null));
+  }, [stepKey]);
 
   const totalSteps = steps.length;
   const readyMadeReason =
@@ -273,7 +283,6 @@ export default function FocusModeScreen() {
     setCompletedSteps((previous) => shiftCompleted(previous, index, result.steps.length));
     setStuckNote(result.note ? { stepId: changed[index].id, text: result.note } : null);
     // The same position now holds another step, so what belonged to the old one goes.
-    setTimerRequested(false);
     setTimerCompletionLoop(false);
     syncSteps(changed);
     haptics.success();
@@ -368,8 +377,8 @@ export default function FocusModeScreen() {
   // Empathy/Hook intro screen (currentStepIndex === -1)
   const isEmpathyScreen = currentStepIndex === -1 && hasEmpathyScreen;
 
-  // Clamped so the intro index (-1) and a stale resume index both land on a real step.
-  const currentStep = steps[Math.min(Math.max(currentStepIndex, 0), totalSteps - 1)];
+  const currentStep = steps[stepIndex];
+  const timerRequested = timerRequestedFor === stepKey;
   const stated = statedDuration(currentStep);
   const estimated = estimatedDuration(currentStep);
   // The step's own time, or the estimate once the reader has asked to see a clock.
@@ -508,15 +517,17 @@ export default function FocusModeScreen() {
                 // while it counts: putting the timer away then would throw the countdown away.
                 onToggleTimer={
                   !stated && estimated && !isTimerCounting
-                    ? () => setTimerRequested((open) => !open)
+                    ? () => setTimerRequestedFor(timerRequested ? null : stepKey)
                     : undefined
                 }
                 isTimerOpen={timerRequested}
                 timerSlot={
-                  timerDuration ? (
+                  timerDuration && stepTimer.isLoaded ? (
                     <InlineTimer
                       initialMinutes={timerDuration.minutes}
                       initialSeconds={timerDuration.seconds}
+                      from={stepTimer.restored}
+                      onClock={stepTimer.handleClock}
                       onCompletionStateChange={setTimerCompletionLoop}
                       onCountingChange={setTimerCounting}
                     />

@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { AppState } from 'react-native';
 import type { Session, User } from '@supabase/supabase-js';
+import { clearStepTimer } from '../../../lib/focus/stepTimer';
 import { clearPlanReminder } from '../../../lib/reminders/planReminder';
 import { authRepository, type SignUpResult } from '../../../repositories/authRepository';
 import { setMonitoringUser } from '../../../lib/monitoring/sentry';
@@ -134,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         // Its plan is out of reach once nobody is signed in.
         await clearPlanReminder().catch(() => {});
+        await clearStepTimer().catch(() => {});
         await authRepository.signOut();
       },
       updateDisplayName: authRepository.updateDisplayName,

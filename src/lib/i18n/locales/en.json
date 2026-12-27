@@ -550,8 +550,9 @@
     "later": "I’ll finish it later"
   },
   "notifications": {
-    "sessionEnd": "Session end",
-    "sessionEndSilent": "Session end, no sound",
+    "sessionEnd": "End of a timer",
+    "sessionEndSilent": "End of a timer, no sound",
+    "stepTimeUp": "The time you set for this step is over.",
     "timeUp": "Time is up",
     "focused": "You focused for {{duration}}.",
     "offerTitle": "Tell you when time is up?",

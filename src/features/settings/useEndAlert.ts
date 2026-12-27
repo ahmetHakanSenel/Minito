@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useDialog } from '../../components/feedback/Dialog';
 import {
   arrivesOnTime,
+  cancelStepEnd,
   notificationAccess,
   openOnTimeSettings,
   requestNotificationAccess,
@@ -42,6 +43,8 @@ export function useEndAlert() {
       if (!next) {
         setEnabled(false);
         await updatePreferences({ endAlert: false });
+        // The timer of a step may still be counting behind this screen.
+        await cancelStepEnd();
         return;
       }
       if ((await notificationAccess()) === 'blocked') {

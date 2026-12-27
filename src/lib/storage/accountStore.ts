@@ -13,6 +13,7 @@ export type AccountFile =
   | 'active-session'
   | 'running-session'
   | 'plan-reminder'
+  | 'step-timer'
   | 'ai-consent'
   | 'usage-events';
 
@@ -21,6 +22,7 @@ const ACCOUNT_FILES: AccountFile[] = [
   'active-session',
   'running-session',
   'plan-reminder',
+  'step-timer',
   'ai-consent',
   'usage-events',
 ];

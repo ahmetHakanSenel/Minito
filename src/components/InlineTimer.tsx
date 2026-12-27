@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCaps } from '../lib/i18n/caps';
 import Animated, {
@@ -27,6 +27,9 @@ import {
 } from 'lucide-react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { playChime } from '../lib/audio/chime';
+import type { StepClock } from '../lib/focus/stepTimer';
+import { setStepTimerOnScreen } from '../lib/notifications/sessionEnd';
+import { getPreferences } from '../lib/storage/preferencesStore';
 import { DurationWheels } from './time/DurationWheels';
 import { formatCountdown, secondsLeft } from '../lib/time/duration';
 import { haptics } from '../lib/ui/haptics';
@@ -35,6 +38,10 @@ import { PRESS_SPRING } from '../lib/ui/motion';
 interface InlineTimerProps {
   initialMinutes: number;
   initialSeconds: number;
+  /** Where a timer started before this screen opened stands. Read once. */
+  from?: StepClock;
+  /** Told at every change of where it stands; null once there is nothing left to come back to. */
+  onClock?: (clock: StepClock | null) => void;
   onComplete?: () => void;
   onCompletionStateChange?: (isInCompletionLoop: boolean) => void;
   /** True while there is a countdown to lose: running, or paused part way. */
@@ -58,11 +65,13 @@ const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
  * The step timer. One surface, one primary action per state, and nothing written twice.
  *
  * Time is kept against an end timestamp, like the focus session, so a busy JS thread or a pause
- * can never make it drift.
+ * can never make it drift. Give it a key per step: it reads its estimate only once.
  */
 export const InlineTimer: React.FC<InlineTimerProps> = ({
   initialMinutes,
   initialSeconds,
+  from,
+  onClock,
   onComplete,
   onCompletionStateChange,
   onCountingChange,
@@ -73,11 +82,22 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
 
   // What the countdown runs from. Starts as the step's own estimate; setting a time replaces it,
   // so progress and reset always refer to the time the person actually chose.
-  const [plannedTotal, setPlannedTotal] = useState(initialTotal);
-  const [remaining, setRemaining] = useState(initialTotal);
-  const [phase, setPhase] = useState<Phase>('ready');
+  const [plannedTotal, setPlannedTotal] = useState(from?.total ?? initialTotal);
+  const [remaining, setRemaining] = useState(() => {
+    if (!from) return initialTotal;
+    return from.pausedLeftMs === null
+      ? secondsLeft(from.endsAt, Date.now())
+      : Math.ceil(from.pausedLeftMs / 1000);
+  });
+  const [phase, setPhase] = useState<Phase>(
+    from ? (from.pausedLeftMs === null ? 'running' : 'paused') : 'ready'
+  );
+  // What stood before the wheels were opened.
+  const [beforeEdit, setBeforeEdit] = useState({ planned: 0, left: 0, isMidway: false });
+  // Part way through a countdown, also while its time is being changed.
+  const isMidway = phase === 'paused' || (phase === 'editing' && beforeEdit.isMidway);
 
-  const endAtRef = useRef(0);
+  const endAtRef = useRef(from?.endsAt ?? 0);
   const dialRef = useRef<number | null>(null);
   const alarmRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const burstRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -93,15 +113,6 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     cancelAnimation(alarmPulse);
     alarmPulse.value = withTiming(0, { duration: 200 });
   }, [alarmPulse]);
-
-  // A new step brings a new estimate: start over from it.
-  useEffect(() => {
-    stopAlarm();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new step brings a new estimate, so the timer restarts from it
-    setPlannedTotal(initialTotal);
-    setRemaining(initialTotal);
-    setPhase('ready');
-  }, [initialTotal, stopAlarm]);
 
   useEffect(() => stopAlarm, [stopAlarm]);
 
@@ -128,12 +139,20 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     return () => clearInterval(id);
   }, [phase]);
 
-  const isCounting = phase === 'running' || phase === 'paused';
+  const isCounting = phase === 'running' || isMidway;
   useEffect(() => {
     if (!isCounting) return;
     onCountingChange?.(true);
     return () => onCountingChange?.(false);
   }, [isCounting, onCountingChange]);
+
+  // While it can be seen here it rings here, and the phone keeps quiet.
+  const isRinging = phase === 'running' || phase === 'done';
+  useEffect(() => {
+    if (!isRinging) return;
+    setStepTimerOnScreen(true);
+    return () => setStepTimerOnScreen(false);
+  }, [isRinging]);
 
   // A phone left on the desk would otherwise go dark after half a minute, and its alarm with it.
   useEffect(() => {
@@ -148,7 +167,8 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
   useEffect(() => {
     if (phase !== 'done') return;
     onCompletionStateChange?.(true);
-    playChime();
+    // Out of sight the phone's own notification makes the sound, for those who asked for it.
+    if (AppState.currentState === 'active' || !getPreferences().endAlert) playChime();
     burst();
     alarmRef.current = setInterval(burst, ALARM_REPEAT_MS);
     alarmPulse.value = withRepeat(
@@ -159,8 +179,10 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     return () => {
       stopAlarm();
       onCompletionStateChange?.(false);
+      // Stopped or walked away from: either way it has been heard.
+      onClock?.(null);
     };
-  }, [phase, burst, stopAlarm, alarmPulse, onCompletionStateChange]);
+  }, [phase, burst, stopAlarm, alarmPulse, onCompletionStateChange, onClock]);
 
   const start = () => {
     if (plannedTotal <= 0) return;
@@ -168,18 +190,27 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     endAtRef.current = Date.now() + from * 1000;
     setRemaining(from);
     setPhase('running');
+    onClock?.({ total: plannedTotal, endsAt: endAtRef.current, pausedLeftMs: null });
     haptics.press();
   };
 
+  const tellPaused = (total: number, leftMs: number) =>
+    onClock?.({ total, endsAt: Date.now() + leftMs, pausedLeftMs: leftMs });
+
   const pause = () => {
-    setRemaining(secondsLeft(endAtRef.current, Date.now()));
+    const leftMs = endAtRef.current - Date.now();
+    // The next tick ends it.
+    if (leftMs <= 0) return;
+    setRemaining(Math.ceil(leftMs / 1000));
     setPhase('paused');
+    tellPaused(plannedTotal, leftMs);
     haptics.selection();
   };
 
   const reset = () => {
     setRemaining(plannedTotal);
     setPhase('ready');
+    onClock?.(null);
     haptics.tap();
   };
 
@@ -190,30 +221,42 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     onComplete?.();
   };
 
-  // Setting a time is a new plan: it replaces the countdown and its total together.
-  const setPlan = (seconds: number) => {
-    const next = Math.max(0, Math.min(seconds, MAX_TIMER_SECONDS));
-    setPlannedTotal(next);
-    setRemaining(next);
+  // Before the start, setting a time replaces the plan. Part way through it changes what is left,
+  // and what has already passed still counts.
+  const setLeft = (seconds: number) => {
+    const left = Math.max(0, Math.min(seconds, MAX_TIMER_SECONDS));
+    const planned = isMidway ? Math.min(plannedTotal - remaining + left, MAX_TIMER_SECONDS) : left;
+    setPlannedTotal(planned);
+    setRemaining(left);
+    return { planned, left };
   };
 
   const nudge = (deltaMinutes: number) => {
     haptics.selection();
-    setPlan(remaining + deltaMinutes * 60);
-    if (phase === 'paused') setPhase('ready');
+    const { planned, left } = setLeft(remaining + deltaMinutes * 60);
+    if (isMidway) tellPaused(planned, left * 1000);
   };
 
   const openEditor = () => {
     haptics.selection();
+    setBeforeEdit({ planned: plannedTotal, left: remaining, isMidway });
     setPhase('editing');
   };
 
   const closeEditor = () => {
     haptics.tap();
     // Pressed while a wheel still turns: what was in the window counts.
-    if (dialRef.current !== null) setPlan(dialRef.current);
+    const chosen = dialRef.current ?? remaining;
     dialRef.current = null;
-    setPhase('ready');
+    if (chosen > 0) {
+      const { planned, left } = setLeft(chosen);
+      if (isMidway) tellPaused(planned, left * 1000);
+    } else {
+      // No time at all is nothing to count: what was there before stays.
+      setPlannedTotal(beforeEdit.planned);
+      setRemaining(beforeEdit.left);
+    }
+    setPhase(isMidway ? 'paused' : 'ready');
   };
 
   const progress =
@@ -271,7 +314,7 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
         <View style={styles.editor}>
           <DurationWheels
             value={remaining}
-            onChange={setPlan}
+            onChange={setLeft}
             onTurning={(seconds) => {
               dialRef.current = seconds;
             }}
@@ -347,7 +390,7 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
           <TouchableOpacity
             style={[styles.nudge, phase === 'running' && styles.disabled]}
             onPress={() => nudge(-1)}
-            disabled={phase === 'running' || remaining < 60}
+            disabled={phase === 'running' || remaining <= 60}
             accessibilityRole="button"
             accessibilityLabel={t('timer.decrease')}
           >
