@@ -1,6 +1,6 @@
 # Ekran envanteri
 
-Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M075 aynı gün koddan denetlendi, 27 satır düzeltildi: şimdi 48 K, 27 ✗ (bulgular 3. bölümde). Kalan 122 satır henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
+Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M100 aynı gün koddan denetlendi, 28 satır düzeltildi: şimdi 55 K, 45 ✗ (bulgular 3. bölümde). Kalan 97 satır henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
 
 | İşaret | Anlamı |
 |---|---|
@@ -161,66 +161,66 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 | M073 | 205 | SettingsScreen | Switch `onValueChange` | Bitiş sesi | K |
 | M074 | 222 | SettingsScreen | Switch `onValueChange` | Süre bitince haber ver | K |
 | M075 | 232 | SettingsScreen | SettingRow `onPress` | Tam vaktinde gelmesine izin ver | K |
-| M076 | 242 | SettingsScreen | SettingRow `onPress` | Gizlilik ve veri | ☐ |
-| M077 | 248 | SettingsScreen | SettingRow `onPress` | Gizlilik politikası | ☐ |
-| M078 | 255 | SettingsScreen | SettingRow `onPress` | Kullanım koşulları | ☐ |
-| M079 | 262 | SettingsScreen | SettingRow `onPress` | Yardım ve SSS | ☐ |
-| M080 | 273 | SettingsScreen | SettingRow `onPress` | Hesap oluştur | ☐ |
-| M081 | 279 | SettingsScreen | SettingRow `onPress` | Çıkış yap | ☐ |
-| M082 | 290 | SettingsScreen | TouchableOpacity `onLongPress` | Minito v{{version}} | ☐ |
+| M076 | 242 | SettingsScreen | SettingRow `onPress` | Gizlilik ve veri | ✗ |
+| M077 | 248 | SettingsScreen | SettingRow `onPress` | Gizlilik politikası | ✗ |
+| M078 | 255 | SettingsScreen | SettingRow `onPress` | Kullanım koşulları | ✗ |
+| M079 | 262 | SettingsScreen | SettingRow `onPress` | Yardım ve SSS | ✗ |
+| M080 | 273 | SettingsScreen | SettingRow `onPress` | Hesap oluştur | ✗ |
+| M081 | 279 | SettingsScreen | SettingRow `onPress` | Çıkış yap | ✗ |
+| M082 | 290 | SettingsScreen | TouchableOpacity `onLongPress` | Minito v{{version}} | K |
 
 ### app/sounds.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M083 | 23 | SoundsScreen | TouchableOpacity `onPress` | Geri | ☐ |
+| M083 | 23 | SoundsScreen | TouchableOpacity `onPress` | Geri | ✗ |
 
 ### app/stats.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M084 | 103 | AnalyticsScreen | TouchableOpacity `onPress` | Geri | ☐ |
+| M084 | 103 | AnalyticsScreen | TouchableOpacity `onPress` | Geri | ✗ |
 
 ### app/success.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M085 | 77 | SuccessScreen | TouchableOpacity `onPress` | `params.example ? 'success.writeOwn' : 'success.breakAnother'` | ☐ |
+| M085 | 77 | SuccessScreen | TouchableOpacity `onPress` | `params.example ? 'success.writeOwn' : 'success.breakAnother'` | K |
 
 ### app/timer.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M086 | 160 | TimerScreen | SessionComplete `onTaskDone, onMore, onLater` | `title` | ☐ |
-| M087 | 181 | TimerScreen | FocusTimer `onClock, onEnd, onCancel` | `title` | ☐ |
+| M086 | 160 | TimerScreen | SessionComplete `onTaskDone, onMore, onLater` | `title` | ✗ |
+| M087 | 181 | TimerScreen | FocusTimer `onClock, onEnd, onCancel` | `title` | ✗ |
 
 ### src/components/ConfettiAnimation.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M088 | 69 | ConfettiAnimation | ConfettiCannon `onAnimationEnd` | (yazısız) | ☐ |
-| M089 | 85 | ConfettiAnimation | ConfettiCannon `onAnimationEnd` | (yazısız) | ☐ |
+| M088 | 69 | ConfettiAnimation | ConfettiCannon `onAnimationEnd` | (yazısız) | K |
+| M089 | 85 | ConfettiAnimation | ConfettiCannon `onAnimationEnd` | (yazısız) | K |
 
 ### src/components/FocusCard.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M090 | 112 | FocusCard | TouchableOpacity `onPress` | Sayacı gizle / Bu adıma sayaç ekle | ☐ |
-| M091 | 151 | FocusCard | TouchableOpacity `onPress` | Geri | ☐ |
-| M092 | 162 | FocusCard | AnimatedTouchableOpacity `onPress` | YAPTIM / İleri | ☐ |
+| M090 | 112 | FocusCard | TouchableOpacity `onPress` | Sayacı gizle / Bu adıma sayaç ekle | ✗ |
+| M091 | 151 | FocusCard | TouchableOpacity `onPress` | Geri | K |
+| M092 | 162 | FocusCard | AnimatedTouchableOpacity `onPress` | YAPTIM / İleri | ✗ |
 
 ### src/components/InlineTimer.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M093 | 244 | InlineTimer | TouchableOpacity `onPress` | Sıfırla | ☐ |
-| M094 | 262 | InlineTimer | DurationWheels `onChange, onTurning` | (yazısız) | ☐ |
-| M095 | 270 | InlineTimer | TouchableOpacity `onPress` | Tamam | ☐ |
-| M096 | 293 | InlineTimer | TouchableOpacity `onPress` | Ayarla | ☐ |
-| M097 | 325 | InlineTimer | AnimatedTouchable `onPress` | Alarmı durdur | ☐ |
-| M098 | 337 | InlineTimer | TouchableOpacity `onPress` | Bir dakika çıkar | ☐ |
-| M099 | 347 | InlineTimer | AnimatedTouchable `onPress` | Duraklat / Devam et / Başla | ☐ |
-| M100 | 368 | InlineTimer | TouchableOpacity `onPress` | Bir dakika ekle | ☐ |
+| M093 | 244 | InlineTimer | TouchableOpacity `onPress` | Sıfırla | ✗ |
+| M094 | 262 | InlineTimer | DurationWheels `onChange, onTurning` | (yazısız) | K |
+| M095 | 270 | InlineTimer | TouchableOpacity `onPress` | Tamam | ✗ |
+| M096 | 293 | InlineTimer | TouchableOpacity `onPress` | Ayarla | K |
+| M097 | 325 | InlineTimer | AnimatedTouchable `onPress` | Alarmı durdur | ✗ |
+| M098 | 337 | InlineTimer | TouchableOpacity `onPress` | Bir dakika çıkar | ✗ |
+| M099 | 347 | InlineTimer | AnimatedTouchable `onPress` | Duraklat / Devam et / Başla | ✗ |
+| M100 | 368 | InlineTimer | TouchableOpacity `onPress` | Bir dakika ekle | ✗ |
 
 ### src/components/PanicKit.tsx
 
@@ -585,3 +585,30 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sır
 - **M063:** Seçim kaydedilemezse anahtar geçerli olan duruma dönüyor ve bunu söylüyor.
 - **M071:** Dokunma alanı yaklaşık 48; ekran okuyucu "Türkçe" ve "English" diyor.
 - **Gizlilik notu (satırı yok):** Plan isteklerinin kaydında hazırlanan adımların da durduğunu ve kaydın 90 güne kadar kaldığını söylüyor.
+
+### M076–M100 (27 Aralık 2026)
+
+Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sırasıyla:
+
+| No | Önem | Sorun | Yer |
+|---|---|---|---|
+| M086, M087, M092 | Düşük | Oturum ya da biten plan içgörülere yazılamazsa söylenmiyor. | `sessionStore.ts`, `recordFocusSession` |
+| M086, M087 | Düşük | "Görev tamamlandı", "Sonra devam ederim" ve ilk dakikadaki X kilitsiz; hızlı çift dokunuş planlayıcıdan da çıkarabilir (cihazda doğrulanmalı). | `app/timer.tsx`, `leave` |
+| M092 | Düşük | "İleri" bir kare sonra kilitleniyor; uygulama o an takılırsa iki dokunuş iki adım atlatabilir (cihazda doğrulanmalı). | `app/focus.tsx`, `handleNext` |
+| M087 | Düşük | Telefonun saati oturum sırasında geri alınırsa X, çalışılan süreyi sormadan atıyor. | `FocusTimer.tsx`, `askToLeave` |
+| M077, M078, M079 | Düşük | Sayfa açılamazsa kişi hiçbir şey görmüyor. | `links.ts`, `openSitePage` |
+| M076, M080 | Düşük | Çift dokunuş ekranı iki kez açabilir. M076'da satır "Gizlilik ve veri", ekran "Gizlilik ve Veri". | `app/settings.tsx` |
+| M081 | Düşük | Çıkış sürerken satır kilitli ama görünüşü değişmiyor. "Çıkış yap" ve "Çıkış Yap" karışık. | `app/settings.tsx`, `SettingRow` |
+| M098, M100 | Düşük | Kapalı düğme etkin görünüyor: bir dakika ya da daha azı kalınca "−". 59:59'da "+" titriyor ama bir şey yapmıyor. | `InlineTimer.tsx` |
+| M090 | Düşük | Düğmede "sayaç", açılan kutuda "Zamanlayıcı". | `focus.addTimer`, `timer.title` |
+| M083, M084, M093, M095, M097 | Düşük | Dokunma alanı 48'in biraz altında (44–46; M098, M099 ve M100 de 46). | ilgili satırlar |
+
+- Cihazda bakılacak: alarm çalarken adım değiştirme ve uygulamadan çıkma; çarklar dönerken "Tamam"; Android'de M093'ün dokunma alanı.
+
+**Düzeltildi (27 Aralık 2026).** Testte doğrulandı, cihazda henüz görülmedi:
+
+- **M099:** Adım sayacı plan ya da uygulama kapansa da sürüyor, geri dönünce kaldığı yerden devam ediyor. "Süre bitince haber ver" açıksa başka uygulamadayken bildirim geliyor. Adım değişince, plan bitince ya da kaldırılınca, başka plan açılınca susuyor. Kalan: düğmeler 46.
+- **M096, M098, M100:** Duraklatılmış sayaç, süresi değiştirilince de duraklatılmış kalıyor; gizleme düğmesi çıkmıyor. Çarkta 0 seçilirse önceki süre korunuyor.
+- **M087:** Kişinin kendi duraklattığı oturumda X'ten sonra Android geri tuşu yalnızca soruyu kapatıyor, oturum duraklatılmış kalıyor. Ekrandaki "Devam et" yazdığı gibi devam ettiriyor.
+
+- Cihazda bakılacak: adım sayacı işlerken uygulamayı kapatma, bildirimin gelmesi ve planı yeniden açma.
