@@ -1,6 +1,6 @@
 # Ekran envanteri
 
-Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M100 aynı gün koddan denetlendi, 28 satır düzeltildi: şimdi 55 K, 45 ✗ (bulgular 3. bölümde). Kalan 97 satır henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
+Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M125 aynı gün koddan denetlendi, 31 satır düzeltildi: şimdi 69 K, 57 ✗ (bulgular 3. bölümde). Kalan 72 satır henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
 
 | İşaret | Anlamı |
 |---|---|
@@ -59,6 +59,7 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 | M008 | 478 | FocusModeScreen | StuckHelp `onPick` | (yazısız) | ✗ |
 | M009 | 488 | FocusModeScreen | InlineTimer `onCompletionStateChange` | (yazısız) | K |
 | M196 | 397 | FocusModeScreen | TouchableOpacity `onPress` | Kapat | ☐ |
+| M198 | 548 | FocusModeScreen | FloatingAudioButton (yalnızca iOS) | Odak Sesleri | K |
 
 ### app/history.tsx
 
@@ -226,62 +227,62 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M101 | 33 | PanicKit | TouchableOpacity `onPress` | Ara: {{number}} | ☐ |
+| M101 | 33 | PanicKit | TouchableOpacity `onPress` | Ara: {{number}} | K |
 
 ### src/components/TaskInput.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M102 | 95 | TaskInput | TextInput `onChangeText` | `inputPlaceholder` / Neyi erteliyorsun? | ☐ |
-| M103 | 129 | TaskInput | AnimatedTouchableOpacity `onPress` | Minito'luyor... / Minito'la! | ☐ |
+| M102 | 95 | TaskInput | TextInput `onChangeText` | `inputPlaceholder` / Neyi erteliyorsun? | ✗ |
+| M103 | 129 | TaskInput | AnimatedTouchableOpacity `onPress` | Minito'luyor... / Minito'la! | K |
 
 ### src/components/audio/FloatingAudioButton.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M104 | 82 | FloatingAudioButton | TouchableOpacity `onPress, onLongPress` | Odak Sesleri | ☐ |
-| M105 | 93 | FloatingAudioButton | SoundArt `onScreen` | (yazısız) | ☐ |
-| M106 | 106 | FloatingAudioButton | BottomSheet `onClose` | Odak Sesleri | ☐ |
-| M107 | 107 | FloatingAudioButton | SoundList `onScreen` | (yazısız) | ☐ |
+| M104 | 82 | FloatingAudioButton | TouchableOpacity `onPress, onLongPress` | Odak Sesleri | ✗ |
+| M105 | 93 | FloatingAudioButton | SoundArt `onScreen` | (yazısız) | K |
+| M106 | 106 | FloatingAudioButton | BottomSheet `onClose` | Odak Sesleri | K |
+| M107 | 107 | FloatingAudioButton | SoundList `onScreen` | (yazısız) | K |
 
 ### src/components/audio/SoundList.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M108 | 28 | SoundList | TouchableOpacity `onPress` | ``audio.tracks.${track.id}.name`` | ☐ |
-| M109 | 41 | SoundList | SoundArt `onScreen` | (yazısız) | ☐ |
+| M108 | 28 | SoundList | TouchableOpacity `onPress` | ``audio.tracks.${track.id}.name`` | ✗ |
+| M109 | 41 | SoundList | SoundArt `onScreen` | (yazısız) | K |
 
 ### src/components/feedback/Dialog.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M110 | 78 | DialogProvider | Modal `onRequestClose` | Tamam | ☐ |
-| M111 | 111 | DialogProvider | TouchableOpacity `onPress` | `open.cancelLabel` | ☐ |
-| M112 | 124 | DialogProvider | TouchableOpacity `onPress` | Tamam | ☐ |
+| M110 | 78 | DialogProvider | Modal `onRequestClose` | Tamam | K |
+| M111 | 111 | DialogProvider | TouchableOpacity `onPress` | `open.cancelLabel` | ✗ |
+| M112 | 124 | DialogProvider | TouchableOpacity `onPress` | Tamam | ✗ |
 
 ### src/components/feedback/EmptyState.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M113 | 37 | EmptyState | TouchableOpacity `onPress` | (yazısız) | ☐ |
+| M113 | 37 | EmptyState | TouchableOpacity `onPress` | (yazısız) | ✗ |
 
 ### src/components/feedback/RouteErrorBoundary.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M114 | 35 | RouteErrorBoundary | TouchableOpacity `onPress` | (yazısız) | ☐ |
+| M114 | 35 | RouteErrorBoundary | TouchableOpacity `onPress` | (yazısız) | ✗ |
 
 ### src/components/layout/BottomSheet.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M115 | 87 | BottomSheet | Pressable `onPress` | Kapat | ☐ |
+| M115 | 87 | BottomSheet | Pressable `onPress` | Kapat | K |
 
 ### src/components/layout/HeaderUserWidget.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M116 | 35 | HeaderUserWidget | AnimatedTouchableOpacity `onPress` | (yazısız) | ☐ |
+| M116 | 35 | HeaderUserWidget | AnimatedTouchableOpacity `onPress` | (yazısız) | K |
 
 ### src/components/planner/ProjectCard.tsx
 
@@ -289,15 +290,15 @@ Kullanan ekran: planner
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M117 | 97 | TaskItem | TouchableOpacity `onPress` | `task.title` | ☐ |
-| M118 | 112 | TaskItem | TouchableOpacity `onPress` | {{title}} için odak oturumu başlat | ☐ |
-| M119 | 134 | TaskItem | TouchableOpacity `onPress` | {{title}} için odak oturumu başlat | ☐ |
-| M120 | 166 | NextStepPreview | TouchableOpacity `onPress` | {{title}} için odak oturumu başlat | ☐ |
-| M121 | 204 | AddTaskRow | TextInput `onChangeText, onSubmitEditing` | Yeni görev ekle… / Alt görev ekle | ☐ |
-| M122 | 217 | AddTaskRow | TouchableOpacity `onPress` | Alt görev ekle | ☐ |
-| M123 | 265 | ProjectCard | pencere `dialog.confirm` | Bu proje silinsin mi? / “{{title}}” ve adımları tüm cihazlarından silinsin mi? / Sil / İptal | ☐ |
-| M124 | 323 | ProjectCard | AnimatedTouchableOpacity `onPress, onLongPress` | `project.title` | ☐ |
-| M125 | 356 | ProjectCard | NextStepPreview `onStartFocus` | (yazısız) | ☐ |
+| M117 | 97 | TaskItem | TouchableOpacity `onPress` | `task.title` | ✗ |
+| M118 | 112 | TaskItem | TouchableOpacity `onPress` | {{title}} için odak oturumu başlat | K |
+| M119 | 134 | TaskItem | TouchableOpacity `onPress` | {{title}} için odak oturumu başlat | K |
+| M120 | 166 | NextStepPreview | TouchableOpacity `onPress` | {{title}} için odak oturumu başlat | K |
+| M121 | 204 | AddTaskRow | TextInput `onChangeText, onSubmitEditing` | Yeni görev ekle… / Alt görev ekle | ✗ |
+| M122 | 217 | AddTaskRow | TouchableOpacity `onPress` | Alt görev ekle | ✗ |
+| M123 | 265 | ProjectCard | pencere `dialog.confirm` | Bu proje silinsin mi? / “{{title}}” ve adımları tüm cihazlarından silinsin mi? / Sil / İptal | ✗ |
+| M124 | 323 | ProjectCard | AnimatedTouchableOpacity `onPress, onLongPress` | `project.title` | ✗ |
+| M125 | 356 | ProjectCard | NextStepPreview `onStartFocus` | (yazısız) | K |
 | M126 | 370 | ProjectCard | TaskItem `onToggle, onStartFocus` | (yazısız) | ☐ |
 | M127 | 379 | ProjectCard | AddTaskRow `onAdd` | (yazısız) | ☐ |
 | M128 | 389 | ProjectCard | TouchableOpacity `onPress` | Bu proje silinsin mi? | ☐ |
@@ -546,7 +547,6 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sır
 | M027, M039, M045, M046, M049 | Düşük | Dokunma alanı 48'in altında (32–46). | ilgili satırlar |
 
 - Listede satırı olmayan öğe: `app/planner.tsx:753`, boş ekrandaki "Proje ekle". Aynı işe "Proje ekle", "Yeni proje" ve "Proje oluştur" deniyor.
-- M101 denetlenirken bakılacak: arama açılamazsa panik ekranı hiçbir şey söylemiyor (`PanicKit.tsx:36`).
 - iOS'ta denenecek: yeni proje penceresinde kriz algılanınca panik ekranı açılıyor mu? Pencere kapanırken açılmaya çalışıyor (`app/planner.tsx:162`).
 
 **Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
@@ -574,7 +574,7 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sır
 | M062, M070 | Düşük | Geri düğmeleri 48'in altında (38,5 ve 44). | ilgili satırlar |
 
 - Üretimde bakılacak: temizlik işleri (`cron.schedule`, RUNBOOK) kurulu mu? Gizlilik notundaki süreler (sayaçlar için yaklaşık bir gün, istek kaydı için 90 gün) buna bağlı. `AI_PROVIDER` "gemini" ise metin OpenAI'ye değil Google'a gider; izin yazısı yalnızca OpenAI diyor.
-- Sonraki bölümde bakılacak: Ayarlar'daki satırlar `push` ile açılıyor, çift dokunuş ekranı iki kez açabilir. Ortak pencerenin düğmeleri 48'in altında (`Dialog.tsx`).
+- Sonraki bölümde bakılacak: Ayarlar'daki satırlar `push` ile açılıyor, çift dokunuş ekranı iki kez açabilir.
 - Cihazda bakılacak: hesap silindikten sonra pencere ile giriş ekranının sırası; ilk bildirim izninden sonra anahtarın açık kalması.
 
 **Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
@@ -603,7 +603,7 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sır
 | M090 | Düşük | Düğmede "sayaç", açılan kutuda "Zamanlayıcı". | `focus.addTimer`, `timer.title` |
 | M083, M084, M093, M095, M097 | Düşük | Dokunma alanı 48'in biraz altında (44–46; M098, M099 ve M100 de 46). | ilgili satırlar |
 
-- Cihazda bakılacak: alarm çalarken adım değiştirme ve uygulamadan çıkma; çarklar dönerken "Tamam"; Android'de M093'ün dokunma alanı.
+- Cihazda bakılacak: alarm çalarken adım değiştirme ve uygulamadan çıkma; çarklar dönerken "Tamam".
 
 **Düzeltildi (27 Aralık 2026).** Testte doğrulandı, cihazda henüz görülmedi:
 
@@ -612,3 +612,31 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sır
 - **M087:** Kişinin kendi duraklattığı oturumda X'ten sonra Android geri tuşu yalnızca soruyu kapatıyor, oturum duraklatılmış kalıyor. Ekrandaki "Devam et" yazdığı gibi devam ettiriyor.
 
 - Cihazda bakılacak: adım sayacı işlerken uygulamayı kapatma, bildirimin gelmesi ve planı yeniden açma.
+
+### M101–M125 (27 Aralık 2026)
+
+Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sırasıyla:
+
+| No | Önem | Sorun | Yer |
+|---|---|---|---|
+| M114 | Düşük | Hata tekrarlarsa "Tekrar dene"den başka düğme yok; iOS'ta odak, panik ve sayaç ekranından çıkılamaz. Hata bildirimi kapalı olsa da "Hata raporlandı" diyor. | `RouteErrorBoundary.tsx:18` |
+| M117 | Düşük | Görev işaretlenince telefon iki kez titriyor. Dokunma alanı 36. | `ProjectCard.tsx:87`, `ProjectContext.tsx:182` |
+| M124 | Düşük | Ekran okuyucu projenin yüzdesini söylemiyor. | `ProjectCard.tsx:337` |
+| M104 | Düşük | Ekran okuyucu ses düğmesinde sesin çaldığını söylemiyor. | `FloatingAudioButton.tsx`, `accessibilityLabel` |
+| M108 | Düşük | Ekran okuyucu ses açıklamasını ("kulaklıkla") okumuyor. Aynı şeye "ses" ve "ambiyans" deniyor. | `SoundList.tsx:37` |
+| M123 | Düşük | Silme penceresi "adımları", kart "Alt görevler" diyor (M043 ile aynı). | `planner.deleteMessage` |
+| M102 | Düşük | "örn:" yerine "örn." olmalı; `planner.projectNamePlaceholder` da öyle. | `tr.json:18` |
+| M111, M112, M113, M114, M121, M122 | Düşük | Dokunma alanı 48'in altında (40–44). | ilgili satırlar |
+
+- `hitSlop` Android'de üst bileşenin dışına da taşıyor (React Native 0.86 kaynağında bakıldı), yeter ki üstte `overflow: hidden` olmasın. M116 (52) ve M119 (48) bu yüzden K.
+- M170 denetlenirken bakılacak: yapay zekâ izni sorusunu Android geri tuşuyla geçmek "Hazır adımlar" diye kaydediliyor, bir daha sorulmuyor (`useAiConsent.ts:22`).
+- Cihazda bakılacak: ses düğmesi planlayıcıda son kartın oynat düğmesini örtüyor mu; 400 karakterden sonra çıkan sayaç son satırın üstüne biniyor mu; TalkBack alttan açılan pencerenin arkasına geçebiliyor mu.
+
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+
+- **M101:** Arama açılamazsa düğmenin altında numarayı başka bir telefondan arayabileceği yazıyor; ekran okuyucu da söylüyor.
+- **M110:** Ortak pencerede yazı kaydırılıyor, düğmeler hep ekranda. Düğmeler yan yana sığmazsa alt alta geçiyor.
+- **M104, M198 (yeni):** iOS'ta odak ekranı ses düğmesini kendi içinde de çiziyor.
+- **M118:** Alt görev satırları en az 48 yüksekliğinde.
+
+- Cihazda bakılacak: en büyük yazı boyutunda yapay zekâ izni; iPhone'da odak ekranındaki ses düğmesi ve listesi; planlayıcıda açık kartın yeni aralıkları.
