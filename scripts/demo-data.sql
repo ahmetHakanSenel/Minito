@@ -11,7 +11,7 @@
 
 DO $$
 DECLARE
-  v_email TEXT := 'hsenel00@gmail.com';  -- the account the screenshots are taken with
+  v_email TEXT := 'you@example.com';  -- the account the screenshots are taken with
   v_lang  TEXT := 'en';               -- 'en' or 'tr'
 
   v_user UUID;
