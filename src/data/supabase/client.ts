@@ -51,6 +51,26 @@ export function getSupabase(): MinitoSupabaseClient {
   return client;
 }
 
+/**
+ * A client that lives only in memory, for resetting a forgotten password. Proving the e-mailed
+ * code creates a session, and on the main client that session would open the app before the new
+ * password was saved. Here nobody sees it, and it is gone when the app closes.
+ */
+export function createRecoveryClient(): MinitoSupabaseClient {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new BackendUnavailableError();
+  }
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      storageKey: 'minito-password-recovery',
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      lock: processLock,
+    },
+  });
+}
+
 // Refresh timers are unreliable while a mobile app is backgrounded, so tie them to foreground state.
 if (client && Platform.OS !== 'web') {
   AppState.addEventListener('change', (state) => {

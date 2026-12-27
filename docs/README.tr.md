@@ -45,7 +45,7 @@ Geçmiş, ilerleme ve proje planlayıcısı cihazlar arasında senkronize olur, 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/numbers-tr-dark.svg">
-    <img src="assets/numbers-tr-light.svg" alt="CI'da doğrulanmış: 3 pakette 374 otomatik test, 20 kotasında 60 paralel çağrıdan 20'si kabul, her biri bir teste bağlı 25 modellenmiş tehdit, sıfır lint uyarısı. 20 görevlik çevrimdışı yapay zekâ ölçümü: 20 görevin 20'si ilk denemede ve doğru dilde geçerli, 6,5 sn p95 model gecikmesi" width="100%">
+    <img src="assets/numbers-tr-light.svg" alt="CI'da doğrulanmış: 3 pakette 582 otomatik test, 20 kotasında 60 paralel çağrıdan 20'si kabul, her biri bir teste bağlı 31 modellenmiş tehdit, sıfır lint uyarısı. 20 görevlik çevrimdışı yapay zekâ ölçümü: 20 görevin 20'si ilk denemede ve doğru dilde geçerli, 4,0 sn p95 model gecikmesi" width="100%">
   </picture>
 </p>
 
@@ -61,13 +61,13 @@ iddia nasıl test ediliyor ve nasıl işletilecek.
 
 | İddia | Kanıt |
 | ----- | ----- |
-| **Eş zamanlı istekler tanımlı kotayı aşamaz**, hesap silip yeniden açmak da kotayı sıfırlamaz | [`014_atomic_rate_limits.sql`](../supabase/migrations/014_atomic_rate_limits.sql). Veritabanı testi, 20'lik bir kotaya aynı anda 60 çağrı gönderir ve her seferinde tam 20 izin alır |
+| **Eş zamanlı istekler tanımlı kotayı aşamaz**, hesap silip yeniden açmak da kotayı sıfırlamaz | [`019_layered_quotas.sql`](../supabase/migrations/019_layered_quotas.sql) ve [`quota.ts`](../supabase/functions/break-task/quota.ts). Veritabanı testi, 20'lik bir kotaya aynı anda 60 çağrı gönderir ve her seferinde tam 20 izin alır |
 | **Modele iki yönde de güvenilmez** | [`pipeline.ts`](../supabase/functions/break-task/pipeline.ts): etiketlerle kırılamayan bir veri çiti, zod sözleşmesi, tek onarım ve deterministik yedek plan |
 | **İstek akışındaki her kural ağ olmadan test edilir** | [`handler.ts`](../supabase/functions/break-task/handler.ts) tüm yan etkileri bağımlılık olarak alır; [`handler.test.ts`](../supabase/functions/break-task/handler.test.ts) kimlik doğrulama, sıralama, hata durumunda açık kalma ve hata yollarını kapsar |
 | **Eski kalmış cihazlara dayanıklı, çevrimdışı öncelikli senkronizasyon** | [`syncEngine.ts`](../src/features/planner/syncEngine.ts) ve [`016_planner_sync.sql`](../supabase/migrations/016_planner_sync.sql): tekrarlanabilir gönderimler, silme işaretleri, eski yazmaları reddeden sunucu tarafı koruma |
 | **RLS ve yetkiler varsayılmaz, doğrulanır** | Migration'lar, Supabase'in varsayılan yetkileri birebir kurulmuş gerçek bir Postgres üzerinde çalıştırılır ([`bootstrap.sql`](../supabase/tests/bootstrap.sql)). Şema geneli kontroller, RLS'siz tabloda ya da `search_path`'i sabitlenmemiş fonksiyonda testi kırar |
 | **Sistem işletilebilir** | [`RUNBOOK.md`](RUNBOOK.md): SLO'lar, hata bütçesi, günlük olayları, uyarı kuralları, olay senaryoları, genişlet/daralt yayınları. Arkasındaki SQL CI'da çalışır |
-| **Güvenlik üzerine düşünülmüştür** | [`THREAT_MODEL.md`](THREAT_MODEL.md): her biri kendi önlemine ve onu kanıtlayan teste bağlanmış 25 tehdit; ayrıca ne zaman yeniden ele alınacağı belli, bilinçli olarak kabul edilmiş riskler |
+| **Güvenlik üzerine düşünülmüştür** | [`THREAT_MODEL.md`](THREAT_MODEL.md): her biri kendi önlemine ve onu kanıtlayan teste bağlanmış 31 tehdit; ayrıca ne zaman yeniden ele alınacağı belli, bilinçli olarak kabul edilmiş riskler |
 | **İstem değişiklikleri ölçümle değerlendirilir** | [`scripts/eval.ts`](../scripts/eval.ts) ve kayıtlı [temel ölçüm](eval/README.md#baseline) |
 
 ---
@@ -101,11 +101,12 @@ iddia nasıl test ediliyor ve nasıl işletilecek.
 | Aşama | Ne olur |
 | ----- | ------- |
 | **Giriş kontrolleri** | Önce kurulumun hazır olup olmadığına bakılır (`503`); böylece anonim sağlık yoklaması yanlış yapılandırılmış bir kurulumu görür. Sonra JWT (`401`) ve istek gövdesi (`400`; metin uzunluk kontrolünden önce kırpılır) |
-| **Denetim ve kota** | İkisi paralel çalışır. Güvenlik kotadan önce gelir. Kriz desteğiyle yalnızca kendine zarar içeriği karşılanır; denetimin işaretlediği diğer her şey sade bir dille reddedilir. Kullanıcı kotası IP kotasından önce kontrol edilir; böylece hesabı nedeniyle reddedilen bir istek, paylaşılan ve kısmen istemcinin belirlediği IP bütçesini hiç harcamaz. İkisi de hata durumunda açık kalır ve her hata günlüğe yazılır |
+| **Denetim ve kota** | İkisi paralel çalışır. Güvenlik kotadan önce gelir. Kriz desteğiyle yalnızca kendine zarar içeriği karşılanır; denetimin işaretlediği diğer her şey sade bir dille reddedilir. Bir istek hesabın, cihazın, ağın ve bütün sistemin bütçesine aynı anda sığmalıdır; ya hepsinden birer birim düşülür ya hiçbirinden. İkisi de hata durumunda açık kalır ve her hata günlüğe yazılır |
 | **Çit** | Kullanıcı metnindeki her `<` ve `>`, `‹ ›` olur. Etiket adlarını silmek yetmez: tek geçişte silmek yeni bir etiket oluşturabilir (`</task_</task_input>input>`) |
 | **Üretim** | Sağlayıcının JSON modu, çağrı başına 9 sn; ağ hatası ya da 5xx durumunda bir kez yeniden deneme. `429` asla yeniden denenmez |
 | **Doğrulama ve onarım** | Zod sözleşmesi: 3–7 adım, ilk adım `easy`, her adım 1–10 dakika. Sözleşmeyi bozan yanıta tam bir onarım isteği gider. Sorunlar günlüğe model çıktısını alıntılamayacak biçimde yeniden yazılır |
 | **Yedek plan** | Görevin dilinde deterministik bir plan. Modül yüklenirken doğrulanır; bozuk bir yedek plan kullanıcıyı değil, yayını durdurur |
+| **Adımda takılma** | Aynı yol, kendi sözleşmesiyle: kişi neden durduğunu söyler, yalnız o adımın yerine 2–3 küçük adım gelir. Ayrı bir günlük hakkı vardır, yani yardım istemek plan hakkından düşmez |
 
 **Planın hangi dilde döndüğü.** Görevin kendisi karar verir: Türkçe bir uygulamada İngilizce
 yazan biri İngilizce plan alır. Görev dilini belli edemeyecek kadar kısaysa — "kargo", "taxes" —
@@ -126,10 +127,10 @@ Kullanıcı bir planı tek dokunuşla puanlayabilir. Puan, yalnızca çağıran�
 bir `SECURITY DEFINER` fonksiyonundan geçer.
 
 **Çevrimdışı değerlendirme.** Sabit 20 Türkçe ve İngilizce görev gerçek hattan geçirilir; böylece
-bir istem ya da model değişikliği ölçümle değerlendirilir. Kayıtlı `gpt-4o-mini` temel ölçümü:
+bir istem ya da model değişikliği ölçümle değerlendirilir. Kayıtlı `gpt-6-luna` temel ölçümü:
 
 - 20/20 ilk denemede geçerli; 20/20 doğru dilde.
-- Model gecikmesi: p50 3,5 sn, p95 6,5 sn.
+- Model gecikmesi: p50 2,8 sn, p95 4,0 sn.
 - Tüm çalıştırmanın maliyeti bir sentin altında.
 
 Yirmi görev bir kıyaslama değil, bir duman testi: iki istem sürümü arasındaki bir gerilemeyi
@@ -210,13 +211,17 @@ varsayılana bırakılmaz, açıkça çizilir. Aşağıdaki her madde bir teste 
     olduğunu kanıtlar.
 - **Yapay zekâya yalnızca oturum açmış kullanıcı erişir.**
   - Kotalar atomiktir ve hesaba bağlı değildir; hesabı silip yeniden açmak kotayı sıfırlamaz.
+  - Misafirler hesap açmadan başlayabilir. Gerçek bir JWT'si olan gerçek kullanıcılardır, ama
+    sınırları daha dardır ve cihazı izler; uygulamayı silip yeniden kurmak yeni hak vermez.
 - **Gerekmeyen metin saklanmaz.**
   - İstek kaydı her görevin metnini değil, HMAC özetini tutar. Metnin kendisi yalnızca kişinin
     ona geri ihtiyaç duyduğu yerde — kendi geçmişinde ve planlayıcısında — her satırı sahibine
     bağlayan RLS'nin arkasında saklanır ve hesapla birlikte silinir.
   - Günlüklerde yalnızca kimlikler, sayılar ve süreler bulunur.
-  - IP yalnızca bir kota sayacının içinde HMAC olarak tutulur. Kullanılmayan kişisel veri (IP
-    sütunları, misafir kimlikleri) şemadan kaldırıldı.
+  - IP ve cihaz kimliği yalnızca bir kota sayacının içinde HMAC olarak tutulur; cihaz kimliği
+    daha telefondan çıkmadan özetlenir. Kullanılmayan kişisel veri şemadan kaldırıldı.
+  - Odak geçmişi ve yarım kalan oturum cihazda hesap başına saklanır; aynı telefonu kullanan iki
+    kişi birbirininkini görmez.
 - **Kimliği doğrulanan, çökmeye dayanıklı oturum deposu.**
   - XChaCha20-Poly1305 (AEAD); her yazmada yeni anahtar ve nonce, anahtar Keychain/Keystore'da.
   - Şifreli veri, yazıldığı depolama yuvasına ve anahtar kimliğine bağlıdır. Tek bir bitin
@@ -228,7 +233,7 @@ varsayılana bırakılmaz, açıkça çizilir. Aşağıdaki her madde bir teste 
   - Her denemede yeni bir 256 bitlik nonce üretilir. Apple yalnızca SHA-256 özetini alır; Supabase
     ham değeri jetonla karşılaştırır. Ele geçirilmiş bir jeton yeniden kullanılamaz.
 - **Gizlilik hakları.**
-  - Dışa aktarım hesabı, geçmişi, planlayıcıyı ve yapay zekâ istek kaydını kapsar.
+  - Dışa aktarım hesabı, geçmişi, planlayıcıyı, yapay zekâ istek kaydını ve kullanım olaylarını kapsar.
   - Hesap silindiğinde sunucudaki veri zincirleme silinir; cihazdaki kopya da temizlenir.
   - Telemetri 90 gün sonra silinir.
 
@@ -238,9 +243,9 @@ varsayılana bırakılmaz, açıkça çizilir. Aşağıdaki her madde bir teste 
 
 | Paket | Test | Neyi kanıtlar |
 | ----- | ---: | ------------- |
-| Uygulama (Jest) | 241 | Planlayıcı modeli, senkronizasyon motoru ve zamanlayıcısı; API istemcisinin her HTTP durumunda nasıl geri çekildiği; kurcalamayı reddeden ve çökmeye dayanıklı oturum deposu; Apple nonce'u; süre çarkının, telefonu elde tutma tespitinin ve ses geçişlerinin aritmetiği; her statik `t()` anahtarı dahil çeviri eşitliği |
-| Edge Functions (Deno) | 97 | İstek akışındaki sıralama ve hata kuralları, yapay zekâ sözleşmesi ve onarım, planın hangi dilde döndüğü, sağlayıcı zaman aşımları ve yeniden denemeler, denetimin açık kalması, Auth kesintisi, uyarı kuralları ve bildirim geçişleri |
-| Veritabanı (Postgres) | 36 | Kullanıcılar arası RLS, Supabase varsayılanları altında yetkiler, kota eş zamanlılığı, zincirleme silmeler, planlayıcı korumaları, şema geneli kurallar, el kitabındaki SQL |
+| Uygulama (Jest) | 391 | Planlayıcı modeli, senkronizasyon motoru ve zamanlayıcısı; API istemcisinin her HTTP durumunda nasıl geri çekildiği; kurcalamayı reddeden ve çökmeye dayanıklı oturum deposu; Apple nonce'u; sürelerin, masa saatinin, telefonu elde tutma tespitinin ve ses geçişlerinin aritmetiği; her statik `t()` anahtarı dahil çeviri eşitliği |
+| Edge Functions (Deno) | 132 | İstek akışındaki sıralama ve hata kuralları, yapay zekâ sözleşmesi ve onarım, planın hangi dilde döndüğü, sağlayıcı zaman aşımları ve yeniden denemeler, denetimin açık kalması, Auth kesintisi, uyarı kuralları ve bildirim geçişleri |
+| Veritabanı (Postgres) | 59 | Kullanıcılar arası RLS, Supabase varsayılanları altında yetkiler, kota eş zamanlılığı, zincirleme silmeler, planlayıcı korumaları, şema geneli kurallar, el kitabındaki SQL |
 | Şema sapması | | Kayıtlı TypeScript tipleri, migration'ların ürettiğiyle birebir aynı |
 | Gizli bilgiler | | Tüm git geçmişinde gitleaks taraması |
 
@@ -261,11 +266,21 @@ satırlar yapay zekâ çağrısı bittikten sonra yazıldığı için eş zamanl
 göremiyordu; satırlar hesapla birlikte silindiği için de kota sıfırlanıyordu. Tek bir
 `INSERT … ON CONFLICT DO UPDATE` yarışı ortadan kaldırıyor; kullanıcıya bağlı olmayan bir tablo da
 sıfırlanmayı. Sabit pencere, sınırda kotanın iki katına kadar isteğin geçmesine izin verebilir. Bir
-bütçe koruması için bu, çağıran başına tek satır ve tek ifadeye değer.
+bütçe koruması için bu, bütçe başına tek satıra değer.
 
 **İşleyici bağımlılıklarını neden dışarıdan alıyor?** Böylece sıralama kuralları test edilebiliyor:
-güvenlik kotadan önce, kullanıcı kotası IP kotasından önce, hazır olma denetimi kimlik doğrulamadan önce. Bunlar
+güvenlik kotadan önce, ya bütün bütçeler ya hiçbiri, hazır olma denetimi kimlik doğrulamadan önce. Bunlar
 en önemli ve yeniden düzenlemede en kolay bozulan kurallar.
+
+**Neden yalnızca IP adresine göre sınırlanmıyor?** Çünkü adres kişi demek değil. Bir aile modemin
+arkasında tek adresi paylaşır, bir mobil operatör birbirini tanımayan pek çok kişiyi aynı adresten
+çıkarır. Önceki "adres başına saatte 40" sınırı komşuların birbirini kilitlemesine yol açardı. Dar
+sınırlar artık hesapta ve cihazda; ağ bütçesi yalnızca betiklere karşı gevşek bir tavan.
+
+**Bütçeler neden birlikte düşülüyor?** Sırayla kontrol edilseydi, ikincisi reddettiğinde birincisi
+çoktan harcanmış olurdu: kalabalık bir ağ, kişinin günlük hakkını yer ve karşılığında hiçbir şey
+vermezdi. Tek bir fonksiyon bütün sayaçları sabit bir sırayla kilitler (böylece kilitlenme olmaz) ve
+ya hepsinden düşer ya hiçbirinden.
 
 **Kota ve denetim neden hata durumunda açık kalıyor?** Başlamakta zaten zorlanan biri, bir
 veritabanı aksaklığı yüzünden kapıda kalmamalı. Her hata, alarm üretebilecek düzeyde günlüğe
@@ -290,11 +305,13 @@ görünür. Boş yere çalan alarm, insanlara alarmları görmezden almayı öğ
 gürültüdür. Uygulama arka planda sessizce kontrol eder ve yalnızca gerçekten bir sorun varsa
 konuşur.
 
-**Süre çarkı neden kendi momentumunu hesaplamıyor?** Eskiden hesaplıyordu: yayla oturma, elle
-yazılmış fırlatma hedefi, UI thread'de kaydırılan sonsuz bir şerit. Taklit ettiği her platform
-jesti, ayarlanmadığı bir cihazda sessizce yanlış davranabilecek bir şey daha demekti. Artık satıra
-oturan bir kaydırma görünümü: görsel olarak hiçbir şey kaybettirmiyor ve işletim sistemine karşı
-değil, onunla birlikte yaşlanıyor.
+**Süre çarkı neden hazır bir kütüphane?** Üç kez elle yapıldı: yayla oturma, elle yazılmış
+fırlatma hedefi, sonra da dokunuşları kendince yorumlayan bir kaydırma görünümü. Taklit ettiği her
+platform jesti, gerçek bir telefonda yanlış hissettirecek bir şey daha demekti. Şimdi
+[`@quidone/react-native-wheel-picker`](https://github.com/quidone/react-native-wheel-picker)
+kullanılıyor ve hareket tamamen işletim sisteminin kendi kaydırmasına ait. Burada kalan, Minito'ya
+özgü olan: tek pencerede üç çark, parmakta hissedilen tık ve çark hâlâ dönerken basılsa bile
+Başlat'ın baktığın sayıyı kullanması.
 
 </details>
 
@@ -334,7 +351,7 @@ Son üçü bilinçli birer tercih. Her biri, onu değiştirecek koşulla birlikt
 | Uygulama | Expo SDK 57, React Native 0.86, React 19.2, TypeScript 6 (katı), Expo Router 6, Reanimated 4, Skia, expo-audio |
 | Arka uç | Supabase Auth, Postgres (RLS, `pg_cron`, `pg_net`), Deno Edge Functions |
 | Güvenlik | `@noble/ciphers` ile XChaCha20-Poly1305, `expo-secure-store` ile Keychain/Keystore, HMAC-SHA256, nonce'a bağlı Apple girişi |
-| Yapay zekâ | OpenAI `gpt-4o-mini` ya da Gemini (bir gizli değerle değiştirilebilir); OpenAI denetimi |
+| Yapay zekâ | OpenAI `gpt-6-luna` ya da Gemini (bir gizli değerle değiştirilebilir); OpenAI denetimi |
 | Kalite | Jest, Deno test, Postgres üzerinde `node:test`, ESLint (sıfır uyarı), Prettier |
 | Operasyon | Yapılandırılmış JSON günlükleri, SQL ile SLO göstergeleri ve hata bütçesi, `ops-alerts`, Sentry (yalnızca anonim kimlikler) |
 | CI | GitHub Actions: uygulama, Edge Functions, tip sapması denetimli veritabanı, gitleaks; Dependabot |
@@ -357,8 +374,9 @@ supabase/
   functions/ops-alerts/           SLO kuralları ve bildirim geçişleri
   functions/delete-user/          silinme hakkı
   functions/export-user-data/     erişim hakkı
-  migrations/                     001–018
+  migrations/                     001–020
   tests/                          veritabanı testleri ve Supabase ortamı
+modules/exact-alarms/             Android: tam vaktinde haber verme izni ve onu açan sayfa
 scripts/                          değerlendirme düzeneği, marka ve README görselleri
 docs/                             RUNBOOK, THREAT_MODEL, operasyon SQL'i, değerlendirme
 ```

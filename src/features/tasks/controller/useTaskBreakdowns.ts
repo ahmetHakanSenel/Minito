@@ -72,5 +72,14 @@ export function useTaskBreakdowns() {
     [items, refresh]
   );
 
-  return { items, hasMore, historyStatus, isBreakingDown, refresh, breakDown, remove };
+  return {
+    items,
+    hasMore,
+    historyStatus,
+    isBreakingDown,
+    refresh,
+    breakDown,
+    readyMade: taskRepository.readyMade,
+    remove,
+  };
 }

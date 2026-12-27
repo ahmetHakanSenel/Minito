@@ -1,0 +1,122 @@
+[
+  {
+    "id": "tr-big-1",
+    "language": "tr",
+    "task": "Evi toplamam lazım",
+    "stuck": {
+      "title": "Tezgâhı tamamen temizle",
+      "instruction": "Tezgâhın üstündeki her şeyi kaldır ve sil.",
+      "reason": "too_big"
+    }
+  },
+  {
+    "id": "tr-big-2",
+    "language": "tr",
+    "task": "Tezimin giriş bölümünü yazmam lazım",
+    "stuck": {
+      "title": "İlk paragrafı yaz",
+      "instruction": "Konunun neden önemli olduğunu anlatan bir paragraf yaz.",
+      "reason": "too_big"
+    }
+  },
+  {
+    "id": "tr-unclear-1",
+    "language": "tr",
+    "task": "Vergi beyannamemi vermem lazım",
+    "stuck": {
+      "title": "Gelir belgelerini indir",
+      "instruction": "Bu yıla ait gelir belgelerini bilgisayarına indir.",
+      "reason": "unclear"
+    }
+  },
+  {
+    "id": "tr-unclear-2",
+    "language": "tr",
+    "task": "Patronuma kötü haber veren bir e-posta yazmam lazım",
+    "stuck": {
+      "title": "Kötü haberi bir cümleyle yaz",
+      "instruction": "Projenin gecikeceğini tek cümleyle yaz.",
+      "reason": "unclear"
+    }
+  },
+  {
+    "id": "tr-dread-1",
+    "language": "tr",
+    "task": "Diş hekiminden randevu almam lazım",
+    "stuck": {
+      "title": "Muayenehaneyi ara",
+      "instruction": "Numarayı ara ve uygun bir gün sor.",
+      "reason": "dread"
+    }
+  },
+  {
+    "id": "tr-dread-2",
+    "language": "tr",
+    "task": "Sınava çalışmam lazım",
+    "stuck": {
+      "title": "On soru çöz",
+      "instruction": "Test kitabından on soru çöz ve yanlışlarını işaretle.",
+      "reason": "dread"
+    }
+  },
+  {
+    "id": "tr-blocked-1",
+    "language": "tr",
+    "task": "kargo",
+    "stuck": {
+      "title": "Kutuyu bantla",
+      "instruction": "Kutunun ağzını koli bandıyla kapat.",
+      "reason": "blocked"
+    }
+  },
+  {
+    "id": "en-big-1",
+    "language": "en",
+    "task": "Clean my whole apartment before Saturday",
+    "stuck": {
+      "title": "Clear the kitchen floor",
+      "instruction": "Pick up everything on the floor and sweep it.",
+      "reason": "too_big"
+    }
+  },
+  {
+    "id": "en-unclear-1",
+    "language": "en",
+    "task": "I need to dispute a charge with my bank",
+    "stuck": {
+      "title": "Open the dispute form",
+      "instruction": "Find the dispute form on your bank's site and open it.",
+      "reason": "unclear"
+    }
+  },
+  {
+    "id": "en-dread-1",
+    "language": "en",
+    "task": "Reply to an email I have ignored for three weeks",
+    "stuck": {
+      "title": "Write the reply",
+      "instruction": "Write two or three sentences and send them.",
+      "reason": "dread"
+    }
+  },
+  {
+    "id": "en-dread-2",
+    "language": "en",
+    "task": "Write my cover letter",
+    "stuck": {
+      "title": "Draft the opening paragraph",
+      "instruction": "Write why you want this job.",
+      "reason": "dread"
+    }
+  },
+  {
+    "id": "en-blocked-1",
+    "language": "en",
+    "task": "Finish the group presentation",
+    "stuck": {
+      "title": "Add the results slide",
+      "instruction": "Put the numbers from the team on one slide.",
+      "reason": "blocked"
+    }
+  }
+]

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   ScrollView,
   StatusBar,
   ActivityIndicator,
+  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -13,12 +14,17 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
 import { useAuth } from '../src/features/auth/controller/AuthContext';
 import { deleteUserAccount, exportUserData } from '../src/lib/api/userData';
-import { clearPlannerState } from '../src/features/planner/plannerStorage';
+import { useLeaveAccount } from '../src/features/auth/controller/useLeaveAccount';
+import { clearDeviceData } from '../src/features/auth/deviceData';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { loadAiConsent, saveAiConsent } from '../src/lib/storage/aiConsentStore';
+import { getPreferences } from '../src/lib/storage/preferencesStore';
+import { setUsageReports } from '../src/lib/usage/usageEvents';
 import { useDialog } from '../src/components/feedback/Dialog';
 import { haptics } from '../src/lib/ui/haptics';
+import { goBack } from '../src/lib/ui/navigation';
 import { PRESS_SPRING } from '../src/lib/ui/motion';
 
 const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
@@ -42,7 +48,7 @@ const Button = ({
   const buttonStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   const bgColor =
-    variant === 'danger' ? 'bg-red-600' : variant === 'secondary' ? 'bg-gray-800' : 'bg-primary';
+    variant === 'danger' ? 'bg-red-600' : variant === 'secondary' ? 'bg-white/10' : 'bg-primary';
 
   return (
     <AnimatedTouchableOpacity
@@ -69,15 +75,61 @@ const Button = ({
   );
 };
 
+/** Something the person decides about their data, with what it means underneath. */
+const Choice = ({
+  title,
+  text,
+  value,
+  onChange,
+}: {
+  title: string;
+  text: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) => (
+  <View className="bg-surface rounded-2xl p-6 mb-6">
+    <View className="flex-row items-center justify-between mb-2">
+      <Text className="text-textMain text-base font-medium flex-1 mr-4">{title}</Text>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
+        thumbColor="#FFFFFF"
+        accessibilityLabel={title}
+      />
+    </View>
+    <Text className="text-textMuted text-sm">{text}</Text>
+  </View>
+);
+
 export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/RouteErrorBoundary';
 
 export default function PrivacyScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const dialog = useDialog();
-  const { user, signOut } = useAuth();
+  const { user, isGuest, signOut } = useAuth();
+  const { leave, isLeaving } = useLeaveAccount();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [isAiAllowed, setIsAiAllowed] = useState(false);
+  const [isUsageReported, setIsUsageReported] = useState(getPreferences().usageReports);
+
+  useEffect(() => {
+    void loadAiConsent().then((answer) => setIsAiAllowed(answer === 'granted'));
+  }, []);
+
+  const handleAiConsent = (isAllowed: boolean) => {
+    haptics.tap();
+    setIsAiAllowed(isAllowed);
+    void saveAiConsent(isAllowed ? 'granted' : 'declined');
+  };
+
+  const handleUsageReports = (isOn: boolean) => {
+    haptics.tap();
+    setIsUsageReported(isOn);
+    void setUsageReports(isOn).catch(() => {});
+  };
 
   const handleExportData = async () => {
     if (!user) {
@@ -138,8 +190,8 @@ export default function PrivacyScreen() {
 
       const deletedUserId = user.id;
       await deleteUserAccount();
-      // The server copy is gone; the device copy of the planner goes with it.
-      await clearPlannerState(deletedUserId);
+      // The server copy is gone; what this phone keeps goes with it.
+      await clearDeviceData(deletedUserId);
       await signOut();
 
       haptics.success();
@@ -159,17 +211,6 @@ export default function PrivacyScreen() {
     }
   };
 
-  const handleSignOut = async () => {
-    try {
-      haptics.press();
-      await signOut();
-      router.replace('/');
-    } catch (error) {
-      console.error('Sign out error:', error);
-      await dialog.alert({ title: t('common.error'), message: t('errors.signOutFailed') });
-    }
-  };
-
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <StatusBar barStyle="light-content" />
@@ -178,7 +219,7 @@ export default function PrivacyScreen() {
         <TouchableOpacity
           onPress={() => {
             haptics.tap();
-            router.back();
+            goBack(router);
           }}
           className="w-11 h-11 items-center justify-center"
           accessibilityRole="button"
@@ -198,12 +239,29 @@ export default function PrivacyScreen() {
             <View className="bg-surface rounded-2xl p-6 mb-6">
               <Text className="text-textMuted text-sm mb-2">{t('privacy.signedInAs')}</Text>
               <Text className="text-textMain text-lg font-semibold mb-1">
-                {user.email || 'User'}
+                {user.email || t(isGuest ? 'account.guest' : 'dashboard.guest')}
               </Text>
               <Text className="text-textMuted text-xs">
                 {t('privacy.userId')}: {user.id.substring(0, 8)}...
               </Text>
             </View>
+          )}
+
+          {user && (
+            <>
+              <Choice
+                title={t('aiConsent.setting')}
+                text={t('aiConsent.message')}
+                value={isAiAllowed}
+                onChange={handleAiConsent}
+              />
+              <Choice
+                title={t('privacy.usage.title')}
+                text={t('privacy.usage.text')}
+                value={isUsageReported}
+                onChange={handleUsageReports}
+              />
+            </>
           )}
 
           {/* GDPR Section */}
@@ -247,9 +305,10 @@ export default function PrivacyScreen() {
           {user && (
             <View className="mb-8">
               <Button
-                onPress={() => void handleSignOut()}
+                onPress={() => void leave()}
                 title={t('privacy.signOut')}
                 variant="secondary"
+                loading={isLeaving}
               />
             </View>
           )}

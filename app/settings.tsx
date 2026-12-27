@@ -12,25 +12,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
+import { useCaps } from '../src/lib/i18n/caps';
 import {
   ArrowLeft,
-  Bell,
   ChevronRight,
+  FileText,
   Globe,
   HelpCircle,
+  AlarmClock,
   LogOut,
+  Music,
   Shield,
+  UserPlus,
+  Bell,
   Vibrate,
 } from 'lucide-react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '../src/features/auth/controller/AuthContext';
+import { useLeaveAccount } from '../src/features/auth/controller/useLeaveAccount';
 import { SUPPORTED_LANGUAGES } from '../src/lib/i18n';
 import { useChangeLanguage } from '../src/lib/i18n/I18nProvider';
 import { useDialog } from '../src/components/feedback/Dialog';
 import { haptics } from '../src/lib/ui/haptics';
+import { goBack } from '../src/lib/ui/navigation';
 import { useHapticsPreference } from '../src/features/settings/useHapticsPreference';
-
-const AnimatedView = Animated.createAnimatedComponent(View);
+import { useEndAlert } from '../src/features/settings/useEndAlert';
+import { useChimePreference } from '../src/features/settings/useChimePreference';
+import { useProjects } from '../src/context/ProjectContext';
+import { getFocusSessions, rewriteFocusSessions } from '../src/lib/stats/sessionStore';
+import { openSitePage, siteUrl, type SitePage } from '../src/lib/site/links';
+import { buildDemoSessions, isDemoSession } from '../src/lib/stats/demoSessions';
 
 const LANGUAGE_LABELS: Record<string, string> = {
   en: 'EN',
@@ -40,48 +50,27 @@ const LANGUAGE_LABELS: Record<string, string> = {
 type SettingRowProps = {
   icon: React.ReactNode;
   label: string;
-  index: number;
   onPress?: () => void;
-  /** Not built yet: shown honestly as disabled instead of a control that does nothing. */
-  comingSoon?: boolean;
   danger?: boolean;
 };
 
-function SettingRow({
-  icon,
-  label,
-  index,
-  onPress,
-  comingSoon = false,
-  danger = false,
-}: SettingRowProps) {
-  const { t } = useTranslation();
-  const isInteractive = Boolean(onPress) && !comingSoon;
-
+function SettingRow({ icon, label, onPress, danger = false }: SettingRowProps) {
   return (
-    <AnimatedView entering={FadeInDown.delay(index * 50).duration(250)}>
-      <TouchableOpacity
-        style={[styles.settingItem, comingSoon && styles.settingItemMuted]}
-        onPress={() => {
-          haptics.tap();
-          onPress?.();
-        }}
-        disabled={!isInteractive}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !isInteractive }}
-      >
-        <View style={[styles.settingIcon, danger && styles.settingIconDanger]}>{icon}</View>
-        <Text style={[styles.settingLabel, danger && styles.settingLabelDanger]}>{label}</Text>
-        {comingSoon ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{t('settings.comingSoon')}</Text>
-          </View>
-        ) : (
-          !danger && <ChevronRight size={20} color="rgba(255,255,255,0.3)" />
-        )}
-      </TouchableOpacity>
-    </AnimatedView>
+    <TouchableOpacity
+      style={styles.settingItem}
+      onPress={() => {
+        haptics.tap();
+        onPress?.();
+      }}
+      disabled={!onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !onPress }}
+    >
+      <View style={[styles.settingIcon, danger && styles.settingIconDanger]}>{icon}</View>
+      <Text style={[styles.settingLabel, danger && styles.settingLabelDanger]}>{label}</Text>
+      {!danger && <ChevronRight size={20} color="rgba(255,255,255,0.3)" />}
+    </TouchableOpacity>
   );
 }
 
@@ -90,39 +79,52 @@ export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/
 export default function SettingsScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
+  const caps = useCaps();
   const dialog = useDialog();
-  const { signOut } = useAuth();
+  const { isGuest } = useAuth();
+  const { leave, isLeaving } = useLeaveAccount();
   const { changeLanguage } = useChangeLanguage();
   const { enabled: hapticsEnabled, setEnabled: setHapticsEnabled } = useHapticsPreference();
+  const { enabled: chimeEnabled, setEnabled: setChimeEnabled } = useChimePreference();
+  const endAlert = useEndAlert();
+  const { projects } = useProjects();
   const currentLanguage = (i18n.language || 'en').split('-')[0];
+  const openOn = (page: SitePage) => {
+    const url = siteUrl(page, currentLanguage);
+    return url ? () => openSitePage(url) : undefined;
+  };
+  const openPolicy = openOn('privacy');
+  const openTerms = openOn('terms');
+  const openSupport = openOn('support');
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
   const handleBack = () => {
     haptics.tap();
-    // Navigate back to home and open DashboardModal (Control Center)
-    router.replace({
-      pathname: '/',
-      params: { openDashboard: 'true' },
-    });
+    goBack(router);
   };
 
-  const handleSignOut = async () => {
+  // Development builds only: fills Insights with generated sessions, or takes them out again. The
+  // words are not translated because no one outside development ever sees them.
+  const handleDemoInsights = async () => {
+    const hasDemo = (await getFocusSessions()).some(isDemoSession);
     const confirmed = await dialog.confirm({
-      title: t('settings.signOutConfirmTitle'),
-      message: t('settings.signOutConfirmMessage'),
-      confirmLabel: t('settings.signOut'),
+      title: 'Demo insights',
+      message: hasDemo
+        ? 'Remove the generated focus sessions? Real ones stay.'
+        : 'Add twelve weeks of generated focus sessions, attributed to your first three projects?',
+      confirmLabel: hasDemo ? 'Remove' : 'Add',
       cancelLabel: t('common.cancel'),
-      destructive: true,
+      destructive: hasDemo,
     });
     if (!confirmed) return;
-
-    try {
-      // Clears the encrypted session; the root auth guard then routes to /login.
-      await signOut();
-    } catch {
-      haptics.error();
-      await dialog.alert({ title: t('common.error'), message: t('errors.signOutFailed') });
-    }
+    const demo = hasDemo
+      ? []
+      : buildDemoSessions({ now: Date.now(), projectIds: projects.slice(0, 3).map((p) => p.id) });
+    await rewriteFocusSessions((sessions) => [
+      ...sessions.filter((session) => !isDemoSession(session)),
+      ...demo,
+    ]);
+    haptics.success();
   };
 
   return (
@@ -147,92 +149,150 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.sectionTitle}>{t('settings.preferences')}</Text>
+        <Text style={styles.sectionTitle}>{caps(t('settings.preferences'))}</Text>
         <View style={styles.section}>
-          <AnimatedView entering={FadeInDown.duration(250)}>
-            <View style={styles.settingItem}>
-              <View style={styles.settingIcon}>
-                <Globe size={20} color="#F97316" strokeWidth={2} />
-              </View>
-              <Text style={styles.settingLabel}>{t('settings.language')}</Text>
-              <View style={styles.segment}>
-                {SUPPORTED_LANGUAGES.map((language) => {
-                  const isActive = currentLanguage === language;
-                  return (
-                    <TouchableOpacity
-                      key={language}
-                      onPress={() => {
-                        haptics.selection();
-                        changeLanguage(language);
-                      }}
-                      style={[styles.segmentButton, isActive && styles.segmentButtonActive]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
-                    >
-                      <Text style={[styles.segmentText, isActive && styles.segmentTextActive]}>
-                        {LANGUAGE_LABELS[language] ?? language}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+          <View style={styles.settingItem}>
+            <View style={styles.settingIcon}>
+              <Globe size={20} color="#FFFFFF" strokeWidth={2} />
             </View>
-          </AnimatedView>
-          <SettingRow
-            icon={<Bell size={20} color="#60A5FA" strokeWidth={2} />}
-            label={t('settings.notifications')}
-            index={1}
-            comingSoon
-          />
-          {/* The app has no sound effects; vibration is the feedback it actually gives. */}
-          <AnimatedView entering={FadeInDown.delay(100).duration(250)}>
+            <Text style={styles.settingLabel}>{t('settings.language')}</Text>
+            <View style={styles.segment}>
+              {SUPPORTED_LANGUAGES.map((language) => {
+                const isActive = currentLanguage === language;
+                return (
+                  <TouchableOpacity
+                    key={language}
+                    onPress={() => {
+                      haptics.selection();
+                      changeLanguage(language);
+                    }}
+                    style={[styles.segmentButton, isActive && styles.segmentButtonActive]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                  >
+                    <Text style={[styles.segmentText, isActive && styles.segmentTextActive]}>
+                      {LANGUAGE_LABELS[language] ?? language}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+          <View style={styles.settingItem}>
+            <View style={styles.settingIcon}>
+              <Vibrate size={20} color="#FFFFFF" strokeWidth={2} />
+            </View>
+            <View style={styles.settingText}>
+              <Text style={styles.settingTitle}>{t('settings.haptics')}</Text>
+              <Text style={styles.settingHint}>{t('settings.hapticsHint')}</Text>
+            </View>
+            <Switch
+              value={hapticsEnabled}
+              onValueChange={(next) => void setHapticsEnabled(next)}
+              trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
+              thumbColor="#FFFFFF"
+              accessibilityLabel={t('settings.haptics')}
+            />
+          </View>
+          <View style={styles.settingItem}>
+            <View style={styles.settingIcon}>
+              <Music size={20} color="#FFFFFF" strokeWidth={2} />
+            </View>
+            <View style={styles.settingText}>
+              <Text style={styles.settingTitle}>{t('settings.chime')}</Text>
+              <Text style={styles.settingHint}>{t('settings.chimeHint')}</Text>
+            </View>
+            <Switch
+              value={chimeEnabled}
+              onValueChange={(next) => void setChimeEnabled(next)}
+              trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
+              thumbColor="#FFFFFF"
+              accessibilityLabel={t('settings.chime')}
+            />
+          </View>
+          {endAlert.isAvailable ? (
             <View style={styles.settingItem}>
               <View style={styles.settingIcon}>
-                <Vibrate size={20} color="#34D399" strokeWidth={2} />
+                <Bell size={20} color="#FFFFFF" strokeWidth={2} />
               </View>
               <View style={styles.settingText}>
-                <Text style={styles.settingTitle}>{t('settings.haptics')}</Text>
-                <Text style={styles.settingHint}>{t('settings.hapticsHint')}</Text>
+                <Text style={styles.settingTitle}>{t('settings.endAlert')}</Text>
+                <Text style={styles.settingHint}>{t('settings.endAlertHint')}</Text>
               </View>
               <Switch
-                value={hapticsEnabled}
-                onValueChange={(next) => void setHapticsEnabled(next)}
+                value={endAlert.enabled}
+                onValueChange={(next) => void endAlert.setEnabled(next)}
                 trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
                 thumbColor="#FFFFFF"
-                accessibilityLabel={t('settings.haptics')}
+                accessibilityLabel={t('settings.endAlert')}
               />
             </View>
-          </AnimatedView>
+          ) : null}
+          {endAlert.enabled && !endAlert.isOnTime ? (
+            <SettingRow
+              icon={<AlarmClock size={20} color="#FFFFFF" strokeWidth={2} />}
+              label={t('settings.onTime')}
+              onPress={endAlert.openOnTimeSettings}
+            />
+          ) : null}
         </View>
 
-        <Text style={styles.sectionTitle}>{t('settings.support')}</Text>
+        <Text style={styles.sectionTitle}>{caps(t('settings.support'))}</Text>
         <View style={styles.section}>
           <SettingRow
-            icon={<Shield size={20} color="#9CA3AF" strokeWidth={2} />}
+            icon={<Shield size={20} color="#FFFFFF" strokeWidth={2} />}
             label={t('settings.privacy')}
             onPress={() => router.push('/privacy')}
-            index={3}
           />
-          <SettingRow
-            icon={<HelpCircle size={20} color="#9CA3AF" strokeWidth={2} />}
-            label={t('settings.help')}
-            index={4}
-            comingSoon
-          />
+          {openPolicy && (
+            <SettingRow
+              icon={<FileText size={20} color="#FFFFFF" strokeWidth={2} />}
+              label={t('settings.privacyPolicy')}
+              onPress={openPolicy}
+            />
+          )}
+          {openTerms && (
+            <SettingRow
+              icon={<FileText size={20} color="#FFFFFF" strokeWidth={2} />}
+              label={t('settings.terms')}
+              onPress={openTerms}
+            />
+          )}
+          {openSupport && (
+            <SettingRow
+              icon={<HelpCircle size={20} color="#FFFFFF" strokeWidth={2} />}
+              label={t('settings.help')}
+              onPress={openSupport}
+            />
+          )}
         </View>
 
-        <Text style={styles.sectionTitle}>{t('settings.account')}</Text>
+        <Text style={styles.sectionTitle}>{caps(t('settings.account'))}</Text>
         <View style={styles.section}>
+          {isGuest && (
+            <SettingRow
+              icon={<UserPlus size={20} color="#FFFFFF" strokeWidth={2} />}
+              label={t('account.create')}
+              onPress={() => router.push('/account')}
+            />
+          )}
           <SettingRow
             icon={<LogOut size={20} color="#EF4444" strokeWidth={2} />}
             label={t('settings.signOut')}
-            onPress={() => void handleSignOut()}
-            index={5}
+            onPress={isLeaving ? undefined : () => void leave()}
             danger
           />
         </View>
 
-        <Text style={styles.version}>{t('settings.version', { version })}</Text>
+        <Text style={styles.disclaimer}>{t('settings.notMedical')}</Text>
+
+        {__DEV__ ? (
+          <TouchableOpacity onLongPress={() => void handleDemoInsights()} delayLongPress={600}>
+            <Text style={styles.version}>{t('settings.version', { version })}</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={styles.version}>{t('settings.version', { version })}</Text>
+        )}
 
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -273,7 +333,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.5)',
-    textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 12,
     marginTop: 8,
@@ -291,9 +350,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  settingItemMuted: {
-    opacity: 0.55,
   },
   settingIcon: {
     width: 40,
@@ -330,20 +386,6 @@ const styles = StyleSheet.create({
   settingLabelDanger: {
     color: '#EF4444',
   },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  badgeText: {
-    color: 'rgba(255, 255, 255, 0.6)',
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 0.3,
-  },
   segment: {
     flexDirection: 'row',
     padding: 3,
@@ -365,6 +407,12 @@ const styles = StyleSheet.create({
   },
   segmentTextActive: {
     color: '#FFFFFF',
+  },
+  disclaimer: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: 'rgba(255, 255, 255, 0.55)',
+    textAlign: 'center',
   },
   version: {
     fontSize: 12,

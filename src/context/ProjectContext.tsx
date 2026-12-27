@@ -13,6 +13,7 @@ import * as Crypto from 'expo-crypto';
 import { localDateKey } from '../lib/time/calendar';
 import { useAuth } from '../features/auth/controller/AuthContext';
 import {
+  addTask as addTaskRecord,
   createProject,
   deleteProject as deleteProjectRecord,
   EMPTY_PLANNER_STATE,
@@ -52,11 +53,11 @@ export type NewProjectInput = {
 interface ProjectContextValue {
   projects: Project[];
   addProject: (project: NewProjectInput) => boolean;
+  addTask: (projectId: string, title: string) => void;
   deleteProject: (projectId: string) => void;
   toggleTask: (projectId: string, taskId: string) => void;
   completeTaskById: (projectId: string, taskId: string) => void;
   getNextStep: (project: Project) => Task | null;
-  generateSubtasks: (projectTitle: string) => Promise<string[]>;
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);
@@ -66,35 +67,6 @@ const EDIT_SYNC_DELAY_MS = 800;
 
 const newId = () => Crypto.randomUUID();
 const nowIso = () => new Date().toISOString();
-
-// ─── Sample subtask suggestions ─────────────────────────────────────────────────────────────────
-// Keyword-matched sample steps; the planner labels them as a demo, never as AI output.
-
-type SampleKey = 'thesis' | 'fitness' | 'language';
-
-// Title keywords in every supported language; the suggestion text itself lives in the locale files.
-const SAMPLE_KEYWORDS: [SampleKey, string[]][] = [
-  ['thesis', ['tez', 'thesis']],
-  ['fitness', ['fitness', 'spor', 'gym', 'workout']],
-  ['language', ['dil', 'language']],
-];
-
-function sampleSuggestions(key: SampleKey | 'default'): string[] {
-  const suggestions = i18n.t(`planner.samples.${key}`, { returnObjects: true });
-  return Array.isArray(suggestions)
-    ? suggestions.filter((item): item is string => typeof item === 'string')
-    : [];
-}
-
-async function generateSampleSubtasks(projectTitle: string): Promise<string[]> {
-  // A short pause lets the suggestion list animate in instead of popping.
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  const lowerTitle = projectTitle.toLowerCase();
-  const match = SAMPLE_KEYWORDS.find(([, keywords]) =>
-    keywords.some((keyword) => lowerTitle.includes(keyword))
-  );
-  return sampleSuggestions(match ? match[0] : 'default');
-}
 
 // ─── Provider ───────────────────────────────────────────────────────────────────────────────────
 
@@ -194,6 +166,12 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     [edit]
   );
 
+  const addTask = useCallback(
+    (projectId: string, title: string) =>
+      edit((current) => addTaskRecord(current, projectId, title, newId, nowIso())),
+    [edit]
+  );
+
   const deleteProject = useCallback(
     (projectId: string) => edit((current) => deleteProjectRecord(current, projectId, nowIso())),
     [edit]
@@ -229,13 +207,13 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     () => ({
       projects,
       addProject,
+      addTask,
       deleteProject,
       toggleTask,
       completeTaskById,
       getNextStep,
-      generateSubtasks: generateSampleSubtasks,
     }),
-    [projects, addProject, deleteProject, toggleTask, completeTaskById, getNextStep]
+    [projects, addProject, addTask, deleteProject, toggleTask, completeTaskById, getNextStep]
   );
 
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;

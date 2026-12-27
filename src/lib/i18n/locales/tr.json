@@ -13,12 +13,12 @@
     "back": "Geri"
   },
   "home": {
-    "title": "Minito'ya Hoş Geldiniz",
-    "subtitle": "Görevlerinizi yönetilebilir adımlara bölün",
-    "inputPlaceholder": "Neyi Minito'layalım? (örn: Evi topla)",
+    "title": "Minito'ya hoş geldin",
+    "subtitle": "Görevlerini yönetilebilir adımlara böl",
+    "inputPlaceholder": "örn: Odamı topla",
     "breakButton": "Minito'la!",
     "breaking": "Minito'luyor...",
-    "noSteps": "Adım bulunamadı. Lütfen geri dönüp tekrar deneyin.",
+    "noSteps": "Adım bulunamadı. Geri dönüp yeniden dene.",
     "resumeTitle": "Kaldığın yerden devam et",
     "resumeFallbackLabel": "Görevin",
     "resumeDismiss": "Yarım kalan oturumu kapat",
@@ -26,13 +26,111 @@
     "inputLabel": "Neyi erteliyorsun?",
     "charactersLeft": "{{count}} karakter kaldı"
   },
+  "examples": {
+    "title": "Ya da bunlardan biriyle başla",
+    "size": "{{steps}} küçük adım, {{minutes}} dakika",
+    "tasks": [
+      {
+        "title": "Masamı topla",
+        "empathyBridge": "Dağınık masa tek bir dev iş gibi görünür. Aslında birkaç minik iş, sana şu an yalnız ilki lazım.",
+        "firstStepHook": "Eline en yakın duran tek şeyi al.",
+        "stoppingPoint": "Burada bırakabilirsin. Oturup çalışacak bir yerin var, mesele de buydu.",
+        "steps": [
+          {
+            "title": "Belli olan çöpleri at",
+            "instruction": "Ambalajlar, eski fişler, boş şişeler. Düşünmen gerekenlere dokunma. Kolaylar bitince dur.",
+            "estimatedMinutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Bardak ve tabakları götür",
+            "instruction": "Hepsini tek seferde mutfağa taşı. Yıkamak bu işe dahil değil.",
+            "estimatedMinutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Kâğıtları tek yığın yap",
+            "instruction": "Ortadaki bütün kâğıtları üst üste koy. Okuma, ayırma.",
+            "estimatedMinutes": 3,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Önündeki alanı boşalt",
+            "instruction": "Orada kalanları kaldır. İki kolunu masaya rahatça koyabildiğinde tamam.",
+            "estimatedMinutes": 3,
+            "difficulty": "medium"
+          }
+        ]
+      },
+      {
+        "title": "Ertelediğim mesajı yanıtla",
+        "empathyBridge": "Cevap bekledikçe ağırlaşır. Bugün yazılan kısa bir cevap, haftaya yazılacak kusursuz cevaptan iyidir.",
+        "firstStepHook": "Mesajı aç ve oku. Henüz cevap yazma.",
+        "stoppingPoint": "Bitti, artık aklında değil. O yazana kadar yapacak bir şey yok.",
+        "steps": [
+          {
+            "title": "Cevabı sesli söyle",
+            "instruction": "Karşında dursa ne derdin? Bir kez, düz cümlelerle söyle.",
+            "estimatedMinutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Aynısını yaz",
+            "instruction": "Az önce söylediğini olduğu gibi yaz. Cümleleri şimdilik düzeltme.",
+            "estimatedMinutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Bir kez oku ve gönder",
+            "instruction": "Yalnız yanlış olanı değiştir. Uzun uzun özür dilemene gerek yok, “Geç yazdım, kusura bakma” yeter.",
+            "estimatedMinutes": 2,
+            "difficulty": "medium"
+          }
+        ]
+      },
+      {
+        "title": "Kaçtığım ödeve başla",
+        "empathyBridge": "Boş sayfanın en zor yeri ilk dakikası. Bugün iyi yazman gerekmiyor, açman yeter.",
+        "firstStepHook": "Dosyayı aç ya da defteri önüne koy. Hepsi bu.",
+        "stoppingPoint": "Burada bırakabilirsin. Sayfa artık boş değil, bir dahaki sefere sıfırdan değil bir cümleden başlayacaksın.",
+        "steps": [
+          {
+            "title": "Senden ne istendiğini yaz",
+            "instruction": "Ödevin açıklamasını bir kez oku, kendi sözlerinle tek cümle yap.",
+            "estimatedMinutes": 3,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Zaten bildiğin üç şeyi yaz",
+            "instruction": "Yarım cümle de olur. Bu listeyi kimse görmeyecek.",
+            "estimatedMinutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Kötü bir paragraf yaz",
+            "instruction": "Üçünden en kolayını seç ve onu anlat. Dönüp düzeltmek yok.",
+            "estimatedMinutes": 8,
+            "difficulty": "medium"
+          },
+          {
+            "title": "Kendine bir not bırak",
+            "instruction": "Paragrafın altına, devam etsen yazacağın ilk şeyi not et.",
+            "estimatedMinutes": 1,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    ]
+  },
   "focus": {
     "step": "Adım {{current}} / {{total}}",
     "completed": "✓ Tamamlandı",
     "next": "İleri",
     "previous": "Geri",
     "complete": "YAPTIM",
-    "startWith": "İlk adım:",
+    "startWith": "Önce sadece şu",
+    "introTitle": "Birlikte başlıyoruz",
+    "introSteps": "Sonrası {{total}} küçük adım",
     "ready": "Hazırım",
     "stoppingPoint": "Burada bırakabilirsin",
     "difficulty": {
@@ -42,72 +140,132 @@
     },
     "stepDone": "Adım {{done}}/{{total}} tamam",
     "addTimer": "Bu adıma sayaç ekle",
-    "hideTimer": "Sayacı gizle"
+    "hideTimer": "Sayacı gizle",
+    "readyMade": {
+      "unavailable": "Bunlar hazır, genel adımlar. Sana özel bir plan için biraz sonra yeniden dene.",
+      "noConsent": "Bunlar hazır, genel adımlar. Sana özel plan için Gizlilik ve Veri ekranından yapay zekâya izin verebilirsin."
+    }
+  },
+  "stuck": {
+    "button": "Takıldım",
+    "question": "Seni ne durdurdu?",
+    "cancel": "Vazgeç",
+    "working": "Bu adımı kolaylaştırıyorum…",
+    "original": "Asıl adım: {{step}}",
+    "reasons": {
+      "too_big": "Bu adım çok büyük",
+      "unclear": "Nasıl yapacağımı bilmiyorum",
+      "dread": "Canım hiç istemiyor",
+      "blocked": "Bir şey eksik, şu an yapamam"
+    },
+    "local": {
+      "too_big": {
+        "note": "Demek ki bu adım büyükmüş. Küçültelim.",
+        "first": "Gereken tek şeyi önüne al",
+        "then": "İki dakika yap, sonra dur"
+      },
+      "unclear": {
+        "note": "Nasılı belli olmayan işe başlamak zordur.",
+        "first": "Bilmediğin tek şeyi bir cümleyle yaz",
+        "then": "O cümleyi ara ya da birine sor"
+      },
+      "dread": {
+        "note": "İstememen normal. İyi yapman da gerekmiyor.",
+        "first": "Bir dakika, bilerek kötü yap",
+        "then": "İki dakika daha ver, sonra bırakabilirsin"
+      },
+      "blocked": {
+        "note": "Eksik olan belli olunca yol açılır.",
+        "first": "Eksik olan tek şeyi yaz",
+        "then": "Onu iste ya da ne zaman alacağını yaz"
+      }
+    }
   },
   "success": {
-    "title": "{{count}} adımı Minito'ladın!",
-    "subtitle": "{{count}} adımı Minito'ladın!",
-    "breakAnother": "Yenisini Minito'la"
+    "lines": [
+      "Başladın ve bitirdin.",
+      "Artık aklında değil.",
+      "Bu iş tamam.",
+      "Ertelediğin şeyi yaptın.",
+      "Küçük adımlarla, sonuna kadar."
+    ],
+    "subtitle_one": "“{{title}}”, tek küçük adımda",
+    "subtitle_other": "“{{title}}”, {{count}} küçük adımda",
+    "breakAnother": "Yenisini Minito'la",
+    "writeOwn": "Şimdi kendi işini yaz"
   },
   "login": {
-    "title": "Minito'ya Hoş Geldiniz",
-    "subtitle": "Görevlerinizi cihazlar arasında senkronize etmek için giriş yapın",
+    "legal": "Devam edersen kullanım koşullarını kabul etmiş olursun. Verilerini nasıl kullandığımız gizlilik politikasında yazıyor.",
+    "title": "Minito'ya hoş geldin",
+    "subtitle": "Görevlerin her cihazında seninle olsun diye giriş yap",
     "namePlaceholder": "Sana nasıl hitap edelim?",
     "emailPlaceholder": "E-posta",
     "passwordPlaceholder": "Şifre",
     "signIn": "Giriş Yap",
     "signUp": "Hesap Oluştur",
-    "switchToSignUp": "Hesabınız yok mu? Kayıt olun",
-    "switchToSignIn": "Zaten hesabınız var mı? Giriş yapın",
+    "switchToSignUp": "Hesabın yok mu? Kayıt ol",
+    "switchToSignIn": "Zaten hesabın var mı? Giriş yap",
     "or": "veya",
     "continueWithApple": "Apple ile Devam Et",
     "continueWithGoogle": "Google ile Devam Et",
-    "checkEmail": "E-postanızı onaylamak için gelen kutunuzu kontrol edin, ardından giriş yapın.",
-    "backendUnavailable": "Minito şu an sunucusuna ulaşamıyor, bu yüzden giriş yapılamıyor. Lütfen daha sonra tekrar deneyin.",
+    "checkEmail": "E-postanı onaylamak için gelen kutunu kontrol et, sonra giriş yap.",
+    "backendUnavailable": "Minito şu an sunucusuna ulaşamıyor, bu yüzden giriş yapılamıyor. Biraz sonra yeniden dene.",
     "errors": {
-      "invalid_input": "Geçerli bir e-posta ve en az 6 karakterli bir şifre girin.",
-      "backend_unavailable": "Minito şu an sunucusuna ulaşamıyor. Lütfen daha sonra tekrar deneyin.",
+      "invalid_input": "Geçerli bir e-posta ve en az 6 karakterli bir şifre gir.",
+      "backend_unavailable": "Minito şu an sunucusuna ulaşamıyor. Biraz sonra yeniden dene.",
       "invalid_name": "Sana nasıl hitap edeceğimizi yaz.",
       "invalid_credentials": "E-posta veya şifre hatalı.",
-      "email_not_confirmed": "Giriş yapmadan önce lütfen e-postanızı onaylayın.",
+      "email_not_confirmed": "Giriş yapmadan önce e-postanı onayla.",
       "user_already_exists": "Bu e-posta ile kayıtlı bir hesap zaten var.",
-      "weak_password": "Şifre çok zayıf. En az 6 karakter kullanın.",
-      "invalid_email": "Lütfen geçerli bir e-posta adresi girin.",
-      "rate_limited": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.",
-      "network": "Ağ hatası. Bağlantınızı kontrol edip tekrar deneyin.",
+      "weak_password": "Şifre çok zayıf. En az 6 karakter kullan.",
+      "invalid_email": "Geçerli bir e-posta adresi gir.",
+      "rate_limited": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
+      "network": "Ağ hatası. Bağlantını kontrol edip yeniden dene.",
       "provider_unavailable": "Bu giriş yöntemi bu cihazda kullanılamıyor.",
-      "unknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
-    }
+      "unknown": "Bir şeyler ters gitti. Yeniden dene.",
+      "guest_unavailable": "Hesapsız başlama şu an kullanılamıyor. Giriş yapabilir ya da hesap oluşturabilirsin.",
+      "invalid_code": "Kod yanlış ya da süresi dolmuş. En son gelen e-postaya bak ya da yeni kod iste."
+    },
+    "guest": "Başla",
+    "guestHint": "E-posta yok, parola yok. Sonra hesap açarsan her şey seninle kalır.",
+    "guestSubtitle": "Bir iş yaz. Küçük bir ilk adım al.",
+    "forgotPassword": "Şifreni mi unuttun?",
+    "guestTitle": "En zoru başlamak",
+    "haveAccount": "Hesabım var"
   },
   "privacy": {
     "title": "Gizlilik ve Veri",
-    "subtitle": "Verilerinizi ve hesap ayarlarınızı yönetin",
+    "subtitle": "Verilerini ve hesap ayarlarını yönet",
     "signedInAs": "Giriş yapıldı",
     "userId": "Kullanıcı ID",
-    "gdpr": "Haklarınız (GDPR)",
+    "usage": {
+      "title": "Minito'yu geliştirmeye yardım et",
+      "text": "Gerçekten işe yarayıp yaramadığını görmek için ilk adımı ya da bir odak oturumunu bitirmen gibi birkaç anı sayarız. Yazdıkların ve ne kadar odaklandığın bu sayıma hiç girmez."
+    },
+    "gdpr": "Hakların (KVKK)",
     "exportData": {
-      "title": "Verilerinizi Dışa Aktarın",
-      "description": "Minito'da saklanan tüm verilerinizin bir kopyasını indirin. Not: Gizlilik için orijinal görev girişleri saklanmaz - yalnızca hash değerleri mevcuttur.",
+      "title": "Verilerini dışa aktar",
+      "description": "Minito'da saklanan tüm verilerinin bir kopyasını indir: planların, projelerin, plan isteklerinin kaydı ve sayılan anlar.",
       "button": "Verileri Dışa Aktar",
-      "success": "Verileriniz dışa aktarıldı ve paylaşıma hazır"
+      "success": "Verilerin dışa aktarıldı ve paylaşıma hazır"
     },
     "deleteAccount": {
       "title": "Hesabı Sil",
-      "description": "Hesabınızı ve tüm ilişkili verileri kalıcı olarak silin. Bu işlem geri alınamaz.",
+      "description": "Hesabını ve ilişkili tüm verileri kalıcı olarak sil. Bu işlem geri alınamaz.",
       "button": "Hesabı Sil",
       "confirmTitle": "Hesabı Sil",
-      "confirmMessage": "Hesabınızı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz. Tüm verileriniz kalıcı olarak silinecektir.",
-      "success": "Hesabınız silindi"
+      "confirmMessage": "Hesabını silmek istediğinden emin misin? Bu işlem geri alınamaz. Tüm verilerin kalıcı olarak silinecek.",
+      "success": "Hesabın silindi"
     },
     "signOut": "Çıkış Yap",
     "privacyNotice": {
       "title": "Gizlilik Öncelikli:",
-      "text": "Görev parçalamalarınız, her cihazdan devam edebilmeniz için hesabınıza kaydedilir. Onları yalnızca siz görebilirsiniz, basılı tutarak istediğinizi silebilirsiniz ve hesabınızı sildiğinizde hepsi kaldırılır. AI hizmeti için tutulan kullanım analitiğinde ise girdinizin metni değil, yalnızca hash değeri (HMAC_SHA256) saklanır."
+      "text": "Planların, her cihazdan devam edebilmen için hesabına kaydedilir. Onları yalnızca sen görebilirsin, basılı tutarak istediğini silebilirsin ve hesabını sildiğinde hepsi kaldırılır. Plan isteklerinin kaydında yazdığın metin değil, yalnızca metne geri çevrilemeyen karışık bir kod durur. Günlük plan sınırı adil kalsın diye istekleri, okunamaz hale getirilmiş cihaz kimliği ve ağ adresine göre de sayarız; bunlardan geri dönüp cihazına ulaşılamaz ve sayaçlar yaklaşık bir gün içinde silinir."
     }
   },
   "panic": {
-    "headline": "Güvenlik nedeniyle bu içeriği gösteremiyoruz",
-    "description": "Acelemiz yok. Bu adımlar seni sakinleştirmek ve toparlamak için burada.",
+    "headline": "Önce sen. Görev bekleyebilir.",
+    "description": "Kendine zarar vermekten korkuyorsan ya da tehlikedeysen hemen 112'yi ara. Değilse acelemiz yok, aşağıdakiler senin için.",
     "footer": "Unutma: Yalnız değilsin. Yardım istemekten çekinme.",
     "steps": {
       "pause": {
@@ -122,7 +280,8 @@
         "title": "Yalnız değilsin",
         "body": "Güvendiğin bir arkadaşın, aile üyen ya da profesyonel bir destek hattı varsa, onlarla iletişime geçmeyi düşünebilirsin. İhtiyaç duyduğunda yardım istemek güçsüzlük değil, güç göstergesidir."
       }
-    }
+    },
+    "callLine": "Ara: {{number}}"
   },
   "feedback": {
     "question": "Adımlar sana uygun muydu?",
@@ -133,7 +292,7 @@
     "thanks": "Not aldım, teşekkürler."
   },
   "offline": {
-    "banner": "Çevrimdışısınız. Yedek içerik kullanılıyor.",
+    "banner": "Minito'ya şu an ulaşılamıyor. Birazdan yeniden dene.",
     "title": "Çevrimdışı Mod"
   },
   "errors": {
@@ -162,23 +321,27 @@
     "resume": "Devam et"
   },
   "focusMode": {
-    "gentleWarning": "Telefonu bırak, odağa dön",
-    "focusLabel": "Odak",
+    "gentleWarning": "Kaldığın yer burada",
     "pause": "Duraklat",
-    "resume": "Devam Et",
+    "resume": "Devam et",
     "paused": "Duraklatıldı",
     "end": "Oturumu bitir",
     "remainingA11y": "{{time}} kaldı",
-    "pickupsA11y": "Eline alma: {{count}}"
+    "endsAt": "Bitiş {{time}}",
+    "addTime": "+5 dk",
+    "addTimeA11y": "Beş dakika ekle",
+    "turn": "Saati çevir",
+    "soundOff": "Sesi kapat",
+    "soundOn": "Sesi aç",
+    "leaveHint": "Geçen süren kaydedilir",
+    "endNow": "Bitir"
   },
   "dashboard": {
     "guest": "Misafir",
-    "welcome": "Tekrar hoş geldin",
+    "welcome": "Merhaba",
     "signOut": "Çıkış Yap",
-    "coreFeatureTitle": "Temel Minito Özelliği",
-    "coreFeatureSubtitle": "Göz korkutan her görevi küçük, yapılabilir adımlara böl.",
-    "controlCenter": "Kontrol Merkezi",
-    "quickAccess": "Hızlı erişim"
+    "coreFeatureTitle": "Neyi erteliyorsun?",
+    "coreFeatureSubtitle": "Yaz, sana küçük bir ilk adım çıkaralım."
   },
   "errorBoundary": {
     "title": "Bir şeyler ters gitti",
@@ -193,18 +356,24 @@
   "settings": {
     "title": "Ayarlar",
     "preferences": "Tercihler",
-    "notifications": "Bildirimler",
     "haptics": "Titreşim",
     "hapticsHint": "Dokunuşlarda, çarklarda ve sayaçlarda hafif titreşim",
+    "chime": "Bitiş sesi",
+    "chimeHint": "Süre dolunca iki yumuşak nota",
+    "endAlert": "Süre bitince haber ver",
+    "endAlertHint": "Başka bir uygulamadayken bildirim gelir",
+    "onTime": "Tam vaktinde gelmesine izin ver",
     "language": "Dil",
     "support": "Destek",
     "privacy": "Gizlilik ve veri",
     "help": "Yardım ve SSS",
+    "privacyPolicy": "Gizlilik politikası",
+    "terms": "Kullanım koşulları",
+    "notMedical": "Minito bir üretkenlik aracıdır, tıbbi cihaz değildir. Tanı koymaz, tedavi etmez. Sağlığınla ilgili kararlar için bir uzmana danış.",
     "account": "Hesap",
     "signOut": "Çıkış yap",
     "signOutConfirmTitle": "Çıkış yapılsın mı?",
     "signOutConfirmMessage": "İstediğin zaman tekrar giriş yapabilirsin; görevlerin senkronize kalır.",
-    "comingSoon": "Yakında",
     "version": "Minito v{{version}}"
   },
   "planner": {
@@ -214,10 +383,11 @@
     "emptyTitle": "Henüz proje yok",
     "emptyText": "Büyük hedeflerini projelere ayır; Minito sıradaki adımı hep önünde tutsun.",
     "emptyAction": "Proje ekle",
-    "demoSuggest": "Örnek görev öner",
-    "demoSuggesting": "Örnekler hazırlanıyor…",
-    "demoBadge": "DEMO",
-    "demoNote": "Şimdilik örnek adımlar; AI destekli planlama yakında.",
+    "suggest": "Minito'dan adım iste",
+    "suggesting": "Adımlar hazırlanıyor…",
+    "suggestNote": "Projen için ilk adımları önerir. Günlük plan hakkından birini kullanır.",
+    "suggestLimited": "Şimdilik plan hakkın doldu. Adımları kendin ekleyebilirsin.",
+    "suggestUnavailable": "Şu an öneri alınamadı. Adımları kendin ekleyebilir ya da birazdan yeniden deneyebilirsin.",
     "title": "Planlayıcı",
     "activeProjects": "Aktif projeler",
     "newProject": "Yeni proje",
@@ -230,36 +400,6 @@
     "create": "Proje oluştur",
     "nextStep": "Sonraki adım",
     "due": "Bitiş: {{date}}",
-    "samples": {
-      "thesis": [
-        "Konu araştırması yap",
-        "Kaynak topla",
-        "Taslak oluştur",
-        "İlk bölümü yaz",
-        "Danışmana gönder"
-      ],
-      "fitness": [
-        "Hedef belirle",
-        "Program oluştur",
-        "İlk antrenmanı yap",
-        "Beslenme planı hazırla",
-        "Haftayı değerlendir"
-      ],
-      "language": [
-        "Temel kelimeleri öğren",
-        "Her gün biraz pratik yap",
-        "Konuşma pratiği yap",
-        "Gramer çalış",
-        "Bir film ya da dizi izle"
-      ],
-      "default": [
-        "İlk adımı belirle",
-        "Araştırma yap",
-        "Plan oluştur",
-        "Uygulamaya başla",
-        "Nasıl gittiğini değerlendir"
-      ]
-    },
     "addSubtask": "Alt görev ekle",
     "removeSubtask": "{{title}} görevini kaldır",
     "colors": {
@@ -286,11 +426,11 @@
     "emptyTitle": "Henüz görev yok",
     "progress": {
       "title": "Minito üzerinde çalışıyor",
-      "analyzing": "Bilişsel yük analiz ediliyor…",
-      "generating": "Mikro adımlar oluşturuluyor…",
-      "finalizing": "Odak modu hazırlanıyor…"
+      "analyzing": "Yazdığın okunuyor…",
+      "generating": "Küçük adımlar bulunuyor…",
+      "finalizing": "Kolay bir başlangıç seçiliyor…"
     },
-    "empty": "Parçaladığın görevler burada görünecek ve cihazların arasında senkronize olacak.",
+    "empty": "Parçaladığın görevler seni burada bekleyecek.",
     "stepsProgress": "{{done}}/{{total}} adım",
     "completed": "Tamamlandı",
     "syncError": "Geçmiş yüklenemedi.",
@@ -311,76 +451,82 @@
     "historyUnavailable": "Geçmişin şu an yüklenemedi. Görevlerin güvende; birazdan tekrar dene.",
     "loadMoreFailed": "Eski görevler yüklenemedi.",
     "refusedTitle": "Bunu adımlara bölemiyorum",
-    "refusedMessage": "Yazılış biçimindeki bir şey Minito'nun yardım edebileceği alanın dışında kalıyor. Görevi başka bir şekilde anlatmayı dener misin?"
+    "refusedMessage": "Yazılış biçimindeki bir şey Minito'nun yardım edebileceği alanın dışında kalıyor. Görevi başka bir şekilde anlatmayı dener misin?",
+    "limit": {
+      "title": "Şimdilik plan hakkın doldu",
+      "opensIn": {
+        "minutes_one": "Yeni planlar yaklaşık {{count}} dakika sonra açılır.",
+        "minutes_other": "Yeni planlar yaklaşık {{count}} dakika sonra açılır.",
+        "hours_one": "Yeni planlar yaklaşık {{count}} saat sonra açılır.",
+        "hours_other": "Yeni planlar yaklaşık {{count}} saat sonra açılır."
+      },
+      "readyMade": "Bu işe yine de şimdi başlayabilirsin; basit, hazır adımlarla.",
+      "guest": "Ücretsiz hesap açarsan her gün daha çok plan yapabilirsin.",
+      "useReadyMade": "Yine de başla"
+    }
   },
   "audio": {
     "title": "Odak Sesleri",
-    "stop": "Sesi durdur",
-    "sectionTitle": "Arka plan sesleri",
-    "sectionSubtitle": "Odaklanmanı artırmak için bir ses seç",
     "tracks": {
       "deep_brown": {
         "name": "Derin kahverengi",
-        "description": "Düşük ve sabit odak"
+        "description": "Kalın, sabit uğultu"
       },
       "infinite_drift": {
         "name": "Sonsuz akış",
-        "description": "Yumuşak ambiyans"
+        "description": "Ağır ağır değişen tınılar"
       },
       "rushing_river": {
         "name": "Akan nehir",
-        "description": "Akışkan su sesi"
+        "description": "Kesintisiz su sesi"
       },
       "theta_focus": {
         "name": "Theta odak",
-        "description": "Yavaş ve geniş bir ritim"
+        "description": "Yavaş ritim, kulaklıkla"
       },
       "slow_binaural": {
         "name": "Yavaş binaural",
-        "description": "Sessiz derin odak"
+        "description": "Derin ve sakin, kulaklıkla"
       },
       "ambient_pulse": {
         "name": "Ambiyans ritmi",
-        "description": "Sabit odak temposu"
+        "description": "Dakikada 60 vuruş, kulaklıkla"
       },
       "modern_classical": {
         "name": "Modern klasik",
-        "description": "Sakin enstrümantal odak"
+        "description": "Sözsüz, sakin müzik"
       }
     },
     "playHint": "Bu ambiyansı çalar",
-    "pauseHint": "Bu ambiyansı duraklatır"
+    "pauseHint": "Bu ambiyansı duraklatır",
+    "longPressHint": "Basılı tutmak sesi duraklatır ya da sürdürür"
   },
   "stats": {
     "title": "İçgörüler",
     "emptyTitle": "Henüz içgörü yok",
-    "emptyText": "Planlayıcıdan bir odak oturumu tamamladığında ritmin, devamlılığın ve akış verilerin burada görünecek — hepsi gerçek, hiçbiri uydurma değil.",
-    "emptyAction": "Planlayıcıyı aç",
-    "energyFlow": "Enerji akışı",
-    "noProjectData": "Henüz proje verisi yok",
-    "focusRhythm": "Odak ritmi",
-    "noData": "Henüz veri yok",
-    "peakTime": "Zirve saatin:",
-    "consistency": "Devamlılık",
-    "legendLess": "Az",
-    "legendMore": "Çok"
-  },
-  "flowState": {
-    "flow": {
-      "title": "Sakin Akış",
-      "subtitle": "Zihnin pürüzsüz, kesinti yok."
-    },
-    "chaos": {
-      "title": "Yoğun Gün",
-      "subtitle": "Sık sık bölündün, ama çabalıyorsun."
-    },
-    "idle": {
-      "title": "Durgun",
-      "subtitle": "Henüz yeterli veri oluşmadı."
+    "emptyText": "İlk planını bitirdiğinde attığın adımlar burada birikmeye başlar.",
+    "emptyAction": "Bir işe başla",
+    "focusedThisWeek": "son 7 günde odaklandın",
+    "focusRhythm": "Odak saatlerin",
+    "rhythmLater": "Birkaç oturum daha sonra, günün hangi saatlerinde odaklandığın burada görünür.",
+    "mostFocused": "En çok {{from}} – {{to}} arasında",
+    "focusDays": "Odaklandığın günler",
+    "focusDaysCount_one": "Son {{weeks}} haftada {{count}} gün",
+    "focusDaysCount_other": "Son {{weeks}} haftada {{count}} gün",
+    "projects": "Projeler, son 30 gün",
+    "timedHint": "Odak ritmini ve saatlerini de görmek istersen planlayıcıdan süreli bir odak oturumu başlat.",
+    "week": {
+      "title": "Son 7 gün",
+      "steps_one": "küçük adım",
+      "steps_other": "küçük adım",
+      "plans_one": "biten plan",
+      "plans_other": "biten plan",
+      "activeDays_one": "aktif gün",
+      "activeDays_other": "aktif gün"
     }
   },
   "session": {
-    "start": "BAŞLAT",
+    "start": "Başlat",
     "focusSession": "ODAK OTURUMU",
     "duration": "SÜRE",
     "ambience": "AMBİYANS",
@@ -389,16 +535,42 @@
     "minDuration": "En az 10 saniye seç."
   },
   "sessionComplete": {
-    "title": "Harika!",
-    "subtitle": "“{{task}}” için {{duration}} odaklandın",
-    "duration": "Süre",
-    "pickups": "Kaldırma",
-    "pickupCount": "{{count}} kez",
-    "focusScore": "Odak skoru",
+    "subtitle": "“{{task}}” için odaklandın",
+    "undisturbed": "Telefonu hiç eline almadın.",
     "taskDone": "Görev tamamlandı",
-    "justSession": "Sadece oturum",
-    "helper": "“Sadece oturum” seçersen görev daha sonrası için açık kalır.",
-    "outOf": "/ {{max}}"
+    "more": "5 dakika daha",
+    "later": "Sonra devam ederim"
+  },
+  "notifications": {
+    "sessionEnd": "Oturum bitişi",
+    "sessionEndSilent": "Oturum bitişi, sessiz",
+    "timeUp": "Süre doldu",
+    "focused": "{{duration}} odaklandın.",
+    "offerTitle": "Süre bitince haber vereyim mi?",
+    "offerText": "Minito'dan çıkıp telefonunu kullanabilirsin. Oturum bitince haber verir. İstemediğin hiçbir şeyi göndermez.",
+    "offerYes": "Haber ver",
+    "offerNo": "Gerek yok",
+    "blockedTitle": "Bildirimler kapalı",
+    "blockedText": "Telefonun Minito'nun bildirimlerini engelliyor. Ayarlardan izin verebilirsin.",
+    "openSettings": "Ayarları aç",
+    "onTimeTitle": "Tam vaktinde gelsin mi?",
+    "onTimeText": "Telefonun bildirimi bir süre bekletebilir. Açılan sayfada Minito'nun alarm kurmasına izin verirsen tam vaktinde gelir.",
+    "onTimeNo": "Böyle kalsın"
+  },
+  "reminder": {
+    "channel": "Hatırlatmalar",
+    "set": "Sonra hatırlat",
+    "today": "Hatırlatma: bugün {{time}}",
+    "tomorrow": "Hatırlatma: yarın {{time}}",
+    "question": "Ne zaman hatırlatayım?",
+    "soon": "Bir saat sonra",
+    "evening": "Bu akşam",
+    "morning": "Yarın sabah",
+    "thisMorning": "Bu sabah",
+    "once": "Bir kez hatırlatır, sonra susar.",
+    "remove": "Hatırlatmayı kaldır",
+    "pushTitle": "Hatırlatmamı istemiştin",
+    "pushBody": "Sıradaki küçük adımın hazır."
   },
   "duration": {
     "minutes": "{{count}} dakika",
@@ -410,67 +582,53 @@
   },
   "offlineSteps": {
     "cleaning": [
-      "Küçük bir alanla başla (ör. masan ya da bir köşe)",
-      "Temizlik malzemelerini topla: çöp poşeti, bez ve yeri değişecek eşyalar için bir kutu",
-      "Eşyaları üç gruba ayır: kalacak, bağışlanacak, atılacak",
-      "Yüzeyleri uygun bir temizleyiciyle sil",
-      "Eşyaları yerlerine geri koy",
-      "Çöpü ve geri dönüşümü çıkar",
-      "Bir an dur ve temiz alanının tadını çıkar"
+      "Bir çöp poşeti al",
+      "Gözünün önündeki çöpleri poşete at",
+      "Bardak ve tabakları mutfağa götür",
+      "Tek bir yüzeyi boşalt: masa ya da tezgâh",
+      "Poşeti bağla ve kapının yanına bırak"
     ],
     "study": [
-      "Sessiz, dikkat dağıtıcısız bir yer bul",
-      "Gereken her şeyi topla (kitaplar, notlar, bilgisayar vb.)",
-      "Konuyu küçük, yönetilebilir parçalara böl",
-      "Odaklı çalışma için bir zamanlayıcı kur (ör. 25 dakika)",
-      "Oturumlar arasında kısa molalar ver (5-10 dakika)",
-      "Aktif hatırlama yap: öğrendiklerini kendine sor",
-      "Sonunda ana noktaları gözden geçirip özetle"
+      "Kitabını ya da notlarını aç, şimdilik bu kadar",
+      "Bugün bakacağın tek bir başlık seç",
+      "İlk paragrafı ya da ilk soruyu oku",
+      "10 dakika yalnızca o başlıkla ilgilen",
+      "Aklında kalan tek bir şeyi yaz"
     ],
     "work": [
-      "Hedefi ve beklenen sonucu netleştir",
-      "Projeyi daha küçük görevlere böl",
-      "Görevleri önem ve teslim tarihine göre sırala",
-      "Her görev için belirli zaman blokları ayır",
-      "Dikkat dağıtıcıları kaldır (telefon, bildirimler)",
-      "Enerjin en yüksekken en zor görevle başla",
-      "İlerlemeyi gözden geçir ve planı gerektiği gibi güncelle"
+      "İlgili dosyayı ya da notu aç",
+      "Bu işin sonunda ne çıkacağını tek cümleyle yaz",
+      "Telefonunu ters çevir",
+      "En kolay parçayla 10 dakika uğraş",
+      "Nerede kaldığını bir satırla not et"
     ],
     "health": [
-      "Bugün yapabileceğini hissettiğin bir aktivite seç",
-      "Belirli bir saat ve yer belirle",
-      "Gereken ekipmanı ya da kıyafeti hazırla",
-      "Isınma ya da hafif hareketlerle başla",
-      "Aktiviteyi kendi temponda yap",
-      "Sonrasında soğuma ve esneme yap",
-      "Su iç ve gerektiği kadar dinlen"
+      "Ne yapacağını tek cümleyle yaz: randevu almak ya da biraz hareket etmek gibi",
+      "Gereken ilk şeyi eline al: telefonun ya da ayakkabıların",
+      "İki dakika dene: numarayı bul ya da yerinde hareket et",
+      "İyi geliyorsa birkaç dakika daha sürdür",
+      "Bir bardak su iç"
     ],
     "social": [
-      "Nasıl bir sosyal etkileşime ihtiyacın olduğunu belirle",
-      "Güvendiğin bir kişiye ulaş",
-      "Belirli bir aktivite ya da zaman öner",
-      "Planlar değişirse esnek ol",
-      "Miktardan çok kaliteli zamana odaklan",
-      "Kendi sınırlarına ve enerjine saygı göster",
-      "Bağı sürdürmek için sonrasında haber ver"
+      "Mesajlarını aç ve o kişiyi bul",
+      "Tek satır yaz: “Nasılsın?” yeterli",
+      "Mesajı gönder ya da onu ara",
+      "İstersen bir gün ve saat öner",
+      "Telefonu bırak, cevabı beklemek zorunda değilsin"
     ],
     "financial": [
-      "İlgili tüm finansal belgeleri topla",
-      "Mevcut finansal durumunu gözden geçir",
-      "Finansal hedeflerini belirle",
-      "Basit bir bütçe ya da harcama planı oluştur",
-      "Mümkünse otomatik birikim kur",
-      "Örüntüleri görmek için bir hafta harcamalarını takip et",
-      "Finansal sağlığını iyileştirmek için küçük bir değişiklik yap"
+      "İlgili faturayı, belgeyi ya da uygulamayı aç",
+      "Tutarı ve son tarihi bir yere yaz",
+      "Eksik bir belge varsa adını not et",
+      "Tek bir işlem yap: bir ödeme ya da formun ilk alanı",
+      "Kalanı için takvimine bir hatırlatma koy"
     ],
     "general": [
-      "Görevi daha küçük, net adımlara böl",
-      "Hangi kaynaklara ya da araçlara ihtiyacın olduğunu belirle",
-      "Gerçekçi bir süre ya da zaman aralığı belirle",
-      "En kolay ya da en motive edici adımla başla",
-      "Belirli bir süre boyunca üzerinde çalış (ör. 15 dakika)",
-      "Gerektiğinde mola ver",
-      "Yol boyunca küçük kazanımları kutla"
+      "Bu iş için gereken ilk şeyi eline al ya da aç",
+      "Yapabileceğin en küçük parçayı tek satırla yaz",
+      "5 dakika yalnızca o parçayla uğraş",
+      "İyi gidiyorsa 5 dakika daha devam et",
+      "Nerede kaldığını bir satırla not et"
     ]
   },
   "wheel": {
@@ -480,5 +638,41 @@
     "hoursShort": "sa",
     "minutesShort": "dk",
     "secondsShort": "sn"
+  },
+  "account": {
+    "title": "Planların kaybolmasın",
+    "subtitle": "Hesap açarsan planların yeni telefonuna da gelir ve her gün daha çok plan yapabilirsin.",
+    "create": "Hesap oluştur",
+    "createShort": "Planlarımı sakla",
+    "guest": "Misafir",
+    "checkEmail": "Tamamlamak için gelen kutundaki bağlantıyı aç. Planların bu sırada burada durur.",
+    "alreadyExists": "Bu hesap zaten var. Misafirken yaptığın planlar ona taşınamaz; onları korumak için başka bir hesap kullan.",
+    "doneTitle": "Planların güvende",
+    "doneMessage": "Artık her cihazdan giriş yapabilirsin.",
+    "leaveTitle": "Planların silinsin ve çıkılsın mı?",
+    "leaveMessage": "Minito'yu hesapsız kullanıyorsun; çıkarsan bu planlara bir daha kimse ulaşamaz. Bu yüzden çıkış yapınca kalıcı olarak silinirler.\n\nOnları korumak için önce hesap oluştur.",
+    "leaveConfirm": "Sil ve çık",
+    "stay": "Kal"
+  },
+  "aiConsent": {
+    "title": "Planını yapay zekâ hazırlıyor",
+    "message": "Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır.",
+    "changeLater": "Seçimini Gizlilik ve Veri ekranından istediğin zaman değiştirebilirsin.",
+    "allow": "İzin ver",
+    "decline": "Hazır adımlar",
+    "notNow": "Şimdi değil",
+    "setting": "Yapay zekâ ile kişisel plan"
+  },
+  "passwordReset": {
+    "title": "Şifreni yenile",
+    "subtitle": "E-postana bir kod göndereceğiz. O kodla yeni bir şifre belirleyebilirsin.",
+    "send": "Kod gönder",
+    "codeTitle": "E-postana bak",
+    "codeSubtitle": "{{email}} adresiyle bir hesap varsa kod yolda. Birkaç dakika sürebilir, istenmeyen klasörüne de düşebilir.",
+    "codePlaceholder": "E-postadaki kod",
+    "newPasswordPlaceholder": "Yeni şifre",
+    "save": "Kaydet ve giriş yap",
+    "resend": "Yeni kod gönder",
+    "resendIn": "{{seconds}} sn sonra yeni kod isteyebilirsin"
   }
 }

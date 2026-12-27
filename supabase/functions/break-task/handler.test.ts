@@ -8,13 +8,13 @@ import {
   createBreakTaskHandler,
   type LogLevel,
   MAX_BODY_BYTES,
-  RATE_LIMITS,
-  sanitizeDisplayName,
   type TaskRecord,
 } from './handler.ts';
 import type { ModerationVerdict } from './moderation.ts';
 import { PROMPT_VERSION } from './pipeline.ts';
 import type { ProviderAdapter } from './providers.ts';
+import type { QuotaBucket } from './quota.ts';
+import { UNSTICK_PROMPT_VERSION } from './unstick.ts';
 
 const TASK = 'Clean the kitchen before my parents arrive';
 
@@ -58,7 +58,9 @@ type Harness = {
   deps: BreakTaskDeps;
   logs: Array<{ level: LogLevel; event: string; fields: Record<string, unknown> }>;
   persisted: TaskRecord[];
-  quotaCalls: string[];
+  /** The budgets each quota check asked for, one entry per request. */
+  quotaCalls: QuotaBucket[][];
+  refunds: string[][];
   providerCalls: () => number;
   moderatedInputs: string[];
   settle: () => Promise<void>;
@@ -69,13 +71,15 @@ function harness(
   options: {
     reply?: string;
     moderation?: ModerationVerdict;
-    deniedScopes?: string[];
+    /** Name of a limit that has run out. */
+    exhausted?: string;
     quotaError?: boolean;
   } = {}
 ): Harness {
   const logs: Harness['logs'] = [];
   const persisted: TaskRecord[] = [];
-  const quotaCalls: string[] = [];
+  const quotaCalls: QuotaBucket[][] = [];
+  const refunds: string[][] = [];
   const moderatedInputs: string[] = [];
   const background: Promise<unknown>[] = [];
   let calls = 0;
@@ -103,13 +107,27 @@ function harness(
     allowUnmoderated: false,
     authenticate: (token) =>
       Promise.resolve(
-        token === 'user-jwt' ? { id: 'user-1', metadata: { display_name: 'Hako' } } : null
+        token === 'user-jwt'
+          ? { id: 'user-1', isGuest: false }
+          : token === 'guest-jwt'
+            ? { id: 'guest-1', isGuest: true }
+            : null
       ),
-    consumeQuota: (identifier) => {
-      quotaCalls.push(identifier);
+    consumeQuotas: (buckets) => {
+      quotaCalls.push(buckets);
       if (options.quotaError) return Promise.reject(new Error('PGRST000: connection refused'));
-      const scope = identifier.split(':')[0];
-      return Promise.resolve(!(options.deniedScopes ?? []).includes(scope));
+      const blocked = buckets.find((bucket) =>
+        bucket.identifier.startsWith(`${options.exhausted}:`)
+      );
+      return Promise.resolve(
+        blocked
+          ? { granted: false, blockedBy: blocked.identifier, retryAfterSeconds: 900 }
+          : { granted: true }
+      );
+    },
+    refundQuotas: (identifiers) => {
+      refunds.push(identifiers);
+      return Promise.resolve();
     },
     hash: (value) => Promise.resolve(fakeHash(value)),
     persistTask: (record) => {
@@ -130,6 +148,7 @@ function harness(
     logs,
     persisted,
     quotaCalls,
+    refunds,
     moderatedInputs,
     providerCalls: () => calls,
     settle: async () => {
@@ -236,65 +255,55 @@ Deno.test('a task over 1000 characters after trimming is rejected', async () => 
   assertEquals((await call(h, post({ input: `  ${'a'.repeat(1000)}  ` }))).status, 200);
 });
 
-Deno.test(
-  'the user quota is checked before the IP quota, and a denial spares the IP budget',
-  async () => {
-    const h = harness({}, { deniedScopes: ['user'] });
-    const { status, body } = await call(h, post({ input: TASK }));
+Deno.test('an exhausted budget is a 429 that says what ran out and when it opens', async () => {
+  const h = harness({}, { exhausted: 'accountDay' });
+  const { status, headers, body } = await call(h, post({ input: TASK }));
 
-    assertEquals(status, 429);
-    assertEquals(body.fallback_reason, 'RATE_DOWN');
-    assertEquals(h.quotaCalls, ['user:user-1']);
-    assertEquals(h.providerCalls(), 0);
-    assertEquals(h.persisted.length, 0);
+  assertEquals(status, 429);
+  assertEquals(body.fallback_reason, 'RATE_DOWN');
+  assertEquals(body.limit, { scope: 'account', retry_after_seconds: 900, is_guest: false });
+  assertEquals(headers.get('retry-after'), '900');
+  assertEquals(h.providerCalls(), 0);
+  assertEquals(h.persisted.length, 0);
+});
+
+Deno.test(
+  'all budgets are charged in one call, so none is spent on a refused request',
+  async () => {
+    const h = harness();
+    await call(h, post({ input: TASK }, { 'x-device-id': 'a'.repeat(64) }));
+
+    assertEquals(h.quotaCalls.length, 1);
+    assertEquals(
+      h.quotaCalls[0].map((bucket) => bucket.identifier.split(':')[0]),
+      ['accountHour', 'accountDay', 'deviceDay', 'networkHour', 'networkDay', 'systemDay']
+    );
   }
 );
 
-// The attack the order exists to stop. The client IP is partly caller-supplied, and an IP bucket
-// is shared by everyone behind one address. With the IP checked first, an account whose own
-// quota was spent could keep naming a victim's address and empty that bucket at no cost, because
-// every one of those requests was refused before reaching the model.
-Deno.test("an account out of quota cannot spend anyone else's IP budget", async () => {
-  const spent: string[] = [];
-  const h = harness({
-    clientIp: () => '198.51.100.23',
-    consumeQuota: (identifier) => {
-      spent.push(identifier.split(':')[0]);
-      return Promise.resolve(!identifier.startsWith('user:'));
-    },
-  });
+Deno.test('a guest is served, on guest limits, and told so when they run out', async () => {
+  const served = harness();
+  const guest = { Authorization: 'Bearer guest-jwt', 'x-device-id': 'b'.repeat(64) };
+  assertEquals((await call(served, post({ input: TASK }, guest))).status, 200);
 
-  for (let i = 0; i < 50; i++) {
-    const { status } = await call(h, post({ input: TASK }));
-    assertEquals(status, 429);
-  }
-
-  assertEquals(spent.filter((scope) => scope === 'ip').length, 0);
-  assertEquals(h.providerCalls(), 0);
-});
-
-Deno.test('each quota is enforced with its own limit', async () => {
-  const limits: Array<[string, number, number]> = [];
-  const h = harness({
-    consumeQuota: (identifier, max, windowSeconds) => {
-      limits.push([identifier.split(':')[0], max, windowSeconds]);
-      return Promise.resolve(!identifier.startsWith('ip:'));
-    },
-  });
-  const { status } = await call(h, post({ input: TASK }));
-
+  const refused = harness({}, { exhausted: 'guestDeviceDay' });
+  const { status, body } = await call(refused, post({ input: TASK }, guest));
   assertEquals(status, 429);
-  assertEquals(limits, [
-    ['user', RATE_LIMITS.perUser.max, RATE_LIMITS.perUser.windowSeconds],
-    ['ip', RATE_LIMITS.perIp.max, RATE_LIMITS.perIp.windowSeconds],
-  ]);
+  assertEquals(body.limit, { scope: 'device', retry_after_seconds: 900, is_guest: true });
 });
 
-Deno.test('without a client IP only the user quota applies', async () => {
-  const h = harness({ clientIp: () => null });
-  await call(h, post({ input: TASK }));
-  assertEquals(h.quotaCalls, ['user:user-1']);
-});
+Deno.test(
+  'neither the address nor the device id reaches a counter or a log as it was sent',
+  async () => {
+    const device = 'c'.repeat(64);
+    const h = harness({}, { exhausted: 'networkHour' });
+    await call(h, post({ input: TASK }, { 'x-device-id': device }));
+
+    const seen = JSON.stringify([h.quotaCalls, h.logs]);
+    assert(!seen.includes(device));
+    assert(!seen.includes('203.0.113.7'));
+  }
+);
 
 Deno.test('a failing quota check fails open and is logged as an error', async () => {
   const h = harness({}, { quotaError: true });
@@ -303,16 +312,15 @@ Deno.test('a failing quota check fails open and is logged as an error', async ()
   assertEquals(status, 200);
   const failures = h.logs.filter((entry) => entry.event === 'break_task.quota_check_failed');
   assertEquals(
-    failures.map((entry) => entry.fields.scope),
-    ['user', 'ip']
+    failures.map((entry) => entry.level),
+    ['error']
   );
-  assert(failures.every((entry) => entry.level === 'error'));
 });
 
 Deno.test('flagged content wins over an exhausted quota and never reaches the model', async () => {
   const h = harness(
     {},
-    { moderation: { flagged: true, checked: true, selfHarm: true }, deniedScopes: ['user'] }
+    { moderation: { flagged: true, checked: true, selfHarm: true }, exhausted: 'accountDay' }
   );
   const { status, body } = await call(h, post({ input: TASK }));
 
@@ -425,6 +433,33 @@ Deno.test('an unreachable provider is reported as AI_DOWN and still recorded', a
   );
 });
 
+Deno.test('a request that produced no plan is not charged to the person', async () => {
+  const provider: ProviderAdapter = {
+    model: 'fake-model',
+    send: () => Promise.reject(new Error('connection reset')),
+  };
+  const down = harness({ provider });
+  await call(down, post({ input: TASK }));
+  assertEquals(down.refunds, [['accountHour:user-1', 'accountDay:user-1']]);
+
+  const flagged = harness({}, { moderation: { flagged: true, checked: true, selfHarm: true } });
+  await call(flagged, post({ input: TASK }));
+  assertEquals(flagged.refunds.length, 1);
+});
+
+Deno.test('nothing is refunded that was not charged, or that bought a plan', async () => {
+  const served = harness();
+  await call(served, post({ input: TASK }));
+
+  const flagged: ModerationVerdict = { flagged: true, checked: true, selfHarm: true };
+  const refused = harness({}, { moderation: flagged, exhausted: 'accountDay' });
+  await call(refused, post({ input: TASK }));
+  const unchecked = harness({}, { moderation: flagged, quotaError: true });
+  await call(unchecked, post({ input: TASK }));
+
+  assertEquals([...served.refunds, ...refused.refunds, ...unchecked.refunds], []);
+});
+
 Deno.test('an unusable model reply still yields a plan, marked as the fallback', async () => {
   const h = harness({}, { reply: '{"nope": true}' });
   const { status, body } = await call(h, post({ input: TASK }));
@@ -521,9 +556,57 @@ Deno.test('only POST is served, and the preflight is answered without work', asy
   await get.body?.cancel();
 });
 
-Deno.test('the display name is reduced to short, inert text', () => {
-  assertEquals(sanitizeDisplayName('  Ha ko  "the" <b>{great}</b>  '), 'Hako the bgreat/b');
-  assertEquals(sanitizeDisplayName('x'.repeat(50))?.length, 30);
-  assertEquals(sanitizeDisplayName('   '), null);
-  assertEquals(sanitizeDisplayName(42), null);
+const stuck = { title: 'Wipe the counter', instruction: 'All of it.', reason: 'dread' };
+const unstuck = {
+  language: 'en',
+  note: 'Stopping here tells us the step was wrong, not you.',
+  steps: plan.steps.slice(0, 2),
+};
+
+Deno.test('a stuck step is answered with smaller steps, never with a new plan', async () => {
+  const h = harness({}, { reply: JSON.stringify(unstuck) });
+  const { status, body } = await call(h, post({ input: TASK, stuck }));
+
+  assertEquals(status, 200);
+  assertEquals(body.unstuck, unstuck);
+  assertEquals(body.breakdown, undefined);
+  assertEquals(body.meta.prompt_version, UNSTICK_PROMPT_VERSION);
+  // Moderation has to see everything the model does.
+  assertEquals(h.moderatedInputs, [`${TASK}\nWipe the counter\nAll of it.`]);
+  assertEquals(h.persisted[0].prompt_version, UNSTICK_PROMPT_VERSION);
+  assert(!JSON.stringify(h.logs).includes('counter'), 'the step text must not be logged');
+});
+
+Deno.test('help with a step never costs a person one of their plans', async () => {
+  const h = harness({}, { reply: JSON.stringify(unstuck), exhausted: 'guestDay' });
+  const { status } = await call(
+    h,
+    post(
+      { input: TASK, stuck },
+      { Authorization: 'Bearer guest-jwt', 'x-device-id': 'd'.repeat(64) }
+    )
+  );
+
+  assertEquals(status, 200);
+  const charged = h.quotaCalls[0].map((bucket) => bucket.identifier.split(':')[0]);
+  assert(charged.includes('guestUnstickDay') && charged.includes('guestUnstickDeviceDay'));
+  // The database refuses more than ten budgets in one call.
+  assert(charged.length <= 10);
+});
+
+Deno.test('a stuck step the model cannot help with is left to the app', async () => {
+  const h = harness({}, { reply: '{"nope": true}' });
+  const { status, body } = await call(h, post({ input: TASK, stuck }));
+
+  assertEquals(status, 200);
+  assertEquals(body.meta.source, 'fallback');
+  assertEquals(body.unstuck, undefined);
+  assertEquals(body.breakdown, undefined);
+});
+
+Deno.test('a reason the server does not know is a bad request', async () => {
+  const h = harness();
+  const { status } = await call(h, post({ input: TASK, stuck: { ...stuck, reason: 'lazy' } }));
+  assertEquals(status, 400);
+  assertEquals(h.providerCalls(), 0);
 });

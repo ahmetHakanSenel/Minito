@@ -100,6 +100,10 @@ export function retireLegacyProjects(): Promise<void> {
  * Saves state in order. Writes that queue up behind a slow one collapse into the latest state,
  * so a burst of edits costs one write, never a stale one written last.
  */
+// Accounts that were deleted while the app was open. A sync that was already under way would
+// otherwise finish, save its result, and bring the deleted planner back to the device.
+const erasedAccounts = new Set<string>();
+
 export function createPlannerPersister(userId: string) {
   let latest: PlannerState | null = null;
   let writing: Promise<void> | null = null;
@@ -108,7 +112,7 @@ export function createPlannerPersister(userId: string) {
     while (latest) {
       const state = latest;
       latest = null;
-      await writeJson(keyFor(userId), state);
+      if (!erasedAccounts.has(userId)) await writeJson(keyFor(userId), state);
     }
     writing = null;
   };
@@ -122,6 +126,8 @@ export function createPlannerPersister(userId: string) {
   };
 }
 
+/** For an account that no longer exists: removes its planner and refuses to save it again. */
 export function clearPlannerState(userId: string): Promise<void> {
+  erasedAccounts.add(userId);
   return removeJson(keyFor(userId));
 }

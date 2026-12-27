@@ -1,8 +1,10 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { breakTask } from '../breakTask';
 import { tracedAxios } from '../../requestTracing';
+import { getDeviceId } from '../../deviceId';
 import { getSupabase } from '../../../data/supabase/client';
 import { FallbackReason } from '../../../safety';
+import { loadAiConsent } from '../../storage/aiConsentStore';
 
 jest.mock('../../requestTracing', () => ({
   tracedAxios: { post: jest.fn() },
@@ -14,6 +16,8 @@ jest.mock('../../../data/supabase/client', () => {
   };
   return { getSupabase: jest.fn(() => client) };
 });
+jest.mock('../../storage/aiConsentStore', () => ({ loadAiConsent: jest.fn() }));
+jest.mock('../../deviceId', () => ({ getDeviceId: jest.fn(async () => 'device-hash') }));
 jest.mock('../../i18n/config', () => ({
   __esModule: true,
   default: { language: 'tr-TR' },
@@ -33,14 +37,14 @@ jest.mock('../../offlineFallback', () => ({
 const mockedPost = jest.mocked(tracedAxios.post);
 const mockedGetSession = jest.mocked(getSupabase().auth.getSession);
 
-function httpError(status: number): AxiosError {
+function httpError(status: number, data: unknown = {}): AxiosError {
   const headers = new AxiosHeaders();
   return new AxiosError(`HTTP ${status}`, 'ERR_BAD_RESPONSE', undefined, undefined, {
     status,
     statusText: '',
     headers,
     config: { headers },
-    data: {},
+    data,
   });
 }
 
@@ -51,6 +55,7 @@ beforeAll(() => {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(console, 'warn').mockImplementation(() => {});
+  jest.mocked(loadAiConsent).mockResolvedValue('granted');
   mockedGetSession.mockResolvedValue({
     data: { session: { access_token: 'jwt' } },
     error: null,
@@ -58,6 +63,29 @@ beforeEach(() => {
 });
 
 describe('breakTask', () => {
+  it.each([null, 'declined'] as const)(
+    'keeps the text on the phone while the permission is %s',
+    async (consent) => {
+      jest.mocked(loadAiConsent).mockResolvedValue(consent);
+
+      await expect(breakTask('Clean the kitchen')).resolves.toMatchObject({
+        success: true,
+        source: 'withheld',
+      });
+      expect(mockedPost).not.toHaveBeenCalled();
+    }
+  );
+
+  it('offers crisis support for text the server never saw', async () => {
+    const crisis = { success: false, fallbackReason: FallbackReason.CONTENT_FLAGGED, crisis: true };
+
+    mockedPost.mockRejectedValueOnce(new Error('Network Error'));
+    await expect(breakTask('I want to die')).resolves.toMatchObject(crisis);
+
+    jest.mocked(loadAiConsent).mockResolvedValue('declined');
+    await expect(breakTask('I want to die')).resolves.toMatchObject(crisis);
+  });
+
   // The server can only guess the language of a short task, and used to guess English. The app
   // has never had to guess: this is the language its own interface is in.
   it('tells the server what language the app is running in', async () => {
@@ -213,6 +241,42 @@ describe('breakTask', () => {
       success: false,
       fallbackReason: FallbackReason.RATE_DOWN,
     });
+  });
+
+  it('passes on when the limit of this person opens, and whether they are a guest', async () => {
+    mockedPost.mockRejectedValue(
+      httpError(429, { limit: { scope: 'device', retry_after_seconds: 5400, is_guest: true } })
+    );
+
+    await expect(breakTask('Clean the kitchen')).resolves.toMatchObject({
+      fallbackReason: FallbackReason.RATE_DOWN,
+      limit: { retryAfterSeconds: 5400, isGuest: true },
+    });
+  });
+
+  // Someone on a crowded network has done nothing wrong and can do nothing about it.
+  it.each(['network', 'system'])(
+    'serves offline steps when the %s limit is full',
+    async (scope) => {
+      mockedPost.mockRejectedValue(
+        httpError(429, { limit: { scope, retry_after_seconds: 60, is_guest: false } })
+      );
+
+      await expect(breakTask('Clean the kitchen')).resolves.toMatchObject({
+        success: true,
+        source: 'offline',
+      });
+    }
+  );
+
+  it('sends the hashed device id, and still asks when there is none', async () => {
+    mockedPost.mockResolvedValue({ data: { success: true } });
+    await breakTask('Clean the kitchen');
+    expect(mockedPost.mock.calls[0][2]?.headers).toMatchObject({ 'x-device-id': 'device-hash' });
+
+    jest.mocked(getDeviceId).mockResolvedValueOnce(null);
+    await breakTask('Clean the kitchen');
+    expect(mockedPost.mock.calls[1][2]?.headers).not.toHaveProperty('x-device-id');
   });
 
   it('reports a rejected session so the user can sign in again', async () => {

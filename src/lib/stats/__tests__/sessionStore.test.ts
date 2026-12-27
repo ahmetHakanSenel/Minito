@@ -1,11 +1,15 @@
 import {
   aggregateDaily,
   aggregateHourly,
-  computeFlowMetrics,
+  focusedThisWeek,
   getFocusSessions,
+  hasRhythm,
   recordFocusSession,
+  summarizeWeek,
+  weeksToShow,
   type FocusSessionRecord,
 } from '../sessionStore';
+import { setStorageAccount } from '../../storage/accountStore';
 
 // A store whose reads and writes each take a turn of the event loop, the way real I/O does. That
 // is what lets two appends interleave: both read before either has written.
@@ -23,8 +27,45 @@ jest.mock('../../storage/jsonStore', () => {
       files.set(key, JSON.stringify(value));
       return true;
     },
+    removeJson: async (key: string) => {
+      await tick();
+      files.delete(key);
+    },
     __files: files,
   };
+});
+
+beforeEach(() => setStorageAccount('user-1'));
+
+describe('focus history per account', () => {
+  const timer = { pickupCount: 0, completed: true, source: 'timer' } as const;
+  const durations = async () => (await getFocusSessions()).map((s) => s.durationSec);
+
+  it('does not show one account the history of another', async () => {
+    setStorageAccount('ayse');
+    await recordFocusSession({ durationSec: 61, ...timer });
+    setStorageAccount('mehmet');
+    expect(await durations()).toEqual([]);
+    setStorageAccount('ayse');
+    expect(await durations()).toEqual([61]);
+  });
+
+  it('keeps a session with the account that did it, even if they sign out at once', async () => {
+    setStorageAccount('zeynep');
+    const recording = recordFocusSession({ durationSec: 62, ...timer });
+    setStorageAccount('can');
+    await recording;
+
+    expect(await durations()).toEqual([]);
+    setStorageAccount('zeynep');
+    expect(await durations()).toEqual([62]);
+  });
+
+  it('records nothing while nobody is signed in', async () => {
+    setStorageAccount(null);
+    await recordFocusSession({ durationSec: 63, ...timer });
+    expect(await durations()).toEqual([]);
+  });
 });
 
 describe('recordFocusSession', () => {
@@ -76,72 +117,49 @@ function session(over: Partial<FocusSessionRecord> = {}): FocusSessionRecord {
   };
 }
 
-describe('computeFlowMetrics', () => {
-  it('says nothing when there is nothing to say', () => {
-    expect(computeFlowMetrics([])).toEqual({ focusQuality: 0, distractionLevel: 0 });
+describe('focusedThisWeek', () => {
+  it('adds up timed focus over the last seven days, finished or not', () => {
+    expect(
+      focusedThisWeek([
+        session({ durationSec: 25 * 60 }),
+        session({ durationSec: 8 * 60, completed: false, pickupCount: 9 }),
+      ])
+    ).toBe(33 * 60);
   });
 
-  it('ignores step flows, which are untimed, and anything outside the window', () => {
-    const stepFlow = session({ source: 'steps', durationSec: 0 });
+  it('leaves out step flows, which are untimed, and anything older', () => {
+    const stepFlow = session({ source: 'steps', durationSec: 600 });
     const lastMonth = session({ endedAt: Date.now() - 30 * 24 * 60 * 60 * 1000 });
-    expect(computeFlowMetrics([stepFlow, lastMonth])).toEqual({
-      focusQuality: 0,
-      distractionLevel: 0,
-    });
+    expect(focusedThisWeek([stepFlow, lastMonth])).toBe(0);
+  });
+});
+
+describe('hasRhythm', () => {
+  const daysAgo = (days: number) => session({ endedAt: Date.now() - days * 24 * 60 * 60 * 1000 });
+
+  it('claims nothing from one busy afternoon', () => {
+    expect(hasRhythm([])).toBe(false);
+    expect(hasRhythm(Array.from({ length: 8 }, () => session()))).toBe(false);
   });
 
-  it('gives full marks to an undisturbed session of the target length', () => {
-    expect(computeFlowMetrics([session()])).toEqual({ focusQuality: 100, distractionLevel: 0 });
+  it('speaks once there are five sessions on three days', () => {
+    const sessions = [daysAgo(0), daysAgo(0), daysAgo(2), daysAgo(2), daysAgo(4)];
+    expect(hasRhythm(sessions)).toBe(true);
+    expect(hasRhythm(sessions.slice(1))).toBe(false);
+    expect(hasRhythm(sessions.map((s) => ({ ...s, source: 'steps' as const })))).toBe(false);
   });
+});
 
-  // Seventy of the hundred points come from length, thirty from finishing.
-  it('splits quality between how long the sessions ran and whether they finished', () => {
-    expect(computeFlowMetrics([session({ completed: false })]).focusQuality).toBe(70);
-    expect(computeFlowMetrics([session({ durationSec: 10 * 60 })]).focusQuality).toBe(58);
-  });
+describe('weeksToShow', () => {
+  const daily = (activeDaysAgo: number) =>
+    Array.from({ length: 84 }, (_, i) => ({ focusMinutes: i === activeDaysAgo ? 20 : 0 }));
 
-  it('does not reward sessions longer than the target', () => {
-    expect(computeFlowMetrics([session({ durationSec: 90 * 60 })]).focusQuality).toBe(100);
-  });
-
-  /**
-   * The scale that matters, and the one most easily invalidated from outside this file.
-   *
-   * Distraction is pickups per twenty-five focused minutes, times twenty-five — so four pickups
-   * in a twenty-five minute session reads as complete distraction, and two as half. That is only
-   * sensible while a "pickup" means the phone was picked up and used. It is set by
-   * lib/focus/pickupDetector, whose sensitivity was loosened by a large factor; anyone changing
-   * it again should come back here, because these numbers move with it.
-   */
-  it('scores distraction against pickups per twenty-five focused minutes', () => {
-    expect(computeFlowMetrics([session({ pickupCount: 1 })]).distractionLevel).toBe(25);
-    expect(computeFlowMetrics([session({ pickupCount: 2 })]).distractionLevel).toBe(50);
-    expect(computeFlowMetrics([session({ pickupCount: 4 })]).distractionLevel).toBe(100);
-    expect(computeFlowMetrics([session({ pickupCount: 20 })]).distractionLevel).toBe(100);
-  });
-
-  it('counts pickups against time focused, not against the number of sessions', () => {
-    // One pickup in fifty minutes is half as distracted as one in twenty-five.
-    const long = session({ durationSec: 50 * 60, pickupCount: 1 });
-    expect(computeFlowMetrics([long]).distractionLevel).toBe(13);
-  });
-
-  /**
-   * Sessions left early used to be thrown away; since they are recorded, they enter this
-   * average. That is the honest reading, and it is also a real change in what the orb shows:
-   * leaving a short session now pulls quality down where before it left no trace at all.
-   */
-  it('counts a session someone walked out of', () => {
-    const abandoned = session({ durationSec: 8 * 60, completed: false });
-    const finished = session();
-    const metrics = computeFlowMetrics([abandoned, finished]);
-    expect(metrics.focusQuality).toBeLessThan(computeFlowMetrics([finished]).focusQuality);
-    expect(metrics.focusQuality).toBeGreaterThan(0);
-  });
-
-  it('treats a missing pickup count as no pickups rather than as a crash', () => {
-    const noCount = { ...session(), pickupCount: undefined } as unknown as FocusSessionRecord;
-    expect(computeFlowMetrics([noCount]).distractionLevel).toBe(0);
+  it('starts after the first week and goes back to the first active day', () => {
+    expect(weeksToShow(daily(0))).toBe(0);
+    expect(weeksToShow(daily(6))).toBe(0);
+    expect(weeksToShow(daily(7))).toBe(2);
+    expect(weeksToShow(daily(40))).toBe(6);
+    expect(weeksToShow(daily(83))).toBe(12);
   });
 });
 
@@ -197,5 +215,53 @@ describe('the heatmap and the focus rhythm', () => {
   it('adds nothing for a session with no duration', () => {
     const hours = aggregateHourly([ended('2026-10-02T10:30:00', 0)], 14, at('2026-10-02T12:00:00'));
     expect(hours.every((h) => h.focusMinutes === 0)).toBe(true);
+  });
+});
+
+describe('summarizeWeek', () => {
+  // Just after midnight, where a day counted in hours or in UTC would come out wrong.
+  const now = new Date(2026, 11, 25, 0, 30).getTime();
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime();
+  const plan = (endedAt: number, stepsCompleted: number): FocusSessionRecord => ({
+    id: String(endedAt),
+    endedAt,
+    durationSec: 0,
+    pickupCount: 0,
+    completed: true,
+    source: 'steps',
+    stepsCompleted,
+  });
+
+  it('counts finished plans, which carry no minutes', () => {
+    const week = summarizeWeek([plan(at(24, 23), 4), plan(at(24, 9), 3), plan(at(20, 12), 5)], now);
+
+    expect(week).toMatchObject({ steps: 12, plans: 3, activeDays: 2 });
+    expect(week.days.map((day) => day.isActive)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('covers seven local days ending today, and nothing before them', () => {
+    const week = summarizeWeek([plan(at(18, 23), 4)], now);
+
+    expect(week.days[0].date).toBe('2026-12-19');
+    expect(week.days[6].date).toBe('2026-12-25');
+    expect(week).toMatchObject({ steps: 0, plans: 0, activeDays: 0 });
+  });
+
+  it('counts a timed session as an active day, not as a plan', () => {
+    const timed: FocusSessionRecord = {
+      ...plan(at(23, 10), 0),
+      source: 'timer',
+      durationSec: 1500,
+    };
+
+    expect(summarizeWeek([timed], now)).toMatchObject({ steps: 0, plans: 0, activeDays: 1 });
   });
 });

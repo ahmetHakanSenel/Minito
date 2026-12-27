@@ -1,4 +1,5 @@
 import {
+  addTask,
   createProject,
   deleteProject,
   EMPTY_PLANNER_STATE,
@@ -123,6 +124,26 @@ describe('planner model', () => {
     expect(project.dueDate?.getFullYear()).toBe(2026);
     expect(project.dueDate?.getMonth()).toBe(11);
     expect(project.dueDate?.getDate()).toBe(31);
+  });
+
+  it('adds a task to the end of a project, also one that started empty', () => {
+    const empty = withProject([]);
+    const first = addTask(empty.state, empty.projectId, '  Write   the intro ', () => 'a', T1);
+    const both = addTask(first, empty.projectId, 'Send it', () => 'b', T1);
+
+    expect(selectProjects(both)[0].tasks.map((task) => task.title)).toEqual([
+      'Write the intro',
+      'Send it',
+    ]);
+    expect(both.pending[pendingKey('task', 'b')].isNew).toBe(true);
+  });
+
+  it('adds nothing for an empty title or a deleted project', () => {
+    const { state, projectId } = withProject();
+    const gone = deleteProject(state, projectId, T1);
+
+    expect(addTask(state, projectId, '   ', () => 'a', T1)).toBe(state);
+    expect(addTask(gone, projectId, 'Too late', () => 'a', T1)).toBe(gone);
   });
 
   it('forgets a project deleted before it ever reached the server', () => {

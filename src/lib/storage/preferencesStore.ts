@@ -7,20 +7,46 @@ import { readJson, writeJson } from './jsonStore';
 export type Preferences = {
   /** Vibration on taps, wheels and timers. Some people find it distracting rather than helpful. */
   haptics: boolean;
+  /** Two soft notes when a timer ends. */
+  chime: boolean;
+  /** A notification when a session ends while the app is away. null: not asked yet. */
+  endAlert: boolean | null;
+  /** Whether delivering it to the second has been brought up. That is done once. */
+  onTimeOffered: boolean;
+  /** The length of the last focus session, offered again: most people settle on one of their own. */
+  sessionSeconds: number;
+  /** Whether the moments in usageEvents.ts are reported. */
+  usageReports: boolean;
 };
 
 const KEY = 'preferences';
 
-export const DEFAULT_PREFERENCES: Preferences = { haptics: true };
+export const DEFAULT_PREFERENCES: Preferences = {
+  haptics: true,
+  chime: true,
+  endAlert: null,
+  onTimeOffered: false,
+  sessionSeconds: 25 * 60,
+  usageReports: true,
+};
+
+let current = DEFAULT_PREFERENCES;
+
+/** The preferences as last read or written, for a screen that cannot wait: read at launch. */
+export function getPreferences(): Preferences {
+  return current;
+}
 
 export async function loadPreferences(): Promise<Preferences> {
   const stored = await readJson<Partial<Preferences>>(KEY);
   // Merged over the defaults, so a preference added later has a value on existing installs.
-  return { ...DEFAULT_PREFERENCES, ...(stored ?? {}) };
+  current = { ...DEFAULT_PREFERENCES, ...(stored ?? {}) };
+  return current;
 }
 
 export async function updatePreferences(changes: Partial<Preferences>): Promise<Preferences> {
   const next = { ...(await loadPreferences()), ...changes };
+  current = next;
   await writeJson(KEY, next);
   return next;
 }

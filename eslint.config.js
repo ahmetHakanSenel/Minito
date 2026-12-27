@@ -30,6 +30,19 @@ module.exports = defineConfig([
           ],
         },
       ],
+      // Android upper-cases in the phone's language, not the app's: on a phone set to Turkish an
+      // English "Consistency" became "CONSİSTENCY". toCaps does it in the app's language instead.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Property[key.name='textTransform'][value.value='uppercase']",
+          message: 'Upper-case the text with useCaps() from src/lib/i18n/caps instead.',
+        },
+        {
+          selector: "JSXAttribute[name.name='className'][value.value=/(^|\\s)uppercase(\\s|$)/]",
+          message: 'Upper-case the text with useCaps() from src/lib/i18n/caps instead.',
+        },
+      ],
     },
   },
   {

@@ -1,9 +1,7 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useEffectEvent } from 'react';
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -12,20 +10,30 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { usePathname, useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { LogOut, X } from 'lucide-react-native';
+import { useCaps } from '../src/lib/i18n/caps';
+import { Bell, BellRing, UserPlus, X } from 'lucide-react-native';
 import { TaskInput, OfflineBanner, MinitoIcon } from '../src/components';
 import { HeaderUserWidget } from '../src/components/layout';
-import { DashboardModal } from '../src/modals';
+import { DashboardModal, type MenuScreen } from '../src/modals';
 import { useAuth } from '../src/features/auth/controller/AuthContext';
 import { DisplayNameEditor } from '../src/features/auth/ui/DisplayNameEditor';
 import { useSystemHealth } from '../src/features/health/controller/useSystemHealth';
 import { ServiceNotice } from '../src/features/health/ui/ServiceNotice';
+import { useAiConsent } from '../src/features/tasks/controller/useAiConsent';
+import { usePlanReminder } from '../src/features/tasks/controller/usePlanReminder';
 import { useTaskBreakdowns } from '../src/features/tasks/controller/useTaskBreakdowns';
 import { BreakdownProgress } from '../src/features/tasks/ui/BreakdownProgress';
+import { ExampleTasks } from '../src/features/tasks/ui/ExampleTasks';
+import { ReminderSheet } from '../src/features/tasks/ui/ReminderSheet';
 import { TaskHistoryList } from '../src/features/tasks/ui/TaskHistoryList';
-import type { BreakdownContent, TaskBreakdown } from '../src/repositories/taskRepository';
+import type {
+  BreakdownContent,
+  BreakdownOutcome,
+  TaskBreakdown,
+} from '../src/repositories/taskRepository';
+import { opensIn } from '../src/features/tasks/planLimit';
 import {
   focusRoute,
   historyRoute,
@@ -33,8 +41,14 @@ import {
 } from '../src/features/tasks/focusLaunch';
 import { confirmDeleteBreakdown } from '../src/features/tasks/ui/confirmDeleteBreakdown';
 import { useDialog } from '../src/components/feedback/Dialog';
+import { onReminderPressed } from '../src/lib/notifications/reminder';
+import { trackUsage } from '../src/lib/usage/usageEvents';
+import { formatWallClock } from '../src/lib/time/duration';
+import { useIs24Hour } from '../src/lib/time/useIs24Hour';
 import { haptics } from '../src/lib/ui/haptics';
+import { homeMenu } from '../src/lib/ui/homeMenu';
 import { useKeepAboveKeyboard } from '../src/lib/ui/useKeepAboveKeyboard';
+import type { PlanLimit } from '../src/lib/api/breakTask';
 import { FallbackReason } from '../src/safety';
 import {
   loadActiveSession,
@@ -46,9 +60,11 @@ export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/
 
 export default function HomeScreen() {
   const { t } = useTranslation();
+  const caps = useCaps();
   const dialog = useDialog();
-  const { user, displayName, signOut, updateDisplayName } = useAuth();
-  const { items, hasMore, historyStatus, isBreakingDown, refresh, breakDown, remove } =
+  const { displayName, isGuest, signOut, updateDisplayName } = useAuth();
+  const askAiConsent = useAiConsent();
+  const { items, hasMore, historyStatus, isBreakingDown, refresh, breakDown, readyMade, remove } =
     useTaskBreakdowns();
   const {
     snapshot: healthSnapshot,
@@ -57,13 +73,14 @@ export default function HomeScreen() {
   } = useSystemHealth();
   const [input, setInput] = useState('');
   const [isOffline, setIsOffline] = useState(false);
-  const [isDashboardVisible, setIsDashboardVisible] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [isNamePromptDismissed, setIsNamePromptDismissed] = useState(false);
   const [resumableSession, setResumableSession] = useState<ActiveSession | null>(null);
+  const reminder = usePlanReminder(resumableSession);
+  const [isReminderOpen, setIsReminderOpen] = useState(false);
+  const is24Hour = useIs24Hour();
+  const pathname = usePathname();
   const router = useRouter();
-  const params = useLocalSearchParams<{ openDashboard?: string }>();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const nameEditorRef = useRef<View>(null);
@@ -72,8 +89,11 @@ export default function HomeScreen() {
   const keyboardTargetRef = useRef<View | null>(null);
   const keyboardScroll = useKeepAboveKeyboard(scrollRef, keyboardTargetRef);
 
-  const showNameEditor = isEditingName || (!displayName && !isNamePromptDismissed);
-  const menuName = displayName ?? user?.email ?? t('dashboard.guest');
+  // On a first visit the task is the one thing to answer: a name and an account can wait until
+  // there is a plan to put them to.
+  const hasPlans = items.length > 0;
+  const showNameEditor = isEditingName || (!displayName && !isNamePromptDismissed && hasPlans);
+  const isNewcomer = !hasPlans && (historyStatus === 'ready' || historyStatus === 'unavailable');
 
   // Returning from focus mode changes the resumable session, task progress and possibly
   // connectivity, so everything the dashboard shows is re-checked on focus.
@@ -94,17 +114,9 @@ export default function HomeScreen() {
     }, [refresh, refreshHealth])
   );
 
-  const handleSignOut = async () => {
-    haptics.press();
-    setIsSigningOut(true);
-    try {
-      // The root auth guard redirects to /login once the session is cleared.
-      await signOut();
-    } catch {
-      setIsSigningOut(false);
-      haptics.error();
-      void dialog.alert({ title: t('common.error'), message: t('errors.signOutFailed') });
-    }
+  const openMenu = () => {
+    Keyboard.dismiss();
+    homeMenu.open();
   };
 
   const openNameEditor = () => {
@@ -129,57 +141,99 @@ export default function HomeScreen() {
     router.push(focusRoute(content, options));
   };
 
-  const handleResumeSession = () => {
-    if (!resumableSession) return;
+  const handleStartExample = (content: BreakdownContent) => {
     haptics.press();
+    openFocus(content, { isExample: true });
+  };
+
+  const resume = (session: ActiveSession) => {
     openFocus(
       {
-        title: resumableSession.input,
-        steps: resumableSession.steps,
-        empathyBridge: resumableSession.empathyBridge,
-        firstStepHook: resumableSession.firstStepHook,
-        stoppingPoint: resumableSession.stoppingPoint ?? null,
+        title: session.input,
+        steps: session.steps,
+        empathyBridge: session.empathyBridge,
+        firstStepHook: session.firstStepHook,
+        stoppingPoint: session.stoppingPoint ?? null,
       },
       {
-        taskId: resumableSession.taskId,
-        resumeStepIndex: resumableSession.currentStepIndex,
-        requestId: resumableSession.requestId,
+        taskId: session.taskId,
+        resumeStepIndex: session.currentStepIndex,
+        requestId: session.requestId,
+        readyMadeReason: session.readyMadeReason,
+        isExample: session.isExample,
       }
     );
   };
 
+  const handleResumeSession = () => {
+    if (!resumableSession) return;
+    haptics.press();
+    resume(resumableSession);
+  };
+
+  // Pressing the reminder goes straight to the step. Someone already working is left alone.
+  const openReminded = useEffectEvent(() => {
+    void trackUsage('reminder_opened');
+    if (pathname === '/focus' || pathname === '/timer') return;
+    loadActiveSession()
+      .then((session) => session && resume(session))
+      .catch(() => {});
+  });
+  useEffect(() => onReminderPressed(() => openReminded()), []);
+
   const handleDismissSession = () => {
     haptics.tap();
     void clearActiveSession().catch(() => {});
+    void reminder.remove().catch(() => {});
     setResumableSession(null);
   };
 
-  // Open DashboardModal when coming back from sub-screens with openDashboard param
-  useEffect(() => {
-    if (params.openDashboard === 'true') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- arriving with the param is the request to open the dashboard
-      setIsDashboardVisible(true);
-      router.setParams({ openDashboard: undefined });
-    }
-  }, [params.openDashboard, router]);
+  /**
+   * Out of plans for now. Being told to come back tomorrow is the last thing someone needs at the
+   * moment they have finally written the task down, so there is always a way to start it anyway.
+   */
+  const offerReadyMadeSteps = async (task: string, limit?: PlanLimit) => {
+    const wait = limit ? opensIn(limit.retryAfterSeconds) : null;
+    const message = [
+      wait ? t(`tasks.limit.opensIn.${wait.unit}`, { count: wait.count }) : t('tasks.rateLimited'),
+      t('tasks.limit.readyMade'),
+      limit?.isGuest ? t('tasks.limit.guest') : null,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    const accepted = await dialog.confirm({
+      title: t('tasks.limit.title'),
+      message,
+      confirmLabel: t('tasks.limit.useReadyMade'),
+      cancelLabel: t('common.cancel'),
+    });
+    if (!accepted) return;
+    setInput('');
+    openFocus(readyMade(task), { readyMadeReason: 'unavailable' });
+  };
 
-  const handleBreakdownFailure = async (reason: FallbackReason) => {
+  const handleBreakdownFailure = async (
+    { reason, limit }: Extract<BreakdownOutcome, { status: 'failed' }>,
+    task: string
+  ) => {
     console.warn('Failed to break task:', reason);
     if (reason === FallbackReason.DB_DOWN || reason === FallbackReason.AI_DOWN) {
       setIsOffline(true);
       return;
     }
     haptics.error();
-    if (reason === FallbackReason.AUTH_EXPIRED) {
+    if (reason === FallbackReason.RATE_DOWN) {
+      await offerReadyMadeSteps(task, limit);
+      return;
+    }
+    // A guest has no way to sign back in, so ending their session here would end their data too.
+    if (reason === FallbackReason.AUTH_EXPIRED && !isGuest) {
       await dialog.alert({ title: t('common.error'), message: t('errors.sessionExpired') });
       // The root guard sends a signed-out user to the login screen.
       void signOut().catch(() => {});
       return;
     }
-    await dialog.alert({
-      title: t('common.error'),
-      message: reason === FallbackReason.RATE_DOWN ? t('tasks.rateLimited') : t('errors.unknown'),
-    });
+    await dialog.alert({ title: t('common.error'), message: t('errors.unknown') });
   };
 
   const handleBreakTask = async () => {
@@ -189,6 +243,7 @@ export default function HomeScreen() {
     Keyboard.dismiss();
     setIsOffline(false);
     try {
+      await askAiConsent(trimmed);
       const outcome = await breakDown(trimmed);
       if (outcome.status === 'flagged') {
         if (outcome.crisis) {
@@ -203,15 +258,17 @@ export default function HomeScreen() {
         return;
       }
       if (outcome.status === 'failed') {
-        await handleBreakdownFailure(outcome.reason);
+        await handleBreakdownFailure(outcome, trimmed);
         return;
       }
       haptics.success();
-      setIsOffline(outcome.isOffline);
-      setInput('');
+      // Steps for want of a connection are a stopgap: the task stays written, one tap from a plan
+      // of its own.
+      if (outcome.readyMadeReason !== 'unavailable') setInput('');
       openFocus(outcome.content, {
         taskId: outcome.saved?.id,
         requestId: outcome.requestId ?? undefined,
+        readyMadeReason: outcome.readyMadeReason ?? undefined,
       });
     } catch (error) {
       console.error('Error breaking task:', error);
@@ -233,39 +290,15 @@ export default function HomeScreen() {
     router.push('/history');
   };
 
-  const handleDashboardNavigate = (screen: string) => {
-    switch (screen) {
-      case 'planner':
-        router.push('/planner');
-        break;
-      case 'sounds':
-        router.push('/sounds');
-        break;
-      case 'stats':
-        router.push('/stats');
-        break;
-      case 'settings':
-        router.push('/settings');
-        break;
-    }
-  };
+  // Not push: two quick taps would open the screen twice.
+  const handleMenuNavigate = (screen: MenuScreen) => router.navigate(`/${screen}`);
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" />
       <OfflineBanner isVisible={isOffline} />
 
-      <DashboardModal
-        visible={isDashboardVisible}
-        onClose={() => setIsDashboardVisible(false)}
-        userName={menuName}
-        onNavigate={handleDashboardNavigate}
-      />
-
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <ScrollView
           ref={scrollRef}
           style={styles.screen}
@@ -282,43 +315,51 @@ export default function HomeScreen() {
         >
           <View className="flex-row items-center justify-between mb-6">
             <View className="flex-1 mr-4">
-              <Text className="text-textMuted text-sm">{t('dashboard.welcome')}</Text>
               {displayName ? (
+                <>
+                  <Text className="text-textMuted text-sm">{t('dashboard.welcome')}</Text>
+                  <TouchableOpacity
+                    onPress={openNameEditor}
+                    accessibilityRole="button"
+                    accessibilityHint={t('profile.editHint')}
+                  >
+                    <Text className="text-textMain text-xl font-semibold mt-0.5" numberOfLines={1}>
+                      {displayName}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              ) : hasPlans && !showNameEditor ? (
                 <TouchableOpacity
                   onPress={openNameEditor}
                   accessibilityRole="button"
-                  accessibilityHint={t('profile.editHint')}
+                  className="min-h-[44px] justify-center"
                 >
-                  <Text className="text-textMain text-xl font-semibold mt-0.5" numberOfLines={1}>
-                    {displayName}
-                  </Text>
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity onPress={openNameEditor} accessibilityRole="button">
-                  <Text className="text-primary text-base font-semibold mt-0.5">
+                  <Text className="text-primary text-base font-semibold">
                     {t('profile.addName')}
                   </Text>
                 </TouchableOpacity>
-              )}
+              ) : null}
             </View>
             <View className="flex-row items-center gap-3">
-              <TouchableOpacity
-                onPress={handleSignOut}
-                disabled={isSigningOut}
-                accessibilityRole="button"
-                accessibilityLabel={t('dashboard.signOut')}
-                className={`flex-row items-center gap-2 h-11 px-4 rounded-full bg-white/10 border border-white/20 ${
-                  isSigningOut ? 'opacity-60' : ''
-                }`}
-              >
-                {isSigningOut ? (
-                  <ActivityIndicator size="small" color="#E5E5E5" />
-                ) : (
-                  <LogOut size={16} color="#E5E5E5" strokeWidth={2} />
-                )}
-                <Text className="text-textMain text-sm font-medium">{t('dashboard.signOut')}</Text>
-              </TouchableOpacity>
-              <HeaderUserWidget onPress={() => setIsDashboardVisible(true)} />
+              {/* A guest who loses this phone loses their plans, so they are offered the way to
+                  keep them, once there are any. */}
+              {isGuest && hasPlans ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    haptics.press();
+                    router.push('/account');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('account.create')}
+                  className="flex-row items-center gap-2 h-11 px-4 rounded-full bg-white/10 border border-white/20"
+                >
+                  <UserPlus size={16} color="#E5E5E5" strokeWidth={2} />
+                  <Text className="text-textMain text-sm font-medium">
+                    {t('account.createShort')}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+              <HeaderUserWidget onPress={openMenu} />
             </View>
           </View>
 
@@ -359,15 +400,14 @@ export default function HomeScreen() {
 
               {resumableSession && (
                 <View className="px-4">
-                  <TouchableOpacity
-                    style={styles.resumeCard}
-                    onPress={handleResumeSession}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('home.resumeTitle')}
-                  >
-                    <View style={styles.resumeTextContainer}>
-                      <Text style={styles.resumeTitle}>{t('home.resumeTitle')}</Text>
+                  <View style={styles.resumeCard}>
+                    <TouchableOpacity
+                      style={styles.resumeMain}
+                      onPress={handleResumeSession}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.resumeTitle}>{caps(t('home.resumeTitle'))}</Text>
                       <Text style={styles.resumeSubtitle} numberOfLines={1}>
                         {resumableSession.input || t('home.resumeFallbackLabel')}
                       </Text>
@@ -377,17 +417,40 @@ export default function HomeScreen() {
                           total: resumableSession.steps.length,
                         })}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                     <TouchableOpacity
                       onPress={handleDismissSession}
                       style={styles.resumeDismiss}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       accessibilityRole="button"
                       accessibilityLabel={t('home.resumeDismiss')}
                     >
                       <X size={16} color="#A1A1AA" />
                     </TouchableOpacity>
-                  </TouchableOpacity>
+                    {reminder.isAvailable ? (
+                      <TouchableOpacity
+                        onPress={() => {
+                          haptics.tap();
+                          setIsReminderOpen(true);
+                        }}
+                        style={styles.resumeReminder}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                      >
+                        {reminder.due ? (
+                          <BellRing size={15} color="#E8B96A" strokeWidth={2} />
+                        ) : (
+                          <Bell size={15} color="#C4B5FD" strokeWidth={2} />
+                        )}
+                        <Text style={styles.resumeReminderText}>
+                          {reminder.due
+                            ? t(reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow', {
+                                time: formatWallClock(new Date(reminder.due.at), is24Hour),
+                              })
+                            : t('reminder.set')}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                 </View>
               )}
 
@@ -405,6 +468,11 @@ export default function HomeScreen() {
 
               {isBreakingDown ? (
                 <BreakdownProgress />
+              ) : isNewcomer ? (
+                // One unfinished thing is enough to look at.
+                resumableSession ? null : (
+                  <ExampleTasks onStart={handleStartExample} />
+                )
               ) : (
                 <TaskHistoryList
                   items={items}
@@ -420,6 +488,17 @@ export default function HomeScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ReminderSheet
+        visible={isReminderOpen}
+        isSet={reminder.due !== null}
+        onPick={(at) => void reminder.set(at).catch(() => {})}
+        onRemove={() => void reminder.remove().catch(() => {})}
+        onClose={() => setIsReminderOpen(false)}
+      />
+
+      {/* Last, so it is drawn over everything else on the screen. */}
+      <DashboardModal onNavigate={handleMenuNavigate} />
     </View>
   );
 }
@@ -430,23 +509,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   resumeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: 'rgba(139, 92, 246, 0.12)',
     borderColor: 'rgba(139, 92, 246, 0.35)',
     borderWidth: 1,
     borderRadius: 16,
-    padding: 16,
     marginBottom: 16,
   },
-  resumeTextContainer: {
-    flex: 1,
+  resumeMain: {
+    padding: 16,
+    paddingRight: 52,
   },
   resumeTitle: {
     color: '#C4B5FD',
     fontSize: 13,
     fontWeight: '600',
-    textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 4,
   },
@@ -461,6 +537,26 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   resumeDismiss: {
-    padding: 6,
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resumeReminder: {
+    minHeight: 46,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(139, 92, 246, 0.22)',
+  },
+  resumeReminderText: {
+    color: '#E5E5E5',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });

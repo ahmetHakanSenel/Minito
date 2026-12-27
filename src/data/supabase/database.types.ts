@@ -245,6 +245,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      usage_events: {
+        Row: {
+          id: string;
+          name: string;
+          occurred_at: string;
+          source: string | null;
+          user_id: string;
+        };
+        Insert: {
+          id: string;
+          name: string;
+          occurred_at: string;
+          source?: string | null;
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          occurred_at?: string;
+          source?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -264,7 +288,23 @@ export type Database = {
         Returns: number;
       };
       cleanup_rate_limits: { Args: { p_older_than?: string }; Returns: number };
+      cleanup_stale_guests: { Args: { p_idle_for?: string }; Returns: number };
+      cleanup_usage_events: { Args: never; Returns: number };
+      consume_quotas: {
+        Args: {
+          p_identifiers: string[];
+          p_limits: number[];
+          p_windows: string[];
+        };
+        Returns: {
+          blocked_by: string;
+          granted: boolean;
+          retry_after_seconds: number;
+        }[];
+      };
       ops_health_snapshot: { Args: never; Returns: Json };
+      record_usage_events: { Args: { p_events: Json }; Returns: number };
+      refund_quotas: { Args: { p_identifiers: string[] }; Returns: undefined };
       submit_breakdown_feedback: {
         Args: { p_request_id: string; p_score: string };
         Returns: boolean;

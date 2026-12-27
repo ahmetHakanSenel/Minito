@@ -1,0 +1,16 @@
+{
+  "tr": {
+    "home": "/",
+    "privacy": "/gizlilik/",
+    "terms": "/kosullar/",
+    "deleteAccount": "/hesap-silme/",
+    "support": "/destek/"
+  },
+  "en": {
+    "home": "/en/",
+    "privacy": "/en/privacy/",
+    "terms": "/en/terms/",
+    "deleteAccount": "/en/delete-account/",
+    "support": "/en/support/"
+  }
+}

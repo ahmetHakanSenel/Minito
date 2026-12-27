@@ -10,6 +10,7 @@ can call it. Operations, secrets and deploys are covered in
 | ---- | -------------- |
 | `index.ts` | Wiring only: turns secrets and the service-role client into the handler's dependencies |
 | `handler.ts` | The request path: method guard, readiness, auth, body, moderation and quota, pipeline, telemetry |
+| `quota.ts` | Which budgets a request has to fit, and how a device and a network are identified |
 | `pipeline.ts` | The AI pipeline: layered prompt, output contract, validation, one repair, deterministic fallback |
 | `providers.ts` | OpenAI and Gemini adapters, with the timeout, retry and model-time policy |
 | `moderation.ts` | OpenAI moderation, with its own timeout and a fail-open verdict that says it failed open |
@@ -23,9 +24,9 @@ database.
 
 ```
 POST ─► method guard ─► readiness ─► JWT ─► body ─┬─► moderation ─┬─► pipeline ─► reply
-                         (503)       (401)  (400) └─► IP quota,   ┘                │
-                                                      user quota                   └─► telemetry row
-                                                      (429)                            (after reply)
+                         (503)       (401)  (400) └─► quotas     ─┘                │
+                                                      (429)                        └─► telemetry row
+                                                                                       (after reply)
 ```
 
 1. **Readiness** is checked before auth, so the app's anonymous health probe sees a
@@ -35,8 +36,7 @@ POST ─► method guard ─► readiness ─► JWT ─► body ─┬─► mo
 3. **Body.** `input` is trimmed, then checked for 1–1000 characters, in that order, so a
    whitespace-only task never reaches the model.
 4. **Moderation and quota** run in parallel.
-   - The IP quota is checked before the user quota, so a request refused by IP never spends the
-     user's allowance.
+   - Every budget is charged in one call, or none is. See [Limits](#limits).
    - A flagged input wins over an exhausted quota.
    - Both fail open, and every failure is logged.
 5. **Pipeline.** Generate, validate, at most one repair, then the deterministic fallback, all
@@ -53,6 +53,7 @@ POST ─► method guard ─► readiness ─► JWT ─► body ─┬─► mo
 | `Authorization` | `Bearer <user access token>` (required) |
 | `apikey` | The anon key (required by the Supabase gateway) |
 | `x-request-id` | Optional client tracing id, logged as `client_request_id` |
+| `x-device-id` | Optional SHA-256 of the device id, as lowercase hex. A guest without one gets a much lower limit |
 
 ```json
 { "input": "Learn React Native", "request_id": "3f8e…" }
@@ -81,7 +82,7 @@ POST ─► method guard ─► readiness ─► JWT ─► body ─┬─► mo
     ],
     "stopping_point": "…"
   },
-  "meta": { "prompt_version": "task-breakdown-v2", "source": "model", "request_id": "b1c2…" },
+  "meta": { "prompt_version": "task-breakdown-v3", "source": "model", "request_id": "b1c2…" },
   "token_usage": 612,
   "latency_ms": 3120
 }
@@ -101,9 +102,24 @@ POST ─► method guard ─► readiness ─► JWT ─► body ─┬─► mo
 | 400 | `fallback_reason: "VALIDATION"` | The body was invalid |
 | 401 | `error: "Unauthorized"` | No user, or a rejected token |
 | 405 | | Not a POST |
-| 429 | `fallback_reason: "RATE_DOWN"` | A quota was exhausted: 40/h per IP, 20/h per user |
+| 429 | `fallback_reason: "RATE_DOWN"`, `limit: { scope, retry_after_seconds, is_guest }` | A [budget](#limits) was exhausted. `Retry-After` carries the same number |
 | 503 | `fallback_reason: "AI_DOWN"` or `"MOD_DOWN"`, or no reason for Auth | A dependency is down or not configured |
 | 500 | `error: "Internal server error"` | A bug. Details are only in the logs |
+
+## Limits
+
+| Budget | Account holder | Guest |
+| ------ | -------------- | ----- |
+| Account | 20 an hour, 30 a day | 5 a day |
+| Device | 60 a day, all accounts together | The same, and 5 a day for guest use |
+| Network (an IPv4 address or an IPv6 /64) | 300 an hour, 1,000 a day | The same, and 120 an hour, 500 a day for guests |
+| Network, when the client names no device | 10 an hour | 10 an hour |
+| Whole system | 10,000 a day | The same, and 5,000 a day for guests |
+
+People who share a router share only the network budget, which holds a whole family's allowance many
+times over. One address can use at most a tenth of the system budget, so a single source cannot
+switch the service off for everyone. A request that produces no plan (provider down, or flagged
+content) is given back to the account and the device, not to the shared budgets. The numbers live in `RATE_LIMITS` in `quota.ts`.
 
 ## Prompt and contract
 

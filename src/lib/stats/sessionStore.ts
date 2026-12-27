@@ -1,14 +1,15 @@
-import { readJson, writeJson } from '../storage/jsonStore';
+import { accountKey, readAccountJson } from '../storage/accountStore';
+import { writeJson } from '../storage/jsonStore';
 import { daysBefore, localDateKey, splitByHour } from '../time/calendar';
 
 /**
  * Local, file-backed log of completed focus sessions.
  *
  * This is the single source of truth for the Insights screen — analytics are
- * computed from what the user actually did, never from sample data.
+ * computed from what the user actually did, never from sample data. Each account has its own.
  */
 
-const KEY = 'focus-sessions';
+const FILE = 'focus-sessions';
 const MAX_RECORDS = 2000;
 
 export interface FocusSessionRecord {
@@ -31,28 +32,56 @@ export interface FocusSessionRecord {
 // Appending is read, add, write. Two appends that overlapped would each read the same list, and
 // the second write would erase the first record without a trace. They are chained instead: each
 // starts once the previous one has written. A failed append is not allowed to break the chain.
+// Reads wait their turn too, because the first read of an account may move its file into place.
 let lastAppend: Promise<void> = Promise.resolve();
 
 export function recordFocusSession(
   record: Omit<FocusSessionRecord, 'id' | 'endedAt'> & { endedAt?: number }
 ): Promise<void> {
   const endedAt = record.endedAt ?? Date.now();
+  const key = accountKey(FILE);
+  if (!key) return Promise.resolve();
   const append = lastAppend.then(async () => {
-    const sessions = (await readJson<FocusSessionRecord[]>(KEY)) ?? [];
+    const sessions = (await readAccountJson<FocusSessionRecord[]>(FILE, key)) ?? [];
     sessions.push({
       ...record,
       id: `${endedAt}-${Math.random().toString(36).slice(2, 9)}`,
       endedAt,
     });
     // Cap file size; oldest records rotate out
-    await writeJson(KEY, sessions.slice(-MAX_RECORDS));
+    await writeJson(key, sessions.slice(-MAX_RECORDS));
   });
   lastAppend = append.catch(() => {});
   return append;
 }
 
+/**
+ * Rewrites the whole history through the same queue as appends, so a rewrite and an append that
+ * overlap cannot erase each other either. Records are kept in the order they ended.
+ */
+export function rewriteFocusSessions(
+  change: (sessions: FocusSessionRecord[]) => FocusSessionRecord[]
+): Promise<void> {
+  const key = accountKey(FILE);
+  if (!key) return Promise.resolve();
+  const rewrite = lastAppend.then(async () => {
+    const sessions = (await readAccountJson<FocusSessionRecord[]>(FILE, key)) ?? [];
+    const next = change(sessions).sort((a, b) => a.endedAt - b.endedAt);
+    await writeJson(key, next.slice(-MAX_RECORDS));
+  });
+  lastAppend = rewrite.catch(() => {});
+  return rewrite;
+}
+
 export async function getFocusSessions(): Promise<FocusSessionRecord[]> {
-  const sessions = (await readJson<FocusSessionRecord[]>(KEY)) ?? [];
+  const key = accountKey(FILE);
+  if (!key) return [];
+  const read = lastAppend.then(() => readAccountJson<FocusSessionRecord[]>(FILE, key));
+  lastAppend = read.then(
+    () => {},
+    () => {}
+  );
+  const sessions = (await read) ?? [];
   return sessions.filter(
     (s) => s && typeof s.endedAt === 'number' && typeof s.durationSec === 'number'
   );
@@ -112,6 +141,43 @@ export function aggregateDaily(
   return result;
 }
 
+export interface WeekProgress {
+  /** The last seven local days, oldest first. */
+  days: { date: string; isActive: boolean }[];
+  activeDays: number;
+  steps: number;
+  plans: number;
+}
+
+/**
+ * What got done in the last seven days, counted in steps. A finished plan has no minutes to show,
+ * so the time-based charts say nothing about someone who only uses Minito for its main purpose.
+ */
+export function summarizeWeek(
+  sessions: FocusSessionRecord[],
+  now: number = Date.now()
+): WeekProgress {
+  const dates = Array.from({ length: 7 }, (_, i) => localDateKey(daysBefore(now, 6 - i)));
+  const active = new Set<string>();
+  let steps = 0;
+  let plans = 0;
+  for (const s of sessions) {
+    const date = localDateKey(s.endedAt);
+    if (!dates.includes(date)) continue;
+    active.add(date);
+    if (s.source === 'steps' && s.completed) {
+      plans += 1;
+      steps += s.stepsCompleted ?? 0;
+    }
+  }
+  return {
+    days: dates.map((date) => ({ date, isActive: active.has(date) })),
+    activeDays: active.size,
+    steps,
+    plans,
+  };
+}
+
 /** Focus minutes per project over the last `windowDays` days */
 export function aggregateByProject(
   sessions: FocusSessionRecord[],
@@ -127,34 +193,39 @@ export function aggregateByProject(
 }
 
 /**
- * Flow metrics from real behavior over the last `windowDays` days.
- * Returns zeros when there's no data — the orb then honestly shows 'idle'.
+ * Seconds of timed focus over the last seven local days. Only what was done: how often someone
+ * stopped or picked the phone up is theirs to know, and no sum of it is a measure of a person.
  */
-export function computeFlowMetrics(
+export function focusedThisWeek(sessions: FocusSessionRecord[], now: number = Date.now()): number {
+  const from = localDateKey(daysBefore(now, 6));
+  return sessions
+    .filter((s) => s.source === 'timer' && localDateKey(s.endedAt) >= from)
+    .reduce((sum, s) => sum + Math.max(0, s.durationSec), 0);
+}
+
+// Fewer than this, and the "usual" hours are only the hours of one afternoon.
+const RHYTHM_MIN_SESSIONS = 5;
+const RHYTHM_MIN_DAYS = 3;
+
+/** Whether there is enough behind the last two weeks to speak of a rhythm at all. */
+export function hasRhythm(
   sessions: FocusSessionRecord[],
-  windowDays = 7
-): { focusQuality: number; distractionLevel: number } {
-  const cutoff = Date.now() - windowDays * DAY_MS;
-  const recent = sessions.filter((s) => s.endedAt >= cutoff && s.source === 'timer');
-
-  if (recent.length === 0) {
-    return { focusQuality: 0, distractionLevel: 0 };
-  }
-
-  const totalMinutes = recent.reduce((sum, s) => sum + s.durationSec / 60, 0);
-  const avgMinutes = totalMinutes / recent.length;
-  const completionRate = recent.filter((s) => s.completed).length / recent.length;
-
-  // Quality: average session length (25 min = full marks) + completion rate
-  const focusQuality = Math.min(
-    100,
-    Math.round(Math.min(avgMinutes / 25, 1) * 70 + completionRate * 30)
+  windowDays = 14,
+  now: number = Date.now()
+): boolean {
+  const recent = sessions.filter(
+    (s) => s.source === 'timer' && s.durationSec > 0 && s.endedAt >= now - windowDays * DAY_MS
   );
+  const days = new Set(recent.map((s) => localDateKey(s.endedAt)));
+  return recent.length >= RHYTHM_MIN_SESSIONS && days.size >= RHYTHM_MIN_DAYS;
+}
 
-  // Distraction: pickups normalized per 25 focused minutes
-  const totalPickups = recent.reduce((sum, s) => sum + (s.pickupCount ?? 0), 0);
-  const pickupsPer25 = totalMinutes > 0 ? (totalPickups / totalMinutes) * 25 : 0;
-  const distractionLevel = Math.min(100, Math.round(pickupsPer25 * 25));
-
-  return { focusQuality, distractionLevel };
+/**
+ * How many weeks the calendar shows: back to the first active day and no further, so someone new
+ * is not met by eleven empty weeks. Zero in the first week, which the week card already shows.
+ * `daily` starts with today, as aggregateDaily returns it.
+ */
+export function weeksToShow(daily: { focusMinutes: number }[], most = 12): number {
+  const oldest = daily.reduce((last, day, index) => (day.focusMinutes > 0 ? index : last), 0);
+  return oldest < 7 ? 0 : Math.min(most, Math.ceil((oldest + 1) / 7));
 }

@@ -209,6 +209,200 @@ describe('check_and_consume_quota', () => {
   });
 });
 
+// ─── Layered quotas ─────────────────────────────────────────────────────────────────────────────
+
+/** One committed call. Each budget is [identifier, limit, window]. */
+async function consumeQuotas(...budgets) {
+  const client = await pool.connect();
+  try {
+    await client.query('SET ROLE service_role');
+    const { rows } = await client.query(
+      'SELECT * FROM public.consume_quotas($1::text[], $2::int[], $3::text[]::interval[])',
+      [budgets.map((b) => b[0]), budgets.map((b) => b[1]), budgets.map((b) => b[2] ?? '1 hour')]
+    );
+    return rows[0];
+  } finally {
+    await client.query('RESET ROLE').catch(() => {});
+    client.release();
+  }
+}
+
+describe('consume_quotas', () => {
+  test('a refusal charges nothing, whichever budget refused', async () => {
+    await consumeQuotas(['t1:network', 1]);
+
+    const refused = await consumeQuotas(['t1:account', 5], ['t1:network', 1], ['t1:system', 100]);
+
+    assert.equal(refused.granted, false);
+    assert.equal(refused.blocked_by, 't1:network');
+    assert.ok(refused.retry_after_seconds > 3500 && refused.retry_after_seconds <= 3600);
+    // The person was turned away by their network, so their own allowance is untouched.
+    assert.equal(await counter('t1:account'), 0);
+    assert.equal(await counter('t1:system'), 0);
+    assert.equal(await counter('t1:network'), 1);
+  });
+
+  test('names the budget that stays closed the longest', async () => {
+    await consumeQuotas(['t2:hour', 1, '1 hour'], ['t2:day', 1, '1 day']);
+    const refused = await consumeQuotas(['t2:hour', 1, '1 hour'], ['t2:day', 1, '1 day']);
+
+    assert.equal(refused.blocked_by, 't2:day');
+    assert.ok(refused.retry_after_seconds > 86_000);
+  });
+
+  test('each budget restarts on its own window', async () => {
+    await consumeQuotas(['t3:hour', 1, '1 hour'], ['t3:day', 5, '1 day']);
+    await pool.query(
+      "UPDATE public.rate_limits SET window_start = NOW() - INTERVAL '2 hours' WHERE identifier LIKE 't3:%'"
+    );
+
+    const next = await consumeQuotas(['t3:hour', 1, '1 hour'], ['t3:day', 5, '1 day']);
+
+    assert.equal(next.granted, true);
+    assert.equal(await counter('t3:hour'), 1);
+    assert.equal(await counter('t3:day'), 2);
+  });
+
+  test('concurrent requests never pass a shared limit, nor charge the ones refused', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 60 }, (_, i) => consumeQuotas([`t4:person-${i}`, 5], ['t4:home', 20]))
+    );
+
+    assert.equal(results.filter((row) => row.granted).length, 20);
+    assert.equal(await counter('t4:home'), 20);
+    const { rows } = await pool.query(
+      "SELECT sum(request_count)::int AS charged FROM public.rate_limits WHERE identifier LIKE 't4:person-%'"
+    );
+    assert.equal(rows[0].charged, 20);
+  });
+
+  test('requests naming the same budgets in opposite orders do not deadlock', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 60 }, (_, i) =>
+        i % 2 === 0
+          ? consumeQuotas(['t5:a', 1000], ['t5:b', 1000], ['t5:c', 1000])
+          : consumeQuotas(['t5:c', 1000], ['t5:b', 1000], ['t5:a', 1000])
+      )
+    );
+
+    assert.ok(results.every((row) => row.granted));
+    assert.equal(await counter('t5:b'), 60);
+  });
+
+  test('a refund gives one unit back, never below zero', async () => {
+    await consumeQuotas(['t7:a', 5], ['t7:b', 5]);
+    const refund = () => pool.query("SELECT public.refund_quotas('{t7:a,t7:missing}')");
+    await refund();
+    await refund();
+    assert.equal(await counter('t7:a'), 0);
+    assert.equal(await counter('t7:b'), 1);
+  });
+
+  test('charges and refunds of the same budgets do not deadlock', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 60 }, (_, i) =>
+        i % 2 === 0
+          ? consumeQuotas(['t8:a', 1000], ['t8:b', 1000], ['t8:c', 1000])
+          : pool.query("SELECT public.refund_quotas('{t8:c,t8:b,t8:a}')")
+      )
+    );
+    assert.equal(results.length, 60);
+  });
+
+  test('rejects malformed budgets', async () => {
+    const invalid = [
+      [],
+      [['', 1]],
+      [['t6:x', 0]],
+      [['t6:x', 1, '0 seconds']],
+      [
+        ['t6:x', 1],
+        ['t6:x', 1],
+      ],
+    ];
+    for (const budgets of invalid) {
+      await assert.rejects(consumeQuotas(...budgets), INVALID_PARAMETER, JSON.stringify(budgets));
+    }
+  });
+
+  test('clients cannot call it', async () => {
+    const user = await createUser();
+    for (const role of ['anon', 'authenticated']) {
+      await assert.rejects(
+        as(role, user, (client) =>
+          client.query(
+            "SELECT * FROM public.consume_quotas('{accountDay:victim}', '{1}', '{1 day}')"
+          )
+        ),
+        PERMISSION_DENIED
+      );
+      await assert.rejects(
+        as(role, user, (client) => client.query("SELECT public.refund_quotas('{accountDay:me}')")),
+        PERMISSION_DENIED
+      );
+    }
+  });
+});
+
+// ─── Guest accounts ─────────────────────────────────────────────────────────────────────────────
+
+describe('cleanup_stale_guests', () => {
+  async function account({ guest, createdDaysAgo, seenDaysAgo }) {
+    const { rows } = await pool.query(
+      `INSERT INTO auth.users (is_anonymous, created_at)
+       VALUES ($1, NOW() - make_interval(days => $2)) RETURNING id`,
+      [guest, createdDaysAgo]
+    );
+    if (seenDaysAgo !== undefined) {
+      await pool.query(
+        `INSERT INTO auth.sessions (user_id, created_at, updated_at, refreshed_at)
+         VALUES ($1, NOW() - make_interval(days => $2), NOW() - make_interval(days => $2),
+                 (NOW() AT TIME ZONE 'UTC') - make_interval(days => $3))`,
+        [rows[0].id, createdDaysAgo, seenDaysAgo]
+      );
+    }
+    return rows[0].id;
+  }
+
+  test('removes only guests nobody has used, with everything they owned', async () => {
+    const abandoned = await account({ guest: true, createdDaysAgo: 200, seenDaysAgo: 120 });
+    const signedOut = await account({ guest: true, createdDaysAgo: 200 });
+    const loyalGuest = await account({ guest: true, createdDaysAgo: 400, seenDaysAgo: 2 });
+    const newGuest = await account({ guest: true, createdDaysAgo: 1 });
+    const oldMember = await account({ guest: false, createdDaysAgo: 900, seenDaysAgo: 800 });
+    await pool.query(
+      "INSERT INTO public.task_breakdowns (user_id, title, steps) VALUES ($1, 'A task', '[]')",
+      [abandoned]
+    );
+
+    await pool.query('SELECT public.cleanup_stale_guests()');
+
+    const { rows } = await pool.query('SELECT id FROM auth.users WHERE id = ANY ($1)', [
+      [abandoned, signedOut, loyalGuest, newGuest, oldMember],
+    ]);
+    assert.deepEqual(rows.map((row) => row.id).sort(), [loyalGuest, newGuest, oldMember].sort());
+    const plans = await pool.query('SELECT 1 FROM public.task_breakdowns WHERE user_id = $1', [
+      abandoned,
+    ]);
+    assert.equal(plans.rowCount, 0);
+  });
+
+  test('refuses a period short enough to delete people who are using the app', async () => {
+    await assert.rejects(
+      pool.query("SELECT public.cleanup_stale_guests('1 day')"),
+      INVALID_PARAMETER
+    );
+  });
+
+  test('clients cannot call it', async () => {
+    const user = await createUser();
+    await assert.rejects(
+      as('authenticated', user, (client) => client.query('SELECT public.cleanup_stale_guests()')),
+      PERMISSION_DENIED
+    );
+  });
+});
+
 // ─── Account deletion ───────────────────────────────────────────────────────────────────────────
 
 describe('account deletion', () => {
@@ -671,6 +865,23 @@ describe('ops alerting', () => {
     );
   });
 
+  test('the health snapshot shows how much of the daily ceiling is used', async () => {
+    const read = () =>
+      as('service_role', null, async (client) => {
+        const { rows } = await client.query('SELECT public.ops_health_snapshot() AS s');
+        return rows[0].s.quota;
+      });
+    await consumeQuotas(['systemDay:all', 100, '1 day'], ['guestSystemDay:all', 100, '1 day']);
+    await consumeQuotas(['systemDay:all', 100, '1 day']);
+    assert.deepEqual(await read(), { system_used: 2, guests_used: 1 });
+
+    // Yesterday's use says nothing about today.
+    await pool.query(
+      "UPDATE public.rate_limits SET window_start = NOW() - INTERVAL '2 days' WHERE identifier LIKE '%:all'"
+    );
+    assert.deepEqual(await read(), { system_used: 0, guests_used: 0 });
+  });
+
   test('neither the snapshot nor the alert state is reachable by clients', async () => {
     const user = await createUser();
     for (const role of ['anon', 'authenticated']) {
@@ -730,6 +941,166 @@ describe('schema invariants', () => {
   });
 });
 
+// ─── Usage events ──────────────────────────────────────────────────────────────────────────────
+
+describe('usage events', () => {
+  const event = (name, changes = {}) => ({
+    id: crypto.randomUUID(),
+    name,
+    occurred_at: new Date().toISOString(),
+    ...changes,
+  });
+
+  /** Records as the user and commits. */
+  async function record(userId, events) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SET LOCAL ROLE authenticated');
+      await client.query("SELECT set_config('request.jwt.claim.sub', $1, true)", [userId]);
+      const { rows } = await client.query('SELECT public.record_usage_events($1) AS stored', [
+        JSON.stringify(events),
+      ]);
+      await client.query('COMMIT');
+      return rows[0].stored;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  const stored = async (userId) =>
+    (
+      await pool.query(
+        'SELECT name, source, occurred_at FROM public.usage_events WHERE user_id = $1 ORDER BY name',
+        [userId]
+      )
+    ).rows;
+
+  test('stores every moment the app reports, for the caller', async () => {
+    const user = await createUser();
+    const names = [
+      'app_opened',
+      'first_step_done',
+      'first_step_seen',
+      'plan_finished',
+      'reminder_opened',
+      'reminder_set',
+      'session_finished',
+    ];
+    assert.equal(
+      await record(
+        user,
+        names.map((name) => event(name))
+      ),
+      names.length
+    );
+    assert.deepEqual(
+      (await stored(user)).map(({ name }) => name),
+      names
+    );
+  });
+
+  test('a batch sent again changes nothing', async () => {
+    const user = await createUser();
+    const batch = [event('app_opened'), event('first_step_seen', { source: 'example' })];
+    assert.equal(await record(user, batch), 2);
+    assert.equal(await record(user, batch), 0);
+    assert.equal((await stored(user)).length, 2);
+  });
+
+  test('someone cannot write for another person, whatever the batch says', async () => {
+    const alice = await createUser();
+    const bob = await createUser();
+    await record(alice, [event('app_opened', { user_id: bob })]);
+    assert.equal((await stored(alice)).length, 1);
+    assert.equal((await stored(bob)).length, 0);
+  });
+
+  test('nothing about the task can get in', async () => {
+    const user = await createUser();
+    const count = await record(user, [
+      event('call the clinic about my results'),
+      event('first_step_seen', { source: 'call the clinic', title: 'call the clinic' }),
+    ]);
+    assert.equal(count, 1);
+    const [row] = await stored(user);
+    assert.deepEqual([row.name, row.source], ['first_step_seen', null]);
+  });
+
+  test('a clock that runs ahead is brought back, and what is long past is left out', async () => {
+    const user = await createUser();
+    const days = (count) => new Date(Date.now() + count * 86_400_000).toISOString();
+    assert.equal(
+      await record(user, [
+        event('app_opened', { occurred_at: days(400) }),
+        event('first_step_seen', { occurred_at: days(-31) }),
+      ]),
+      1
+    );
+    const [row] = await stored(user);
+    assert.ok(row.occurred_at.getTime() <= Date.now() + 60_000);
+  });
+
+  test('refuses anything that is not a small batch', async () => {
+    const user = await createUser();
+    for (const bad of [[], {}, Array.from({ length: 51 }, () => event('app_opened'))]) {
+      await assert.rejects(record(user, bad), INVALID_PARAMETER);
+    }
+  });
+
+  test('an account stops growing at the ceiling', async () => {
+    const user = await createUser();
+    await pool.query(
+      `INSERT INTO public.usage_events (user_id, id, name, occurred_at)
+       SELECT $1, gen_random_uuid(), 'app_opened', NOW() FROM generate_series(1, 5000)`,
+      [user]
+    );
+    assert.equal(await record(user, [event('app_opened')]), 0);
+  });
+
+  test('clients can neither read the table nor write past the function', async () => {
+    const user = await createUser();
+    for (const role of ['anon', 'authenticated']) {
+      await assert.rejects(
+        as(role, user, (client) => client.query('SELECT * FROM public.usage_events')),
+        PERMISSION_DENIED
+      );
+      await assert.rejects(
+        as(role, user, (client) => client.query('SELECT public.cleanup_usage_events()')),
+        PERMISSION_DENIED
+      );
+    }
+    await assert.rejects(
+      as('anon', null, (client) => client.query("SELECT public.record_usage_events('[]')")),
+      PERMISSION_DENIED
+    );
+  });
+
+  test('goes with the account, and after 90 days', async () => {
+    const leaving = await createUser();
+    const staying = await createUser();
+    await record(leaving, [event('app_opened')]);
+    await pool.query(
+      `INSERT INTO public.usage_events (user_id, id, name, occurred_at) VALUES
+         ($1, gen_random_uuid(), 'app_opened', NOW() - INTERVAL '91 days'),
+         ($1, gen_random_uuid(), 'first_step_seen', NOW() - INTERVAL '89 days')`,
+      [staying]
+    );
+    await pool.query('DELETE FROM auth.users WHERE id = $1', [leaving]);
+    assert.equal((await stored(leaving)).length, 0);
+    await as('service_role', null, async (client) => {
+      await client.query('SELECT public.cleanup_usage_events()');
+      const { rows } = await client.query(
+        'SELECT name FROM public.usage_events WHERE user_id = $1',
+        [staying]
+      );
+      assert.deepEqual(rows, [{ name: 'first_step_seen' }]);
+    });
+  });
+});
+
 // ─── Operations ─────────────────────────────────────────────────────────────────────────────────
 
 describe('operational queries', () => {
@@ -761,6 +1132,34 @@ describe('operational queries', () => {
       assert.ok(Array.isArray(results) && results.length >= 5, 'expected several result sets');
       const versionReport = results[0].rows.find((row) => row.prompt_version === 'v-test');
       assert.equal(Number(versionReport.requests), 3);
+    });
+  });
+
+  test('activation, starters and return are counted per person', async () => {
+    const [quick, late] = [await createUser(), await createUser()];
+    // A Wednesday, five to six weeks ago, so both arrive in the same week whatever today is.
+    const day = "date_trunc('week', NOW()) - INTERVAL '40 days' + INTERVAL '1 hour'";
+    await pool.query('DELETE FROM public.usage_events');
+    await pool.query(
+      `INSERT INTO public.usage_events (user_id, id, name, source, occurred_at) VALUES
+         ($1, gen_random_uuid(), 'app_opened', NULL, ${day}),
+         ($1, gen_random_uuid(), 'first_step_seen', 'example', ${day} + INTERVAL '20 seconds'),
+         ($1, gen_random_uuid(), 'first_step_done', 'example', ${day} + INTERVAL '2 minutes'),
+         ($1, gen_random_uuid(), 'app_opened', NULL, ${day} + INTERVAL '7 days'),
+         ($2, gen_random_uuid(), 'app_opened', NULL, ${day}),
+         ($2, gen_random_uuid(), 'first_step_done', 'plan', ${day} + INTERVAL '3 days')`,
+      [quick, late]
+    );
+    const sql = await readFile(new URL('docs/ops/telemetry-queries.sql', REPO_DIR), 'utf8');
+    await as('service_role', null, async (client) => {
+      const [activation, starters, returned] = (await client.query(sql)).slice(-3);
+      assert.equal(activation.rows.length, 1);
+      assert.equal(Number(activation.rows[0].activation_rate), 0.5);
+      assert.equal(Number(activation.rows[0].median_seconds_to_first_step), 20);
+      const total = (key) => starters.rows.reduce((sum, row) => sum + Number(row[key]), 0);
+      assert.deepEqual([total('people_who_started'), total('with_a_plan_of_their_own')], [2, 1]);
+      assert.equal(Number(returned.rows[0].day_7_rate), 0.5);
+      assert.equal(Number(returned.rows[0].day_30_rate), 0);
     });
   });
 });

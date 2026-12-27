@@ -1,5 +1,5 @@
-export { FlowStateVisualizer } from './FlowStateVisualizer';
-export { LivingAuraOrb, type OrbState } from './LivingAuraOrb';
-export { FocusEqualizer } from './FocusEqualizer';
-export { SilentHeatmap } from './SilentHeatmap';
-export { EnergyFlowBars } from './EnergyFlowBars';
+export { FocusedTime } from './FocusedTime';
+export { FocusRhythm } from './FocusRhythm';
+export { FocusCalendar } from './FocusCalendar';
+export { ProjectTime } from './ProjectTime';
+export { WeekProgressCard } from './WeekProgressCard';

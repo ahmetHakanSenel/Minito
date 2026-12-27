@@ -17,4 +17,10 @@ export { HeaderUserWidget } from './layout';
 export { FloatingAudioButton } from './audio';
 
 // Analytics components
-export { FlowStateVisualizer, FocusEqualizer, SilentHeatmap, EnergyFlowBars } from './analytics';
+export {
+  FocusCalendar,
+  FocusedTime,
+  FocusRhythm,
+  ProjectTime,
+  WeekProgressCard,
+} from './analytics';

@@ -1,249 +1,179 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { X, Calendar, Headphones, BarChart3, Settings, User } from 'lucide-react-native';
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import React, { useCallback, useEffect } from 'react';
+import {
+  Animated,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  BackHandler,
+} from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { X, Calendar, Headphones, BarChart3, Settings, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../features/auth/controller/AuthContext';
 import { haptics } from '../lib/ui/haptics';
+import { homeMenu, useHomeMenuOpen } from '../lib/ui/homeMenu';
+import { useReveal } from '../lib/ui/useReveal';
 
 const CARD_GAP = 12;
 
+export type MenuScreen = 'planner' | 'sounds' | 'stats' | 'settings';
+
+const ACTIONS: { screen: MenuScreen; icon: LucideIcon; label: string }[] = [
+  { screen: 'planner', icon: Calendar, label: 'planner.title' },
+  { screen: 'sounds', icon: Headphones, label: 'audio.title' },
+  { screen: 'stats', icon: BarChart3, label: 'stats.title' },
+  { screen: 'settings', icon: Settings, label: 'settings.title' },
+];
+
 interface DashboardModalProps {
-  visible: boolean;
-  onClose: () => void;
-  userName?: string;
-  onNavigate?: (screen: string) => void;
+  onNavigate: (screen: MenuScreen) => void;
 }
 
-const AnimatedView = Animated.createAnimatedComponent(View);
-
-interface QuickActionCardProps {
-  icon: React.ReactNode;
-  label: string;
-  bgColor: string;
-  onPress: () => void;
-}
-
-const QuickActionCard: React.FC<QuickActionCardProps> = ({ icon, label, bgColor, onPress }) => {
-  const handlePress = () => {
-    haptics.tap();
-    onPress();
-  };
-
-  return (
-    <TouchableOpacity
-      style={[styles.actionCard, { backgroundColor: bgColor }]}
-      onPress={handlePress}
-      activeOpacity={0.8}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <View style={styles.actionIconContainer}>{icon}</View>
-      <Text style={styles.actionLabel}>{label}</Text>
-    </TouchableOpacity>
-  );
-};
-
-export const DashboardModal: React.FC<DashboardModalProps> = ({
-  visible,
-  onClose,
-  userName,
-  onNavigate,
-}) => {
+/**
+ * The home menu. It stays open under the screen it leads to, so going back lands on it again.
+ *
+ * Not a Modal: on Android a Modal is a window of its own, and on this app's edge-to-edge layout
+ * that window was drawn a status bar's height too high, so the title and the close button sat
+ * under the clock whatever inset they were given. Drawn over the screen instead, in the app's
+ * own window, the screen's safe area holds, exactly as it does for the home screen beneath.
+ */
+export const DashboardModal: React.FC<DashboardModalProps> = ({ onNavigate }) => {
   const { t } = useTranslation();
   const { displayName, user } = useAuth();
+  const insets = useSafeAreaInsets();
+  const visible = useHomeMenuOpen();
+  const progress = useReveal(visible);
 
-  // Screens that do not pass a name still show the signed-in user's handle.
-  const name = userName ?? displayName ?? user?.email ?? t('dashboard.guest');
-  // Only when it says something the name does not already.
+  // A guest's e-mail is an empty string, not a missing one.
+  const name = displayName || user?.email || t('dashboard.guest');
   const subtitle = user?.email && user.email !== name ? user.email : null;
 
-  const handleClose = () => {
-    haptics.tap();
-    onClose();
-  };
+  // The home screen going away (signing out) takes its menu with it.
+  useEffect(() => homeMenu.close, []);
 
-  const handleNavigate = (screen: string) => {
-    onNavigate?.(screen);
-    onClose();
-  };
+  // Android's back button closes the menu, but only while it is the screen in front.
+  useFocusEffect(
+    useCallback(() => {
+      if (!visible) return undefined;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        homeMenu.close();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [visible])
+  );
+
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      onRequestClose={handleClose}
+    <Animated.View
+      style={[styles.overlay, { opacity: progress }]}
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? 'yes' : 'no-hide-descendants'}
+      accessibilityViewIsModal={visible}
     >
-      <AnimatedView
-        entering={FadeIn.duration(200)}
-        exiting={FadeOut.duration(200)}
-        style={styles.overlay}
+      <Animated.View
+        style={[
+          styles.content,
+          { paddingTop: insets.top, paddingBottom: insets.bottom, transform: [{ translateY }] },
+        ]}
       >
-        <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+        <View style={styles.header}>
+          <View style={styles.identity}>
+            <Text style={styles.name} numberOfLines={1} accessibilityRole="header">
+              {name}
+            </Text>
+            {subtitle ? (
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={() => {
+              haptics.tap();
+              homeMenu.close();
+            }}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          >
+            <X size={20} color="#FFFFFF" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
 
-        {/* A modal is a window of its own, laid out under a translucent status bar. Its safe area
-            is measured there, by its own provider. Read from the app's root instead, the inset did
-            not hold inside the modal, and the title was drawn under the status bar. */}
-        <SafeAreaProvider>
-          <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-            <AnimatedView
-              entering={SlideInDown.duration(300)}
-              exiting={SlideOutDown.duration(200)}
-              style={styles.content}
-            >
-              {/* Header */}
-              <View style={styles.header}>
-                <Text style={styles.headerTitle}>{t('dashboard.controlCenter')}</Text>
-                <TouchableOpacity
-                  style={styles.closeButton}
-                  onPress={handleClose}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.close')}
-                >
-                  <X size={24} color="#FFFFFF" strokeWidth={2} />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-                {/* User Summary Card */}
-                <View style={styles.userCard}>
-                  <View style={styles.avatarContainer}>
-                    <User size={28} color="#FFFFFF" strokeWidth={2} />
-                  </View>
-                  <View style={styles.userInfo}>
-                    <Text style={styles.userName} numberOfLines={1}>
-                      {name}
-                    </Text>
-                    {subtitle ? (
-                      <Text style={styles.userSubtitle} numberOfLines={1}>
-                        {subtitle}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-
-                {/* Quick Actions Grid */}
-                <Text style={styles.sectionTitle}>{t('dashboard.quickAccess')}</Text>
-                <View style={styles.actionsGrid}>
-                  <QuickActionCard
-                    icon={<Calendar size={28} color="#60A5FA" strokeWidth={2} />}
-                    label={t('planner.title')}
-                    bgColor="rgba(96, 165, 250, 0.15)"
-                    onPress={() => handleNavigate('planner')}
-                  />
-                  <QuickActionCard
-                    icon={<Headphones size={28} color="#A78BFA" strokeWidth={2} />}
-                    label={t('audio.title')}
-                    bgColor="rgba(167, 139, 250, 0.15)"
-                    onPress={() => handleNavigate('sounds')}
-                  />
-                  <QuickActionCard
-                    icon={<BarChart3 size={28} color="#34D399" strokeWidth={2} />}
-                    label={t('stats.title')}
-                    bgColor="rgba(52, 211, 153, 0.15)"
-                    onPress={() => handleNavigate('stats')}
-                  />
-                  <QuickActionCard
-                    icon={<Settings size={28} color="#9CA3AF" strokeWidth={2} />}
-                    label={t('settings.title')}
-                    bgColor="rgba(156, 163, 175, 0.15)"
-                    onPress={() => handleNavigate('settings')}
-                  />
-                </View>
-
-                {/* Extra spacing at bottom */}
-                <View style={{ height: 40 }} />
-              </ScrollView>
-            </AnimatedView>
-          </SafeAreaView>
-        </SafeAreaProvider>
-      </AnimatedView>
-    </Modal>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={styles.actionsGrid}>
+            {ACTIONS.map(({ screen, icon: Icon, label }) => (
+              <TouchableOpacity
+                key={screen}
+                style={styles.actionCard}
+                onPress={() => {
+                  haptics.tap();
+                  onNavigate(screen);
+                }}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={t(label)}
+              >
+                <Icon size={26} color="#FFFFFF" strokeWidth={1.75} />
+                <Text style={styles.actionLabel}>{t(label)}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      </Animated.View>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  // Android draws BlurView as a plain tint, not a blur, so at 0.85 the screen underneath stayed
-  // readable through the translucent tiles and its words ran into theirs.
+  // Opaque: at anything less, the words of the screen underneath showed through the tiles.
   overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(5, 5, 16, 0.96)',
-  },
-  safeArea: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
+    zIndex: 100,
+    elevation: 100,
+    backgroundColor: '#07070F',
   },
   content: {
     flex: 1,
     paddingHorizontal: 20,
   },
+  // Lines up with the home screen's header, so the close button lands on the menu button.
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: 16,
-    paddingBottom: 16,
-    marginBottom: 8,
+    marginBottom: 28,
   },
-  headerTitle: {
+  identity: {
+    flex: 1,
+    marginRight: 16,
+  },
+  name: {
     fontSize: 24,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  subtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.55)',
   },
   closeButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scrollView: {
-    flex: 1,
-  },
-  userCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 24,
-    padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    marginBottom: 24,
-  },
-  avatarContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(139, 92, 246, 0.3)',
+    borderColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
-  },
-  userInfo: {
-    flex: 1,
-  },
-  userName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 6,
-  },
-  userSubtitle: {
-    fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.5)',
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.6)',
-    marginBottom: 16,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
   },
   actionsGrid: {
     flexDirection: 'row',
@@ -251,21 +181,15 @@ const styles = StyleSheet.create({
     gap: CARD_GAP,
   },
   actionCard: {
-    width: '48%',
-    minHeight: 140,
+    flexBasis: '46%',
+    flexGrow: 1,
+    minHeight: 132,
     borderRadius: 24,
-    padding: 16,
+    padding: 20,
     justifyContent: 'space-between',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  actionIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   actionLabel: {
     fontSize: 16,

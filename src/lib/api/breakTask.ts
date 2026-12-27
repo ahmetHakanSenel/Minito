@@ -1,13 +1,18 @@
 import { isAxiosError } from 'axios';
 import i18n from '../i18n/config';
+import { getDeviceId } from '../deviceId';
 import { newRequestId, tracedAxios } from '../requestTracing';
 import { getSupabase } from '../../data/supabase/client';
-import { FallbackReason } from '../../safety';
+import { FallbackReason, looksLikeCrisis } from '../../safety';
+import { loadAiConsent } from '../storage/aiConsentStore';
 import { getOfflineFallbackSteps } from '../offlineFallback';
 import { normalizeSteps, type BreakdownStep, type StepDifficulty } from '../breakdownSteps';
 
-/** Where a successful breakdown came from; `offline` never reached the server. */
-export type BreakdownSource = 'model' | 'repaired' | 'fallback' | 'offline';
+/**
+ * Where a successful breakdown came from. The last two never reached the server: `offline` could
+ * not, and `withheld` was kept on the phone because the person has not allowed AI.
+ */
+export type BreakdownSource = 'model' | 'repaired' | 'fallback' | 'offline' | 'withheld';
 
 /**
  * Response from the break-task edge function. The breakdown follows the server's versioned
@@ -28,15 +33,19 @@ export interface BreakTaskResponse {
     }[];
     stopping_point: string; // Explicit permission to stop after the last step
   };
+  /** Answers a request with `stuck`. Untrusted until it has been through `normalizeSteps`. */
+  unstuck?: { note?: unknown; steps?: unknown };
   meta?: {
     prompt_version: string;
-    source: Exclude<BreakdownSource, 'offline'>;
+    source: Exclude<BreakdownSource, 'offline' | 'withheld'>;
     /** The id the server stored this request's telemetry under. Feedback must use this one. */
     request_id?: string;
   };
   fallback_reason?: string;
   /** With CONTENT_FLAGGED: whether the content suggests self-harm. Absent from older servers. */
   crisis?: boolean;
+  /** With RATE_DOWN: which limit was reached. Absent from older servers. */
+  limit?: { scope?: string; retry_after_seconds?: number; is_guest?: boolean };
   error?: string;
   token_usage?: number;
   latency_ms?: number;
@@ -48,7 +57,16 @@ export interface BreakTaskRequest {
   request_id?: string;
   /** The language the app is running in; the server uses it only when the task is ambiguous. */
   language?: 'tr' | 'en';
+  /** Set when the person stopped at one step of a plan and wants that step made easier. */
+  stuck?: { title: string; instruction: string; reason: StuckReason };
 }
+
+/** Why someone stopped at a step. It decides what kind of help the step needs. */
+export const STUCK_REASONS = ['too_big', 'unclear', 'dread', 'blocked'] as const;
+export type StuckReason = (typeof STUCK_REASONS)[number];
+
+/** This person's own plan limit, as opposed to one they share with others. */
+export type PlanLimit = { retryAfterSeconds: number; isGuest: boolean };
 
 export type BreakTaskResult =
   | {
@@ -70,6 +88,8 @@ export type BreakTaskResult =
       error?: string;
       /** Set with CONTENT_FLAGGED only. */
       crisis?: boolean;
+      /** Set with RATE_DOWN, when the server said which limit it was. */
+      limit?: PlanLimit;
     };
 
 // Hard ceiling on perceived latency. It covers generation plus one repair round-trip, and the
@@ -85,11 +105,17 @@ function reasonFrom(value: unknown, otherwise: FallbackReason): FallbackReason {
     : otherwise;
 }
 
-function offlineResult(task: string): BreakTaskResult {
-  return { success: true, steps: getOfflineFallbackSteps(task), source: 'offline' };
+type BreakTaskFailure = Extract<BreakTaskResult, { success: false }>;
+
+/** Steps made on the phone. No moderation has seen the text, so the phone looks for a crisis. */
+function offlineResult(task: string, source: 'offline' | 'withheld' = 'offline'): BreakTaskResult {
+  if (looksLikeCrisis(task)) {
+    return { ...failure(FallbackReason.CONTENT_FLAGGED, 'Crisis content'), crisis: true };
+  }
+  return { success: true, steps: getOfflineFallbackSteps(task), source };
 }
 
-function failure(fallbackReason: FallbackReason, error: string): BreakTaskResult {
+function failure(fallbackReason: FallbackReason, error: string): BreakTaskFailure {
   return { success: false, fallbackReason, error };
 }
 
@@ -115,7 +141,25 @@ function appLanguage(): 'tr' | 'en' | undefined {
   return current === 'tr' || current === 'en' ? current : undefined;
 }
 
-function edgeFunctionUrl(): string | undefined {
+/**
+ * What a 429 means for the person holding the phone.
+ *
+ * Their own limit is theirs to know about: it comes with when it opens again. A crowded network
+ * or a system at its ceiling is nothing they did and nothing they can act on, so they get offline
+ * steps, like for any other server trouble.
+ */
+function rateLimited(task: string, body: BreakTaskResponse | undefined): BreakTaskResult {
+  const limit = body?.limit;
+  if (limit?.scope === 'network' || limit?.scope === 'system') return offlineResult(task);
+
+  const result = failure(FallbackReason.RATE_DOWN, 'Too many requests');
+  const wait = limit?.retry_after_seconds;
+  return typeof wait === 'number' && Number.isFinite(wait) && wait > 0
+    ? { ...result, limit: { retryAfterSeconds: wait, isGuest: limit?.is_guest === true } }
+    : result;
+}
+
+export function edgeFunctionUrl(): string | undefined {
   return (
     process.env.EXPO_PUBLIC_SUPABASE_EDGE_FUNCTION_URL ||
     process.env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/$|$/, '/functions/v1/break-task')
@@ -123,12 +167,52 @@ function edgeFunctionUrl(): string | undefined {
 }
 
 /**
+ * Posts to the edge function as the signed-in person. Null when nobody is signed in; throws what
+ * axios throws. Whether the text may be sent at all is the caller's to check, before this.
+ */
+export async function postBreakTask(
+  url: string,
+  body: Pick<BreakTaskRequest, 'input' | 'stuck'>,
+  timeout = REQUEST_TIMEOUT_MS
+): Promise<BreakTaskResponse | null> {
+  const clientRequestId = safeRequestId();
+  const {
+    data: { session },
+  } = await getSupabase().auth.getSession();
+  if (!session) return null;
+
+  // Identity comes from the JWT alone; the gateway passes a request through without `apikey`
+  // (checked against the deployed functions). The anon key rides along because it is public
+  // anyway and some Supabase deployments do still read it.
+  const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  const payload: BreakTaskRequest = {
+    ...body,
+    request_id: clientRequestId,
+    language: appLanguage(),
+  };
+  const deviceId = await getDeviceId();
+  const response = await tracedAxios.post<BreakTaskResponse>(url, payload, {
+    timeout,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+      ...(anonKey ? { apikey: anonKey } : {}),
+      ...(clientRequestId ? { 'x-request-id': clientRequestId } : {}),
+      ...(deviceId ? { 'x-device-id': deviceId } : {}),
+    },
+  });
+  return response.data;
+}
+
+/**
  * Breaks a task into steps through the break-task edge function.
  *
- * Never throws. Problems the user can act on (a rate limit, an expired session, a rejected
+ * Never throws. Problems the user can act on (their own limit, an expired session, a rejected
  * input, flagged content) come back as a failure with a reason. Everything else (no network,
  * a timeout, a server error, no backend configured) comes back as offline steps, because for
  * someone struggling to start, generic steps now beat an error message.
+ *
+ * A task leaves the phone here and in `unstickStep`, so both stop at a missing permission.
  */
 export async function breakTask(input: string): Promise<BreakTaskResult> {
   const task = input.trim();
@@ -136,37 +220,15 @@ export async function breakTask(input: string): Promise<BreakTaskResult> {
   if (!url) {
     return offlineResult(task);
   }
-
-  const clientRequestId = safeRequestId();
+  if ((await loadAiConsent()) !== 'granted') {
+    return offlineResult(task, 'withheld');
+  }
 
   try {
-    const {
-      data: { session },
-    } = await getSupabase().auth.getSession();
-    if (!session) {
+    const data = await postBreakTask(url, { input: task });
+    if (!data) {
       return failure(FallbackReason.AUTH_EXPIRED, 'Not signed in');
     }
-
-    // Identity comes from the JWT alone; the gateway passes a request through without `apikey`
-    // (checked against the deployed functions). The anon key rides along because it is public
-    // anyway and some Supabase deployments do still read it.
-    const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-    const payload: BreakTaskRequest = {
-      input: task,
-      request_id: clientRequestId,
-      language: appLanguage(),
-    };
-    const response = await tracedAxios.post<BreakTaskResponse>(url, payload, {
-      timeout: REQUEST_TIMEOUT_MS,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-        ...(anonKey ? { apikey: anonKey } : {}),
-        ...(clientRequestId ? { 'x-request-id': clientRequestId } : {}),
-      },
-    });
-
-    const data = response.data;
     // The response is still untrusted input: only well-formed steps make it into the app.
     const steps = normalizeSteps(data.breakdown?.steps);
 
@@ -202,7 +264,10 @@ export async function breakTask(input: string): Promise<BreakTaskResult> {
     const status = isAxiosError(error) ? error.response?.status : undefined;
 
     if (status === 429) {
-      return failure(FallbackReason.RATE_DOWN, 'Too many requests');
+      return rateLimited(
+        task,
+        isAxiosError<BreakTaskResponse>(error) ? error.response?.data : undefined
+      );
     }
     if (status === 401) {
       return failure(FallbackReason.AUTH_EXPIRED, 'Session expired');

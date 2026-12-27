@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useCaps } from '../lib/i18n/caps';
 import Animated, {
   Easing,
   FadeIn,
@@ -24,6 +25,8 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { playChime } from '../lib/audio/chime';
 import { DurationWheels } from './time/DurationWheels';
 import { formatCountdown, secondsLeft } from '../lib/time/duration';
 import { haptics } from '../lib/ui/haptics';
@@ -44,6 +47,9 @@ const TICK_MS = 250;
 // While the alarm is up, a burst every few seconds: noticeable across a room, not a siren.
 const ALARM_REPEAT_MS = 3_000;
 
+const KEEP_AWAKE_TAG = 'minito-step-timer';
+const noop = () => {};
+
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
 /**
@@ -59,6 +65,7 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
   onCompletionStateChange,
 }) => {
   const { t } = useTranslation();
+  const caps = useCaps();
   const initialTotal = Math.max(0, initialMinutes * 60 + initialSeconds);
 
   // What the countdown runs from. Starts as the step's own estimate; setting a time replaces it,
@@ -68,6 +75,7 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
   const [phase, setPhase] = useState<Phase>('ready');
 
   const endAtRef = useRef(0);
+  const dialRef = useRef<number | null>(null);
   const alarmRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const burstRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -117,10 +125,20 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     return () => clearInterval(id);
   }, [phase]);
 
+  // A phone left on the desk would otherwise go dark after half a minute, and its alarm with it.
+  useEffect(() => {
+    if (phase !== 'running') return;
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(noop);
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(noop);
+    };
+  }, [phase]);
+
   // Entering and leaving the alarm, reported once per change rather than from inside a tick.
   useEffect(() => {
     if (phase !== 'done') return;
     onCompletionStateChange?.(true);
+    playChime();
     burst();
     alarmRef.current = setInterval(burst, ALARM_REPEAT_MS);
     alarmPulse.value = withRepeat(
@@ -182,6 +200,9 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
 
   const closeEditor = () => {
     haptics.tap();
+    // Pressed while a wheel still turns: what was in the window counts.
+    if (dialRef.current !== null) setPlan(dialRef.current);
+    dialRef.current = null;
     setPhase('ready');
   };
 
@@ -210,11 +231,13 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
           <Clock3 size={14} color="rgba(255,255,255,0.5)" strokeWidth={2.2} />
         )}
         <Text style={[styles.label, isDone && styles.labelDone]}>
-          {isDone
-            ? t('timer.timeUp')
-            : phase === 'editing'
-              ? t('timer.editTitle')
-              : t('timer.title')}
+          {caps(
+            isDone
+              ? t('timer.timeUp')
+              : phase === 'editing'
+                ? t('timer.editTitle')
+                : t('timer.title')
+          )}
         </Text>
       </View>
       {phase === 'paused' || (phase === 'ready' && remaining !== plannedTotal) ? (
@@ -236,7 +259,13 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
       <Animated.View entering={FadeIn.duration(180)} style={styles.surface}>
         {header}
         <View style={styles.editor}>
-          <DurationWheels value={remaining} onChange={setPlan} />
+          <DurationWheels
+            value={remaining}
+            onChange={setPlan}
+            onTurning={(seconds) => {
+              dialRef.current = seconds;
+            }}
+          />
         </View>
         <TouchableOpacity
           style={[styles.primary, styles.primaryWide]}
@@ -391,7 +420,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.2,
-    textTransform: 'uppercase',
     color: 'rgba(255, 255, 255, 0.5)',
   },
   labelDone: {
@@ -480,14 +508,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#7C3AED',
+    // Neutral: the one violet button on the card is the step's own "Next", right below.
+    backgroundColor: 'rgba(255, 255, 255, 0.13)',
   },
   primaryWide: {
     flex: 0,
     alignSelf: 'stretch',
   },
   primaryRunning: {
-    backgroundColor: 'rgba(124, 58, 237, 0.55)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   primaryDone: {
     backgroundColor: '#059669',

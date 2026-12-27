@@ -3,18 +3,17 @@ import { join } from 'path';
 import en from '../locales/en.json';
 import tr from '../locales/tr.json';
 
-type Tree = { [key: string]: string | string[] | Tree };
+type Tree = { [key: string]: string | number | Tree | Tree[] | string[] };
 
 function flatten(tree: Tree, prefix = ''): Map<string, string> {
   const entries = new Map<string, string>();
   for (const [key, value] of Object.entries(tree)) {
     const path = prefix ? `${prefix}.${key}` : key;
-    if (typeof value === 'string') {
-      entries.set(path, value);
-    } else if (Array.isArray(value)) {
-      value.forEach((text, index) => entries.set(`${path}.${index}`, text));
+    if (typeof value === 'object') {
+      // An array is a tree whose keys are its positions.
+      for (const [nested, text] of flatten(value as Tree, path)) entries.set(nested, text);
     } else {
-      for (const [nested, text] of flatten(value, path)) entries.set(nested, text);
+      entries.set(path, String(value));
     }
   }
   return entries;
@@ -53,6 +52,18 @@ describe('locales', () => {
     expect(empty).toEqual([]);
   });
 
+  // Minito talks like a friend. "siz" crept in on the screens written last, sign-in and privacy.
+  it('call the reader "sen" everywhere in Turkish', () => {
+    const formal =
+      /\p{L}[ıiuü]n[ıiuü]z|(?<!\p{L})siz(?:e|i|in|den|de)?(?!\p{L})|(?<!\p{L})(?:deney|gir|ed|yap|ol|kullan|sil|indir|yönet|böl|onayla|kontrol ed)[y]?[ıiuü]n(?!\p{L})/iu;
+    expect([...turkish].filter(([, text]) => formal.test(text))).toEqual([]);
+  });
+
+  // "No breakdowns yet" is what the app used to tell people who came to it overwhelmed.
+  it('never call a plan a "breakdown" in English, where the word also means a collapse', () => {
+    expect([...english].filter(([, text]) => /breakdown/i.test(text))).toEqual([]);
+  });
+
   it('use the same interpolation placeholders in both languages', () => {
     const mismatched = [...english].filter(
       ([key, text]) => placeholders(text).join() !== placeholders(turkish.get(key) ?? '').join()
@@ -67,7 +78,13 @@ describe('locales', () => {
       const source = readFileSync(file, 'utf8');
       // `t('a.b')` and `i18n.t("a.b")`; dynamic keys are out of reach of a static check.
       for (const match of source.matchAll(/\bt\(\s*['"]([\w-]+(?:\.[\w-]+)+)['"]/g)) {
-        if (!english.has(match[1])) missing.add(`${match[1]} (${file.slice(root.length + 1)})`);
+        // A plural lives under `_one` and `_other`; the count picks between them. A list is
+        // asked for as a whole, so what exists is its first entry.
+        const isKnown =
+          english.has(match[1]) ||
+          english.has(`${match[1]}_other`) ||
+          [...english.keys()].some((key) => key.startsWith(`${match[1]}.0`));
+        if (!isKnown) missing.add(`${match[1]} (${file.slice(root.length + 1)})`);
       }
     }
     expect([...missing]).toEqual([]);

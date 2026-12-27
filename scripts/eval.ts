@@ -5,10 +5,12 @@ import {
   detectLanguage,
   PROMPT_VERSION,
   runBreakdownPipeline,
+  type TaskBreakdown,
 } from '../supabase/functions/break-task/pipeline.ts';
 import {
   createMeter,
   DEFAULT_OPENAI_MODEL,
+  reasoningEffortOf,
   REQUEST_BUDGET_MS,
   resolveProvider,
   withBudget,
@@ -31,6 +33,7 @@ import {
 
 // Verify against the provider's current price list before trusting any cost number.
 const PRICES_USD_PER_MTOK: Record<string, { input: number; output: number }> = {
+  'gpt-6-luna': { input: 0.1, output: 0.5 },
   'gpt-4o-mini': { input: 0.15, output: 0.6 },
   'gemini-2.0-flash': { input: 0.1, output: 0.4 },
 };
@@ -48,9 +51,13 @@ type TaskResult = {
   stepCount?: number;
   firstStepDifficulty?: string;
   totalMinutes?: number;
+  firstStepMinutes?: number;
+  longestStepMinutes?: number;
   tokens: { total: number; prompt: number; completion: number; cached: number };
   aiLatencyMs: number;
   issues: string[];
+  /** The plan itself, so tone and usefulness can be judged by a person. The tasks are made up. */
+  plan?: TaskBreakdown;
 };
 
 /** Nearest-rank percentile: the smallest value with at least p% of the sample at or below it. */
@@ -108,8 +115,15 @@ function dryRunProvider(): Complete {
 }
 
 async function main(): Promise<void> {
+  // PowerShell drops the `--` in `npm run eval:ai -- --effort low`, npm then keeps `--effort` for
+  // itself, and only `low` arrives. Ignoring it would measure the default under another name.
+  const notUnderstood: string[] = [];
   const flags = parse(Deno.args, {
-    string: ['provider', 'model', 'tasks', 'out'],
+    unknown: (arg: string) => {
+      notUnderstood.push(arg);
+      return false;
+    },
+    string: ['provider', 'model', 'effort', 'tasks', 'out'],
     boolean: ['dry-run'],
     default: {
       provider: 'openai',
@@ -117,6 +131,16 @@ async function main(): Promise<void> {
       out: 'docs/eval/results',
     },
   });
+
+  if (flags.effort && reasoningEffortOf(flags.effort) !== flags.effort) {
+    notUnderstood.push(`--effort ${flags.effort}`);
+  }
+  if (notUnderstood.length > 0) {
+    console.error(
+      `Not understood: ${notUnderstood.join(', ')}. In PowerShell, quote the separator: npm run eval:ai '--' --effort low`
+    );
+    Deno.exit(1);
+  }
 
   const tasks: EvalTask[] = JSON.parse(await Deno.readTextFile(flags.tasks));
   const dryRun = flags['dry-run'] === true;
@@ -131,6 +155,7 @@ async function main(): Promise<void> {
     : resolveProvider(flags.provider, {
         openaiKey: Deno.env.get('OPENAI_API_KEY') || '',
         openaiModel: model,
+        openaiEffort: reasoningEffortOf(flags.effort),
         geminiKey: Deno.env.get('GEMINI_API_KEY') || '',
         geminiModel: model,
       });
@@ -143,6 +168,7 @@ async function main(): Promise<void> {
   }
 
   const modelLabel = dryRun ? 'dry-run' : (adapter?.model ?? model);
+  const effort = reasoningEffortOf(flags.effort);
   console.log(`Running ${tasks.length} tasks · prompt ${PROMPT_VERSION} · model ${modelLabel}\n`);
 
   const results: TaskResult[] = [];
@@ -155,7 +181,7 @@ async function main(): Promise<void> {
     const complete = dryComplete ?? withBudget(adapter!, Date.now() + REQUEST_BUDGET_MS, meter);
 
     const startedAt = performance.now();
-    const outcome = await runBreakdownPipeline(complete, { task: task.text, displayName: null });
+    const outcome = await runBreakdownPipeline(complete, { task: task.text });
     const elapsed = Math.round(performance.now() - startedAt);
 
     if (!outcome) {
@@ -186,9 +212,12 @@ async function main(): Promise<void> {
       stepCount: breakdown.steps.length,
       firstStepDifficulty: breakdown.steps[0]?.difficulty,
       totalMinutes: breakdown.steps.reduce((sum, step) => sum + step.estimated_minutes, 0),
+      firstStepMinutes: breakdown.steps[0]?.estimated_minutes,
+      longestStepMinutes: Math.max(...breakdown.steps.map((step) => step.estimated_minutes)),
       tokens,
       aiLatencyMs: dryRun ? elapsed : meter.aiLatencyMs,
       issues,
+      plan: breakdown,
     });
 
     console.log(
@@ -212,6 +241,7 @@ async function main(): Promise<void> {
     prompt_version: PROMPT_VERSION,
     model: modelLabel,
     provider: dryRun ? 'dry-run' : flags.provider,
+    reasoning_effort: dryRun || flags.provider !== 'openai' ? null : effort,
     ran_at: new Date().toISOString(),
     tasks: total,
     first_try_pass_rate: rate(
@@ -238,6 +268,12 @@ async function main(): Promise<void> {
       by((r) => r.firstStepDifficulty === 'easy'),
       by((r) => r.firstStepDifficulty !== undefined)
     ),
+    first_step_within_2_min_rate: rate(
+      by((r) => (r.firstStepMinutes ?? Infinity) <= 2),
+      by((r) => r.firstStepMinutes !== undefined)
+    ),
+    plans_over_30_min: by((r) => (r.totalMinutes ?? 0) > 30),
+    plans_with_a_step_over_5_min: by((r) => (r.longestStepMinutes ?? 0) > 5),
     truncated_replies: by((r) => r.finishReason === 'length' || r.finishReason === 'MAX_TOKENS'),
     avg_total_tokens: Math.round(
       results.reduce((s, r) => s + r.tokens.total, 0) / Math.max(total, 1)
@@ -257,7 +293,7 @@ async function main(): Promise<void> {
   console.log('─'.repeat(52));
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const file = `${flags.out}/${PROMPT_VERSION}_${modelLabel}_${stamp}.json`;
+  const file = `${flags.out}/${PROMPT_VERSION}_${modelLabel}-${effort}_${stamp}.json`;
   await Deno.mkdir(flags.out, { recursive: true });
   await Deno.writeTextFile(file, JSON.stringify({ summary, results }, null, 2) + '\n');
   console.log(`\nWritten to ${file}`);

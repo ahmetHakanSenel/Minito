@@ -5,8 +5,10 @@ import { normalizeSteps, type BreakdownStep } from './breakdownSteps';
  * Offline Mode Logic - Fallback Content
  *
  * Provides static fallback steps for critical task categories when the API is unavailable,
- * so users can still get help offline or during an outage. Steps come from the locale files
- * in the user's language; keywords cover both supported input languages.
+ * so users can still get help offline or during an outage. Each is something to do right now, the
+ * first within two minutes: advice such as "break it into smaller steps" hands the person back the
+ * very work they came to Minito with. Steps come from the locale files in the user's language;
+ * keywords cover both supported input languages.
  */
 
 export enum TaskCategory {
@@ -27,7 +29,7 @@ export interface FallbackSteps {
 // Checked in order, so broader categories come after narrower ones: social's `meet` after
 // work's `meeting`, and work's `work` after health's `workout`, which would otherwise make
 // every workout a work task.
-const CATEGORY_KEYWORDS: [TaskCategory, string[]][] = [
+const CATEGORY_KEYWORDS: [TaskCategory, (string | RegExp)[]][] = [
   [
     TaskCategory.CLEANING,
     [
@@ -40,10 +42,9 @@ const CATEGORY_KEYWORDS: [TaskCategory, string[]][] = [
       'apartment',
       'temizl',
       'toparla',
-      // `toplama`/`toplaya`, not `topla`, which also sits inside `toplantı` and turned a work
-      // meeting into a tidying task.
-      'toplama',
-      'toplaya',
+      // Every form of "tidy up", but not `toplantı` (a meeting), `toplanmak` (to gather) or
+      // `toplam` (a sum), which start with the same letters.
+      /topla(?!n|m(?!a))/,
       'yıka',
       'düzenle',
       'çamaşır',
@@ -170,7 +171,11 @@ function lowerCaseReadings(input: string): string[] {
 export function categorizeTask(input: string): TaskCategory {
   const readings = lowerCaseReadings(input);
   const match = CATEGORY_KEYWORDS.find(([, keywords]) =>
-    keywords.some((keyword) => readings.some((reading) => reading.includes(keyword)))
+    keywords.some((keyword) =>
+      readings.some((reading) =>
+        typeof keyword === 'string' ? reading.includes(keyword) : keyword.test(reading)
+      )
+    )
   );
   return match ? match[0] : TaskCategory.GENERAL;
 }

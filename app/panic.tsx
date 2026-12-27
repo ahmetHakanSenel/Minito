@@ -1,9 +1,14 @@
 import React from 'react';
-import { View, StatusBar } from 'react-native';
+import { View, StatusBar, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react-native';
 import { PanicKit } from '../src/components';
 import { PanicKit as PanicKitType } from '../src/safety/emergencyService';
 import { FallbackReason } from '../src/safety';
+import { haptics } from '../src/lib/ui/haptics';
+import { goBack } from '../src/lib/ui/navigation';
 
 /**
  * Panic screen content is always rendered from the device's own locale.
@@ -14,6 +19,12 @@ export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/
 
 export default function PanicScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
+
+  const close = () => {
+    haptics.tap();
+    goBack(router);
+  };
 
   const panicKit: PanicKitType = {
     reason: FallbackReason.CONTENT_FLAGGED,
@@ -39,10 +50,21 @@ export default function PanicScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <StatusBar barStyle="light-content" />
+      {/* iOS has no back button, and a screen nobody can leave is no help to someone in distress. */}
+      <View className="flex-row justify-end px-2 pt-2">
+        <TouchableOpacity
+          onPress={close}
+          className="w-11 h-11 items-center justify-center"
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+        >
+          <X size={24} color="#FFFFFF" strokeWidth={2} />
+        </TouchableOpacity>
+      </View>
       {/* NO ADS ALLOWED in Panic Kit screen - Core Law */}
       <PanicKit panicKit={panicKit} />
-    </View>
+    </SafeAreaView>
   );
 }

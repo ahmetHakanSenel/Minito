@@ -1,12 +1,53 @@
-# Large files
-*.rar
-*.zip
-*.7z
+# What EAS leaves out of the build archive.
+#
+# When this file exists EAS ignores .gitignore entirely, so everything that must stay out of a
+# build has to be repeated here. Patterns for folders at the root start with a slash: without it
+# "supabase/" would also drop src/data/supabase, which the app needs.
 
-# Documentation not needed for build
-docs/
+# Dependencies and generated output
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Generated native projects. If either is present, EAS builds it as it is and changes to app.json
+# never reach the build.
+/android
+/ios
+.kotlin/
+*.orig.*
+
+# Local env files. Builds read their variables from the EAS environment named in eas.json.
+.env
+.env.*
+
+# Signing material
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Not part of the app
+.git/
+.github/
+.claude/
+/docs/
+/site/
+/scripts/
+/supabase/
 *.md
 !README.md
 
-# Development files
-.git/
+# Large files and OS noise
+*.rar
+*.zip
+*.7z
+.DS_Store

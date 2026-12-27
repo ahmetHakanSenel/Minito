@@ -38,6 +38,16 @@ export function secondsLeft(endAt: number, now: number): number {
   return Math.max(0, Math.ceil((endAt - now) / 1000));
 }
 
-export function formatWallClock(date: Date): string {
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+/** "14:35", or "2:35 PM" on a phone set to the 12-hour clock. */
+export function formatWallClock(date: Date, is24Hour = true): string {
+  const hours = date.getHours();
+  const minutes = pad(date.getMinutes());
+  if (is24Hour) return `${pad(hours)}:${minutes}`;
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "14:00", or "2 PM" on a phone set to the 12-hour clock. */
+export function formatHour(hour: number, is24Hour = true): string {
+  if (is24Hour) return `${pad(hour)}:00`;
+  return `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
 }

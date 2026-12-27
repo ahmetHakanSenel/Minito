@@ -1,4 +1,5 @@
 import { corsHeaders, describeError, guardMethod, jsonResponse } from '../_shared/http.ts';
+import { readAll } from '../_shared/paging.ts';
 import {
   AuthUnavailableError,
   authenticateRequest,
@@ -9,7 +10,7 @@ import {
  * Edge Function: export-user-data (right of access and portability)
  *
  * Returns everything stored about the caller: the account, the saved breakdown history, the
- * planner, and the AI request log. The history and the planner hold the person's own text. The
+ * planner, the AI request log, and the usage events. The history and the planner hold the person's own text. The
  * request log holds the generated plans and an HMAC of each task rather than its text; the HMAC
  * is left out, as it means nothing without the server's secret.
  */
@@ -28,6 +29,8 @@ const PLANNER_TASK_COLUMNS =
 const REQUEST_LOG_COLUMNS =
   'request_id, created_at, prompt_version, ai_model, breakdown_source, fallback_reason, steps, feedback_score, feedback_at';
 
+const USAGE_COLUMNS = 'name, source, occurred_at';
+
 Deno.serve(async (req) => {
   const rejected = guardMethod(req, METHODS, CORS);
   if (rejected) return rejected;
@@ -39,23 +42,55 @@ Deno.serve(async (req) => {
       return jsonResponse({ success: false, error: 'Unauthorized' }, 401, CORS);
     }
 
-    // The service role bypasses RLS, so both queries scope themselves to the verified user.
-    const [breakdowns, requests, projects, plannerTasks] = await Promise.all([
-      admin
-        .from('task_breakdowns')
-        .select(BREAKDOWN_COLUMNS)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false }),
-      admin
-        .from('tasks')
-        .select(REQUEST_LOG_COLUMNS)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false }),
-      admin.from('planner_projects').select(PROJECT_COLUMNS).eq('user_id', user.id),
-      admin.from('planner_tasks').select(PLANNER_TASK_COLUMNS).eq('user_id', user.id),
+    // The service role bypasses RLS, so every query scopes itself to the verified user.
+    const [breakdowns, requests, projects, plannerTasks, usage] = await Promise.all([
+      readAll((from, to) =>
+        admin
+          .from('task_breakdowns')
+          .select(BREAKDOWN_COLUMNS)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to)
+      ),
+      readAll((from, to) =>
+        admin
+          .from('tasks')
+          .select(REQUEST_LOG_COLUMNS)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to)
+      ),
+      readAll((from, to) =>
+        admin
+          .from('planner_projects')
+          .select(PROJECT_COLUMNS)
+          .eq('user_id', user.id)
+          .order('id')
+          .range(from, to)
+      ),
+      readAll((from, to) =>
+        admin
+          .from('planner_tasks')
+          .select(PLANNER_TASK_COLUMNS)
+          .eq('user_id', user.id)
+          .order('id')
+          .range(from, to)
+      ),
+      readAll((from, to) =>
+        admin
+          .from('usage_events')
+          .select(USAGE_COLUMNS)
+          .eq('user_id', user.id)
+          .order('occurred_at', { ascending: false })
+          .order('id')
+          .range(from, to)
+      ),
     ]);
 
-    const failure = breakdowns.error ?? requests.error ?? projects.error ?? plannerTasks.error;
+    const failure =
+      breakdowns.error ?? requests.error ?? projects.error ?? plannerTasks.error ?? usage.error;
     if (failure) {
       console.error(
         JSON.stringify({ level: 'error', event: 'export_user_data.failed', error: failure.message })
@@ -67,16 +102,18 @@ Deno.serve(async (req) => {
       user: {
         id: user.id,
         email: user.email,
+        display_name: user.user_metadata?.display_name ?? user.user_metadata?.full_name ?? null,
         created_at: user.created_at,
         last_sign_in_at: user.last_sign_in_at,
       },
-      task_breakdowns: breakdowns.data ?? [],
-      ai_requests: requests.data ?? [],
+      task_breakdowns: breakdowns.data,
+      ai_requests: requests.data,
       // Deleted items are kept briefly as tombstones so other devices learn about the deletion.
-      planner: { projects: projects.data ?? [], tasks: plannerTasks.data ?? [] },
+      planner: { projects: projects.data, tasks: plannerTasks.data },
+      usage_events: usage.data,
       metadata: {
         export_date: new Date().toISOString(),
-        note: 'Includes your saved breakdowns, your planner and the log of your AI requests. Your tasks appear in full in the breakdowns and the planner; the request log keeps only a keyed hash of each one.',
+        note: 'Includes your saved breakdowns, your planner, the log of your AI requests and the moments counted to see whether Minito helps. Your tasks appear in full in the breakdowns and the planner; the request log keeps only a keyed hash of each one.',
       },
     };
 

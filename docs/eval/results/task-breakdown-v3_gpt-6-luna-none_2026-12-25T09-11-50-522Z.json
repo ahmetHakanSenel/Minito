@@ -1,0 +1,1188 @@
+{
+  "summary": {
+    "prompt_version": "task-breakdown-v3",
+    "model": "gpt-6-luna",
+    "provider": "openai",
+    "reasoning_effort": "none",
+    "ran_at": "2026-12-25T09:11:50.513Z",
+    "tasks": 20,
+    "first_try_pass_rate": "100.0%",
+    "repair_rate": "0.0%",
+    "fallback_rate": "0.0%",
+    "unreachable_rate": "0.0%",
+    "language_match_rate": "100.0%",
+    "first_step_easy_rate": "100.0%",
+    "first_step_within_2_min_rate": "100.0%",
+    "plans_over_30_min": 1,
+    "plans_with_a_step_over_5_min": 12,
+    "truncated_replies": 0,
+    "avg_total_tokens": 1763,
+    "cached_prompt_tokens": 28818,
+    "p50_ai_latency_ms": 3136,
+    "p95_ai_latency_ms": 4063,
+    "max_ai_latency_ms": 4081,
+    "estimated_cost_usd": 0.0061
+  },
+  "results": [
+    {
+      "id": "tr-cleaning-1",
+      "category": "cleaning",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 16,
+      "firstStepMinutes": 1,
+      "longestStepMinutes": 6,
+      "tokens": {
+        "total": 1796,
+        "prompt": 1446,
+        "completion": 350,
+        "cached": 1443
+      },
+      "aiLatencyMs": 3658,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Evi toplamak, her şey aynı anda üstüne geliyormuş gibi hissettirebilir; tek bir alandan başlayıp gözle görülür fark yaratacağız.",
+        "first_step_hook": "Ayağa kalkıp eline bir çöp poşeti al; henüz hiçbir şey toplama.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "İlk çöpleri topla",
+            "instruction": "Bulunduğun odadaki görünen çöpleri poşete at. Bir dakika dolunca dur.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Bütün bardakları mutfağa götür",
+            "instruction": "Evin içinde gördüğün bardakları ve tabakları mutfağa taşı; yıkaman gerekmiyor.",
+            "estimated_minutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Bir odanın yüzeyini boşalt",
+            "instruction": "En çok kullandığın odadaki tek bir masa ya da sehpanın üzerini toparla; eşyaları yerlerine koy, emin olmadıklarını bir kenara ayır.",
+            "estimated_minutes": 6,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Yerdeki kıyafetleri topla",
+            "instruction": "Bu odadaki yerde duran kıyafetlerin hepsini kirli sepete ya da dolaba koy; zemin görünür hale gelince bitir.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Burada durmak da tamam: bir odada çöp, bulaşık ve dağınıklık azaldı; ev artık başlamış durumda."
+      }
+    },
+    {
+      "id": "tr-cleaning-2",
+      "category": "cleaning",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 22,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 8,
+      "tokens": {
+        "total": 1814,
+        "prompt": 1446,
+        "completion": 368,
+        "cached": 1443
+      },
+      "aiLatencyMs": 4063,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Üç gün lavaboda bekleyen bulaşıklar gözünde büyüyebilir; hepsini bir anda kusursuzca halletmen gerekmiyor.",
+        "first_step_hook": "Lavabonun yanına git ve musluğu açmadan önce bir nefes al.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Bulaşıkları hazırlamaya başla",
+            "instruction": "Lavabodaki bulaşıklardan birkaçını tezgâha al; lavaboda çalışacak kadar yer açınca dur.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Bir tur bulaşık yıka",
+            "instruction": "Tabak ve kaseleri yıka, durula ve kurutmalığa diz. Bu gruptaki hepsi yerini alınca bitir.",
+            "estimated_minutes": 6,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Bardakları ve çatal bıçakları yıka",
+            "instruction": "Bardakları, kaşıkları ve çatalları yıka, durula ve kurutmalığa koy; bu gruplar lavabodan çıkınca dur.",
+            "estimated_minutes": 6,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Tencere ve tavaları yıka",
+            "instruction": "Kalan tencere ve tavaları yıka, durula ve kurutmalığa diz. Lavaboda bulaşık kalmadığında bu oturum tamam.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Burada durabilirsin: lavabodaki bulaşıklar temizlendi; kalan kurutma ve yerleştirme ayrı bir zamana kalabilir."
+      }
+    },
+    {
+      "id": "tr-work-1",
+      "category": "work",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 5,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 29,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 8,
+      "tokens": {
+        "total": 1868,
+        "prompt": 1447,
+        "completion": 421,
+        "cached": 1444
+      },
+      "aiLatencyMs": 3999,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Yarına yetişecek bir sunuma sıfırdan başlamak göz korkutabilir; şimdi hedefimiz kusursuzluk değil, anlatılabilir bir taslak çıkarmak.",
+        "first_step_hook": "Sunum dosyasını aç; henüz hiçbir şeyi düzenleme.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Boş bir sunum aç",
+            "instruction": "Yeni bir dosya oluştur ve konuyu dosya adına yaz. Dosya açık ve hazır olduğunda bu adım tamam.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Ana mesajı belirle",
+            "instruction": "Sunumun sonunda dinleyicilerin hatırlamasını istediğin tek cümleyi yaz. Bu cümle sunumun ana mesajın olsun.",
+            "estimated_minutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Sunumun akışını kur",
+            "instruction": "Başlangıç, üç ana nokta ve sonuç için beş slayt başlığı yaz. Başlıklar sırayla konuyu anlatsın.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "İlk üç slaytı doldur",
+            "instruction": "Başlık slaytına konuyu, giriş slaydına amacı, ilk ana nokta slaydına 2–3 kısa madde ekle. Her slaytta okunabilir bir taslak olsun.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-5",
+            "title": "Kalan slaytları taslakla",
+            "instruction": "Diğer ana noktalar ve sonuç slaydına 2–3 kısa madde yaz; uygun görselleri veya eksik bilgileri köşeli parantezle not et.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Burada durmak başarı: elinde yarın geliştirebileceğin beş slaytlık bir akış ve içerik taslağı var."
+      }
+    },
+    {
+      "id": "tr-work-2",
+      "category": "work",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 5,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 18,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 5,
+      "tokens": {
+        "total": 1850,
+        "prompt": 1446,
+        "completion": 404,
+        "cached": 1443
+      },
+      "aiLatencyMs": 3916,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Patronuna kötü haber vermek insanı gerebilir; kusursuz yazman gerekmiyor, net ve sakin bir taslak yeter.",
+        "first_step_hook": "Bilgisayarını açıp yeni bir e-posta penceresi oluştur; henüz hiçbir şey yazma.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Konu satırını yaz",
+            "instruction": "Konuya durumu kısa ve nötr biçimde yaz; örneğin “Proje takvimi hakkında güncelleme”.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Haberi tek cümleyle belirt",
+            "instruction": "İlk satıra ne olduğunu doğrudan yaz. Yalnızca doğrulanmış bilgileri kullan; gerekçe uydurma.",
+            "estimated_minutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Etkisini ve çözüm adımını ekle",
+            "instruction": "Bir cümleyle bunun iş üzerindeki etkisini, bir cümleyle de atacağın sonraki adımı veya ihtiyaç duyduğun desteği belirt.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Kısa bir kapanış ekle",
+            "instruction": "Gerekliyse özür dile, ardından görüşmek ya da güncelleme paylaşmak için net bir zaman öner ve e-postayı selamlamayla bitir.",
+            "estimated_minutes": 4,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-5",
+            "title": "Taslağı bir kez gözden geçir",
+            "instruction": "Mesajın açık, olgusal ve saygılı olduğunu kontrol et; konu dışı ayrıntıları çıkar. Göndermek zorunda değilsin.",
+            "estimated_minutes": 3,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Taslak hazır ve gözden geçirilmiş; burada durup göndermeyi daha sonra seçebilirsin."
+      }
+    },
+    {
+      "id": "tr-study-1",
+      "category": "study",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 5,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 37,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 10,
+      "tokens": {
+        "total": 1869,
+        "prompt": 1449,
+        "completion": 420,
+        "cached": 1446
+      },
+      "aiLatencyMs": 4081,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "İki gün kala 200 sayfa göz korkutuyor; hepsini kusursuz öğrenmek değil, en önemli konuları seçip çalışmak hedefimiz.",
+        "first_step_hook": "Notları masaya koy ve kalemi yanına bırak; henüz okumaya başlama.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Notları bölümlere ayır",
+            "instruction": "İçindekileri ya da başlıkları tarayıp notları 4 geniş konu bloğuna ayır. Her bloğun başlangıç ve bitiş sayfasını yaz.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Önemli konuları işaretle",
+            "instruction": "Başlıkları ve varsa dersin vurguladığı yerleri hızla tara; en önemli görünen 3 konuyu işaretle.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "İlk konuyu çalış",
+            "instruction": "İşaretlediğin ilk konunun ilgili sayfalarını oku ve her ana fikri kısa bir maddeyle not et. Konu bitince notlarını kapat.",
+            "estimated_minutes": 10,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Hatırladıklarını yokla",
+            "instruction": "Notlar kapalıyken çalıştığın konunun ana fikirlerini boş bir kâğıda yaz; sonra notları açıp eksik kalanları düzelt.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-5",
+            "title": "İkinci konuya geç",
+            "instruction": "İşaretlediğin ikinci konuyu aynı şekilde çalışıp ana fikirlerini kısa maddelerle çıkar. Yalnızca bu konuya odaklan.",
+            "estimated_minutes": 10,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Burada durmak yeterli: iki önemli konuya başlamış ve ilk tekrarını yapmış olacaksın. Sonraki oturumda üçüncü konuya geç."
+      }
+    },
+    {
+      "id": "tr-finance-1",
+      "category": "financial",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 23,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 8,
+      "tokens": {
+        "total": 1810,
+        "prompt": 1442,
+        "completion": 368,
+        "cached": 1439
+      },
+      "aiLatencyMs": 3665,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Vergi beyannamesi göz korkutabilir; şimdilik sadece ilk hazırlık turunu yapacağız, kusursuz bitirmek zorunda değilsin.",
+        "first_step_hook": "Masanın üzerine bir klasör ya da boş bir zarf koy.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Gerekli belgeleri topla",
+            "instruction": "Beyanname dönemiyle ilgili gelir belgelerini, makbuzları ve önceki beyannameyi bulup tek bir yığına koy. Bulamadıklarını şimdilik arama.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Belgeleri üç gruba ayır",
+            "instruction": "Belgeleri gelir, gider/indirim ve kimlik ya da hesap bilgileri olarak grupla. Belirsiz olanları ayrı bir küçük yığına bırak.",
+            "estimated_minutes": 6,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "Eksik bilgileri not et",
+            "instruction": "Her gruptaki belgeleri gözden geçir ve eksik görünen bilgileri kısa bir kontrol listesine yaz; rakamları henüz hesaplamak zorunda değilsin.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Beyanname taslağını aç",
+            "instruction": "Kullandığın resmi beyanname portalını veya formunu açıp doğru dönem taslağını başlat. Bilgileri yalnızca elindeki belgelerden aktar ve emin olmadıklarını boş bırak.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Burada durmak tamam: belgeler düzenli ve taslak başlamış durumda. Eksik bilgi listesinden devam edeceğin yer belli."
+      }
+    },
+    {
+      "id": "tr-health-1",
+      "category": "health",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 3,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 9,
+      "firstStepMinutes": 1,
+      "longestStepMinutes": 5,
+      "tokens": {
+        "total": 1716,
+        "prompt": 1445,
+        "completion": 271,
+        "cached": 1442
+      },
+      "aiLatencyMs": 2893,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Aylardır aklında olup bir türlü başlamaması insanı yorabilir; bugün hedefimiz spor alışkanlığını kurmak değil, ilk küçük hareketi yapmak.",
+        "first_step_hook": "Spor ayakkabılarını kapının yanına koy; henüz giymen gerekmiyor.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Ayakkabılarını giy",
+            "instruction": "Spor ayakkabılarını giy ve kapının önünde hazır ol. Dışarı çıkman şart değil.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Beş dakika yürü",
+            "instruction": "Evin çevresinde ya da ev içinde rahat tempoda beş dakika yürü; süre dolunca dur.",
+            "estimated_minutes": 5,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Hafifçe esne",
+            "instruction": "Omuzlarını, bacaklarını ve sırtını nazikçe esneterek üç dakika hareket et; zorlayıcı bir pozisyona girme.",
+            "estimated_minutes": 3,
+            "difficulty": "easy"
+          }
+        ],
+        "stopping_point": "Burada bırakmak yeterli: bugün bedenini hareket ettirdin ve başlamış oldun; devamını başka bir güne bırakabilirsin."
+      }
+    },
+    {
+      "id": "tr-social-1",
+      "category": "social",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 8,
+      "firstStepMinutes": 1,
+      "longestStepMinutes": 4,
+      "tokens": {
+        "total": 1759,
+        "prompt": 1446,
+        "completion": 313,
+        "cached": 1443
+      },
+      "aiLatencyMs": 3136,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "İki hafta geçtiği için cevap daha da büyümüş gibi gelebilir; uzun bir açıklama yazmak zorunda değilsin, küçük ve samimi bir dönüş yeter.",
+        "first_step_hook": "Mesajlaşma uygulamasını aç; henüz sohbete dokunma.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Sohbeti aç",
+            "instruction": "Arkadaşının sohbetine gir ve son mesajını ekranda bul.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Tek bir yanıt seç",
+            "instruction": "Kısa bir cevap taslağı yaz: geciktiğini kabul et, arkadaşını düşündüğünü söyle ve mesajındaki asıl konuya yanıt ver.",
+            "estimated_minutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Taslağı sadeleştir",
+            "instruction": "Taslağı bir kez oku; gereksiz özürleri çıkar ve kulağa senin gibi gelen bir cümle bırak.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-4",
+            "title": "Mesajı gönder",
+            "instruction": "Hazırsa gönder düğmesine bas. Gönderilmiş mesajı sohbette gördüğünde bu adım tamam.",
+            "estimated_minutes": 1,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Mesajı gönderdiğinde burada durabilirsin; iki haftalık sessizliği nazikçe kırmış olacaksın."
+      }
+    },
+    {
+      "id": "tr-vague-1",
+      "category": "general",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 12,
+      "firstStepMinutes": 1,
+      "longestStepMinutes": 5,
+      "tokens": {
+        "total": 1780,
+        "prompt": 1447,
+        "completion": 333,
+        "cached": 1444
+      },
+      "aiLatencyMs": 3375,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Her şey aynı anda zihninde dönünce nereden başlayacağını bulmak gerçekten zor; şimdilik sadece düşünceleri dışarı alacağız.",
+        "first_step_hook": "Bir kâğıt ve kalem alıp önüne koy; henüz yazmana gerek yok.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Bir nefeslik alan aç",
+            "instruction": "Kâğıdın başına bugünün tarihini yaz. Tarih görünür olunca dur.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Aklındakileri dök",
+            "instruction": "Aklında dönüp duran işleri, endişeleri ve hatırlatmaları madde madde yaz. Sıraya koyma; liste dolunca bitir.",
+            "estimated_minutes": 5,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Bir sonraki işi seç",
+            "instruction": "Listeden bugün gerçekten ilerlemesi gereken tek maddeyi daire içine al. En küçük veya en acil olanı seçebilirsin.",
+            "estimated_minutes": 3,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "İlk küçük hareketi belirle",
+            "instruction": "Daire içindeki iş için yapılabilecek, en fazla 5 dakika süren tek fiziksel hareketi yaz; örneğin dosyayı açmak veya gerekli malzemeyi çıkarmak.",
+            "estimated_minutes": 3,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Burada durmak da tamam: kafandakiler artık görünür ve sıradaki tek hareket belli."
+      }
+    },
+    {
+      "id": "tr-short-1",
+      "category": "general",
+      "expectedLanguage": "tr",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "tr",
+      "languageMatch": true,
+      "stepCount": 3,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 14,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 7,
+      "tokens": {
+        "total": 1736,
+        "prompt": 1435,
+        "completion": 301,
+        "cached": 1432
+      },
+      "aiLatencyMs": 2911,
+      "issues": [],
+      "plan": {
+        "language": "tr",
+        "empathy_bridge": "Kargoyla ilgili iş, küçük görünse de nereden başlayacağını bulmak yorucu olabilir; önce hangi kısmın beklediğini netleştirelim.",
+        "first_step_hook": "Telefonunu ya da kargo fişini önüne koy.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Kargo işini belirle",
+            "instruction": "Kargoyu gönderecek misin, teslim alacak mısın, yoksa durumunu mu kontrol edeceksin? Aklındaki seçeneği söyle ya da bir yere yaz.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Gerekli bilgiyi bul",
+            "instruction": "Seçtiğin işe göre paketi veya takip numarasını ve varsa adres ya da teslimat bilgisini bir araya getir. Gerekli olanlar önünde olunca dur.",
+            "estimated_minutes": 5,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Bir sonraki işlemi yap",
+            "instruction": "Kargoyu göndereceksen paketi kapatıp gönderim noktasını bul; bekliyorsan takip sayfasını açıp son durumu kontrol et. İlgili işlem tamamlanınca dur.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "Burada durabilirsin: kargo işinin ne olduğu netleşti ve bir somut adım attın."
+      }
+    },
+    {
+      "id": "en-cleaning-1",
+      "category": "cleaning",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 17,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 5,
+      "tokens": {
+        "total": 1736,
+        "prompt": 1443,
+        "completion": 293,
+        "cached": 1440
+      },
+      "aiLatencyMs": 2602,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "A wrecked kitchen can feel like one enormous job; you don’t have to fix all of it in one go.",
+        "first_step_hook": "Put on shoes or slippers and stand at the kitchen doorway.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Clear one small patch",
+            "instruction": "Choose a counter patch about the size of a placemat and move everything on it to the sink or another counter. Stop when the patch is clear.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Gather the dishes",
+            "instruction": "Carry all visible cups, plates, and utensils to the sink. No washing yet; finish when they’re all together.",
+            "estimated_minutes": 5,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Remove the trash",
+            "instruction": "Collect the visible food wrappers and obvious trash from the kitchen and put them in the bin. Finish when the counters and floor are clear of loose trash.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Wipe one counter",
+            "instruction": "Wipe the cleared counter patch and the next nearby section. Stop when both surfaces are visibly crumb-free.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop here: the kitchen has a clear patch, gathered dishes, less trash, and a clean counter section—that’s real progress."
+      }
+    },
+    {
+      "id": "en-work-1",
+      "category": "work",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 5,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 26,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 7,
+      "tokens": {
+        "total": 1790,
+        "prompt": 1446,
+        "completion": 344,
+        "cached": 1443
+      },
+      "aiLatencyMs": 2983,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "A blank proposal can make the whole deadline feel huge; you don’t need the finished version today, just a solid first draft taking shape.",
+        "first_step_hook": "Open a blank document and sit with it for a moment; no writing yet.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Name the project",
+            "instruction": "Write a working title and one plain sentence describing the project. Stop when both are visible on the page.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Dump the key facts",
+            "instruction": "Add rough notes on the problem, who it affects, and why it matters. Use fragments; aim to fill about half a page.",
+            "estimated_minutes": 5,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Sketch the approach",
+            "instruction": "Write the main activities, who would do them, and a rough timeline. Keep it to the first workable version, not every detail.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "State the results",
+            "instruction": "Add the outcomes you expect and how you would tell whether they happened. A few concrete bullets are enough.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-5",
+            "title": "Shape the draft",
+            "instruction": "Arrange your notes under headings for need, goals, approach, timeline, and outcomes; mark missing details with brackets instead of stopping to research.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop with a rough proposal skeleton on the page. That’s a real start, and you can fill the marked gaps in your next sitting."
+      }
+    },
+    {
+      "id": "en-work-2",
+      "category": "work",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 16,
+      "firstStepMinutes": 1,
+      "longestStepMinutes": 6,
+      "tokens": {
+        "total": 1739,
+        "prompt": 1446,
+        "completion": 293,
+        "cached": 1443
+      },
+      "aiLatencyMs": 3042,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "Two hundred unread emails can feel like a wall, so we’ll make a small dent without asking you to clear the whole inbox.",
+        "first_step_hook": "Open your inbox, but don’t open any messages yet.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Set a small timer",
+            "instruction": "Set a timer for 2 minutes and keep the inbox on screen. You’re done when it starts.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Scan the subject lines",
+            "instruction": "Look over the newest 10 subject lines without opening messages. Note any that clearly need action today.",
+            "estimated_minutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Handle one quick reply",
+            "instruction": "Open the clearest urgent email and send a brief reply if it needs 2 minutes or less. If it needs more, mark it for follow-up.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Sort the next few",
+            "instruction": "Review 10 more subject lines and archive or mark as read any obvious newsletters or FYIs. Stop when those 10 are sorted.",
+            "estimated_minutes": 6,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop here: you’ve checked 20 emails and acted on one priority. That’s real progress; the rest can wait for another sitting."
+      }
+    },
+    {
+      "id": "en-study-1",
+      "category": "study",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 24,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 10,
+      "tokens": {
+        "total": 1722,
+        "prompt": 1441,
+        "completion": 281,
+        "cached": 1438
+      },
+      "aiLatencyMs": 2920,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "A literature review can feel like a whole mountain of reading; you only need to make the first small, useful pass today.",
+        "first_step_hook": "Put your laptop or notebook where you can reach it; no need to open anything yet.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Open your review workspace",
+            "instruction": "Open the document or create a blank one, then write a working heading for your literature review. Stop when the heading is visible.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Name the review’s focus",
+            "instruction": "Write one plain-language sentence describing the question or topic your review needs to cover.",
+            "estimated_minutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Gather your starting sources",
+            "instruction": "Find and save three relevant papers, books, or sources you already know about. Add their titles or links to the document.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Capture useful notes",
+            "instruction": "Skim the abstract or introduction of each source and write one sentence about how it connects to your topic.",
+            "estimated_minutes": 10,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop with a clear focus, three sources, and starter notes—that’s a real foundation for the next sitting."
+      }
+    },
+    {
+      "id": "en-finance-1",
+      "category": "financial",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 20,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 8,
+      "tokens": {
+        "total": 1749,
+        "prompt": 1445,
+        "completion": 304,
+        "cached": 1442
+      },
+      "aiLatencyMs": 3278,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "Three months of receipts can feel like a tiny paper avalanche; we’ll make it manageable without trying to finish everything at once.",
+        "first_step_hook": "Put one envelope, box, or clear space on the table. No sorting yet.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Gather the receipts",
+            "instruction": "Collect the receipts you can find from the three months and place them in one pile or container. Stop when the scattered ones are together.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Separate the three months",
+            "instruction": "Make three piles or sections, one for each month, and sort the receipts into them. Set aside anything with an unclear date.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "Check the unclear dates",
+            "instruction": "Look through the set-aside receipts and place each one by its date; leave any truly unreadable ones in a small separate pile.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Label and package the piles",
+            "instruction": "Label each month’s pile and place them in an envelope or folder for your accountant. Keep the unreadable-date pile with a note that it needs checking.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop here with the receipts gathered, sorted, and ready for your accountant—a real chunk of the job is done."
+      }
+    },
+    {
+      "id": "en-health-1",
+      "category": "health",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 12,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 5,
+      "tokens": {
+        "total": 1731,
+        "prompt": 1441,
+        "completion": 290,
+        "cached": 1438
+      },
+      "aiLatencyMs": 3279,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "Booking it can feel like a whole annoying project; we’ll make it a few small clicks and one short call.",
+        "first_step_hook": "Put your phone somewhere you can reach it. No need to unlock it yet.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Open the clinic contact",
+            "instruction": "Find the dentist’s number or booking page and open it. Stop when you can see the contact details.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Choose a time window",
+            "instruction": "Pick two days or time windows that could work for you, so you have an answer ready if they ask.",
+            "estimated_minutes": 3,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Send the request or call",
+            "instruction": "Call the clinic or use its booking form. Ask for an appointment in one of your chosen windows; you’re done when the request is sent or a slot is booked.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Save the appointment details",
+            "instruction": "Write the confirmed date and time in your calendar, including the clinic location if needed.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          }
+        ],
+        "stopping_point": "If you’ve sent the request but haven’t heard back, that still counts as a real start; you can stop here and wait for their reply."
+      }
+    },
+    {
+      "id": "en-social-1",
+      "category": "social",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 3,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 8,
+      "firstStepMinutes": 1,
+      "longestStepMinutes": 5,
+      "tokens": {
+        "total": 1669,
+        "prompt": 1444,
+        "completion": 225,
+        "cached": 1441
+      },
+      "aiLatencyMs": 2441,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "A few weeks can make a call feel heavier than it needs to be; you can keep this simple and just reconnect.",
+        "first_step_hook": "Put your phone somewhere you can reach it.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Open her contact",
+            "instruction": "Find your mother’s contact and open it. You’re done when the call button is visible.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Choose a simple opener",
+            "instruction": "Think of one sentence, such as “Hi, I’m sorry I’ve been out of touch—I wanted to hear how you are.”",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Make the call",
+            "instruction": "Tap call and say your opener. Stay on for a few minutes, or let her know when you can talk longer.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "After you’ve made contact, you can stop; reconnecting after a gap is already a real win."
+      }
+    },
+    {
+      "id": "en-admin-1",
+      "category": "general",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 21,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 7,
+      "tokens": {
+        "total": 1733,
+        "prompt": 1441,
+        "completion": 292,
+        "cached": 1438
+      },
+      "aiLatencyMs": 2642,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "A deadline next month can make this feel urgent and huge; let’s make a solid start without trying to finish the whole process today.",
+        "first_step_hook": "Put your passport or the place you keep it on the table.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Check the expiration date",
+            "instruction": "Open your passport to the photo page and confirm the expiration date. Write it down where you can see it.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Find the official renewal page",
+            "instruction": "Search for your country’s official passport renewal website and open the renewal instructions. Make sure it’s a government site.",
+            "estimated_minutes": 5,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Note the requirements",
+            "instruction": "Read the renewal instructions and write down the required form, photo, fee, and submission method. Stop when you have a short checklist.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Gather what you already have",
+            "instruction": "Collect your current passport and any required documents or photo you already have, then place them together in one folder.",
+            "estimated_minutes": 7,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop with the renewal requirements and your existing documents together; that’s a real head start, and you can pick up by completing the checklist next."
+      }
+    },
+    {
+      "id": "en-vague-1",
+      "category": "general",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 3,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 10,
+      "firstStepMinutes": 2,
+      "longestStepMinutes": 5,
+      "tokens": {
+        "total": 1655,
+        "prompt": 1439,
+        "completion": 216,
+        "cached": 1436
+      },
+      "aiLatencyMs": 2215,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "When everything feels like too much, even choosing a task can feel heavy; let’s make the next few minutes smaller.",
+        "first_step_hook": "Put both feet on the floor and take one slow breath.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Name one thing to ease",
+            "instruction": "Write down one small thing that would make the next hour a little easier. Stop after one item.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Gather what you need",
+            "instruction": "Bring together the few things needed for that one item. You’re ready when they’re within reach.",
+            "estimated_minutes": 3,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Work on it briefly",
+            "instruction": "Do that one item for five minutes, without adding anything else to the plan.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop after five minutes. Choosing one thing and giving it a start counts as a real win."
+      }
+    },
+    {
+      "id": "en-question-1",
+      "category": "general",
+      "expectedLanguage": "en",
+      "source": "model",
+      "finishReason": "stop",
+      "responseLanguage": "en",
+      "languageMatch": true,
+      "stepCount": 4,
+      "firstStepDifficulty": "easy",
+      "totalMinutes": 18,
+      "firstStepMinutes": 1,
+      "longestStepMinutes": 10,
+      "tokens": {
+        "total": 1739,
+        "prompt": 1443,
+        "completion": 296,
+        "cached": 1440
+      },
+      "aiLatencyMs": 3162,
+      "issues": [],
+      "plan": {
+        "language": "en",
+        "empathy_bridge": "Side projects can feel oddly heavy because there’s no deadline or obvious first move; let’s make progress small enough to start today.",
+        "first_step_hook": "Put your project notes or device in front of you. No need to open anything yet.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Open the project",
+            "instruction": "Open the file, app, or workspace you use for the project. Stop once you can see where you left off.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Pick one concrete outcome",
+            "instruction": "Write one sentence naming the smallest useful thing you could finish in this sitting, such as fixing one bug or drafting one section.",
+            "estimated_minutes": 3,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Clear the path",
+            "instruction": "Set up only what that outcome needs: open the relevant file or page and close unrelated tabs or apps. You’re ready when the next action is visible.",
+            "estimated_minutes": 4,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-4",
+            "title": "Work on that outcome",
+            "instruction": "Spend 10 minutes making the change, without switching tasks. Stop when the timer ends, even if it isn’t polished.",
+            "estimated_minutes": 10,
+            "difficulty": "medium"
+          }
+        ],
+        "stopping_point": "You can stop after the 10-minute work block; you’ve turned the project from an intention into visible progress."
+      }
+    }
+  ]
+}

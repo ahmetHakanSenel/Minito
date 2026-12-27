@@ -1,0 +1,424 @@
+{
+  "summary": {
+    "prompt_version": "step-unstick-v1",
+    "model": "gpt-6-luna",
+    "ran_at": "2026-12-26T06:53:26.877Z",
+    "cases": 12,
+    "first_try": 12,
+    "repaired": 0,
+    "no_answer": 0,
+    "language_match": 12,
+    "slowest_ms": 3547
+  },
+  "results": [
+    {
+      "id": "tr-big-1",
+      "reason": "too_big",
+      "stuck": "Tezgâhı tamamen temizle",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 3043,
+      "tokens": 1212,
+      "issues": [],
+      "unstuck": {
+        "language": "tr",
+        "note": "Tezgâhı tek seferde bitirmek göz korkutabilir; küçük bir bölümden başlamak yeterli.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Bir köşeyi seç",
+            "instruction": "Tezgâhın küçük bir köşesini belirle. Sadece o bölgeye odaklan.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "O köşedekileri kaldır",
+            "instruction": "Seçtiğin köşedeki eşyaları yerlerine koy ya da geçici olarak bir sepete al. Bölge boşalınca dur.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "Boşalan yeri sil",
+            "instruction": "Bir bezle yalnızca boşalan bölümü sil. Yüzey temiz görünüyorsa bitir.",
+            "estimated_minutes": 3,
+            "difficulty": "medium"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-big-2",
+      "reason": "too_big",
+      "stuck": "İlk paragrafı yaz",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 3547,
+      "tokens": 1241,
+      "issues": [],
+      "unstuck": {
+        "language": "tr",
+        "note": "İlk paragraf tek hamlede çıkmak zorunda değil; takıldığın yer, onu küçültmemiz gerektiğini gösteriyor.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Konuyu tek cümleyle adlandır",
+            "instruction": "Yeni bir belge açıp konunun adını yaz. Cümle tamamlanınca dur.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Önemine dair üç not dök",
+            "instruction": "Altına bu konunun kimleri veya neleri etkilediğine dair üç kısa, dağınık not yaz; kaynak arama ya da cümleleri düzeltme.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "Notları kaba paragrafa çevir",
+            "instruction": "Üç notu sırayla bağla ve başına “Bu konu önemlidir çünkü…” diye başlayan bir cümle ekle. Kaba taslak tamamlanınca bırak.",
+            "estimated_minutes": 8,
+            "difficulty": "medium"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-unclear-1",
+      "reason": "unclear",
+      "stuck": "Gelir belgelerini indir",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 3461,
+      "tokens": 1263,
+      "issues": [],
+      "unstuck": {
+        "language": "tr",
+        "note": "Bu adım belirsiz geliyorsa, önce hangi kaynağa bakacağını netleştirmek yeterli; hepsini bir anda çözmek gerekmiyor.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Gelir kaynağını seç",
+            "instruction": "Bu yıl gelir aldığın kaynaklardan birini seç: işveren, banka, müşteri ya da başka bir kurum. Seçtiğin kaynağın adını bir yere yaz.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Belge bölümünü aç",
+            "instruction": "Seçtiğin kurumun uygulamasını veya internet sitesini aç; “Belgeler”, “Ekstreler” ya da “Vergi belgeleri” bölümüne bak. Bu yıla ait gelir belgesini bulunca dur.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "Belgeyi kaydet",
+            "instruction": "Belgenin yanındaki “İndir” seçeneğine bas ve bilgisayarındaki “İndirilenler” klasöründe göründüğünü kontrol et.",
+            "estimated_minutes": 3,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-unclear-2",
+      "reason": "unclear",
+      "stuck": "Kötü haberi bir cümleyle yaz",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2925,
+      "tokens": 1196,
+      "issues": [],
+      "unstuck": {
+        "language": "tr",
+        "note": "Bu cümlenin zor gelmesi anlaşılır; önce yalnızca gecikmenin çıplak bilgisini netleştirelim.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Tarihleri yan yana koy",
+            "instruction": "Proje için verilen teslim tarihini ve şu an gerçekçi görünen tarihi bir yere yaz. İkisi de görünür olunca bu adım tamam.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Boşluğu doldur",
+            "instruction": "Şu kalıbı kopyalayıp tarihleri ekle: “Proje, [eski tarih] yerine [yeni tarih] tarihinde tamamlanacak.” Tek cümle oluşunca dur.",
+            "estimated_minutes": 3,
+            "difficulty": "medium"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-dread-1",
+      "reason": "dread",
+      "stuck": "Muayenehaneyi ara",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2042,
+      "tokens": 1175,
+      "issues": [],
+      "unstuck": {
+        "language": "tr",
+        "note": "Aramayı gözünde büyütmek çok normal; önce sadece küçük ve bağlayıcı olmayan bir adım atalım.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Telefonu eline al",
+            "instruction": "Telefonunu eline al ve arama ekranını aç. Numara çevirmeden ekranı açık bırakman yeterli.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Kısa bir cümle yaz",
+            "instruction": "Notlara şunu yaz: “Merhaba, diş muayenesi için randevu almak istiyorum. Uygun günleriniz neler?” Yazınca durabilirsin.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-dread-2",
+      "reason": "dread",
+      "stuck": "On soru çöz",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2147,
+      "tokens": 1204,
+      "issues": [],
+      "unstuck": {
+        "language": "tr",
+        "note": "On sorunun gözünde büyümesi anlaşılır; şimdilik sadece başlamayı kolaylaştıralım.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Kitabı aç",
+            "instruction": "Test kitabını açıp çözmek istediğin sayfayı bul. Sayfa açık kalınca bu adım tamam.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Bir soruya göz at",
+            "instruction": "İlk soruyu oku; cevaplamak zorunda değilsin. Sadece hangi konuyla ilgili olduğunu fark et.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Tek bir şık işaretle",
+            "instruction": "İlk soruda aklına en yakın gelen şıkkı seç ve yanına küçük bir nokta koy; kontrol etmene gerek yok.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-blocked-1",
+      "reason": "blocked",
+      "stuck": "Kutuyu bantla",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2040,
+      "tokens": 1159,
+      "issues": [],
+      "unstuck": {
+        "language": "tr",
+        "note": "Bir malzemenin eksik olması bu adımı durdurabilir; önce neyin eksik olduğunu netleştirmek yeterli.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Eksik malzemeyi adlandır",
+            "instruction": "Kutunun yanına bakıp kapatmak için gereken tek eksik şeyi belirle; adını bir yere yaz ya da aklında tut.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Eksik şeyi ayarla",
+            "instruction": "Gerekli şey yakındaysa bulunduğu yere git ve al; değilse alabileceğin bir zamanı takvimine ekle.",
+            "estimated_minutes": 3,
+            "difficulty": "medium"
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-big-1",
+      "reason": "too_big",
+      "stuck": "Clear the kitchen floor",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2142,
+      "tokens": 1189,
+      "issues": [],
+      "unstuck": {
+        "language": "en",
+        "note": "That step bundles several little jobs together; we can make the first move much lighter.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Grab a small bag",
+            "instruction": "Take one empty bag to the kitchen and set it by the doorway. It’s ready when it’s within reach.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Collect floor rubbish",
+            "instruction": "Pick up only obvious rubbish from the kitchen floor and put it in the bag. Stop when the visible rubbish is gone or after 5 minutes.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "Sweep one section",
+            "instruction": "Sweep one clear section of the kitchen floor, such as the area by the doorway. Stop after that section is done.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-unclear-1",
+      "reason": "unclear",
+      "stuck": "Open the dispute form",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2051,
+      "tokens": 1206,
+      "issues": [],
+      "unstuck": {
+        "language": "en",
+        "note": "Finding the right form can be oddly fiddly; making the path specific helps.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Open your bank’s app or website",
+            "instruction": "Use the app you normally bank with, or type your bank’s address into your browser. Stop when you see the sign-in screen.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Look under card transactions",
+            "instruction": "Sign in, open your card or account activity, and tap the charge you want to dispute. Look for “Report a problem” or “Dispute this transaction.”",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          },
+          {
+            "id": "step-3",
+            "title": "Open the dispute option",
+            "instruction": "Tap the dispute or report option shown for that charge. You’re done when the form or its first question appears.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-dread-1",
+      "reason": "dread",
+      "stuck": "Write the reply",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 1966,
+      "tokens": 1150,
+      "issues": [],
+      "unstuck": {
+        "language": "en",
+        "note": "After a long pause, even a small reply can feel loaded; a low-stakes draft is a useful way back in.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Open the email",
+            "instruction": "Open the message and read just the last thing they wrote. Stop when you reach the end.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Draft one plain line",
+            "instruction": "In the reply box, type: “Thanks for your patience—I’m getting back to you now.” Leave it unsent; that’s enough for this pass.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-dread-2",
+      "reason": "dread",
+      "stuck": "Draft the opening paragraph",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2616,
+      "tokens": 1142,
+      "issues": [],
+      "unstuck": {
+        "language": "en",
+        "note": "The opening can feel like it has to be perfect; a low-stakes placeholder is enough to get moving.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Open a rough draft",
+            "instruction": "Open your cover letter document and type: “I’m interested in this role because…” Stop once that sentence is on the page.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Add one honest reason",
+            "instruction": "After the sentence, add one short reason the role appeals to you. It can be plain and imperfect; stop after one sentence.",
+            "estimated_minutes": 5,
+            "difficulty": "medium"
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-blocked-1",
+      "reason": "blocked",
+      "stuck": "Add the results slide",
+      "source": "model",
+      "languageMatch": true,
+      "aiLatencyMs": 2715,
+      "tokens": 1184,
+      "issues": [],
+      "unstuck": {
+        "language": "en",
+        "note": "A missing piece can make this step feel stuck; let’s identify it before doing anything else.",
+        "steps": [
+          {
+            "id": "step-1",
+            "title": "Name the missing number",
+            "instruction": "Write down which result or figure you still need from the team. Stop when you have one specific item named.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-2",
+            "title": "Ask one teammate for it",
+            "instruction": "Send a short message naming that item and asking them to share it. You’re done when the message is sent.",
+            "estimated_minutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "id": "step-3",
+            "title": "Set a time to place it",
+            "instruction": "Add a 10-minute calendar reminder for when you expect the reply, to put the number on the slide.",
+            "estimated_minutes": 1,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    }
+  ]
+}

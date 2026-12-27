@@ -96,6 +96,7 @@ LIMIT 20;
 --    check them against the provider's price list before trusting the number.
 WITH prices (ai_model, input_per_mtok, cached_input_per_mtok, output_per_mtok) AS (
   VALUES
+    ('gpt-6-luna', 0.10, 0.01, 0.50),
     ('gpt-4o-mini', 0.15, 0.075, 0.60),
     ('gemini-2.0-flash', 0.10, 0.025, 0.40)
 )
@@ -120,18 +121,39 @@ GROUP BY 1, 2
 ORDER BY 1 DESC, 2;
 
 -- 6. Quota pressure right now: how many identifiers are at their limit in the current window.
---    A jump in `ip` rows with a flat `user` count points at one address cycling accounts.
+--    The limits repeat RATE_LIMITS in supabase/functions/break-task/quota.ts.
+--    Many `guestNetworkHour` rows at the limit while `guestDeviceDay` is flat means one address is
+--    inventing devices. `systemDay` at its limit means nobody is getting plans.
+WITH limits (scope, max_requests, time_window) AS (
+  VALUES
+    ('accountHour', 20, INTERVAL '1 hour'),
+    ('accountDay', 30, INTERVAL '1 day'),
+    ('guestDay', 5, INTERVAL '1 day'),
+    ('deviceDay', 60, INTERVAL '1 day'),
+    ('guestDeviceDay', 5, INTERVAL '1 day'),
+    ('unstickDay', 40, INTERVAL '1 day'),
+    ('guestUnstickDay', 15, INTERVAL '1 day'),
+    ('unstickDeviceDay', 80, INTERVAL '1 day'),
+    ('guestUnstickDeviceDay', 15, INTERVAL '1 day'),
+    ('networkHour', 300, INTERVAL '1 hour'),
+    ('guestNetworkHour', 120, INTERVAL '1 hour'),
+    ('networkDay', 1000, INTERVAL '1 day'),
+    ('guestNetworkDay', 500, INTERVAL '1 day'),
+    ('unknownDeviceNetworkHour', 10, INTERVAL '1 hour'),
+    ('systemDay', 10000, INTERVAL '1 day'),
+    ('guestSystemDay', 5000, INTERVAL '1 day')
+)
 SELECT
-  split_part(identifier, ':', 1) AS scope,
+  l.scope,
+  l.max_requests,
   count(*) AS active_windows,
-  max(request_count) AS highest_count,
-  count(*) FILTER (
-    WHERE request_count > CASE split_part(identifier, ':', 1) WHEN 'ip' THEN 40 ELSE 20 END
-  ) AS at_limit
-FROM public.rate_limits
-WHERE window_start > NOW() - INTERVAL '1 hour'
-GROUP BY 1
-ORDER BY 1;
+  max(r.request_count) AS highest_count,
+  count(*) FILTER (WHERE r.request_count >= l.max_requests) AS at_limit
+FROM public.rate_limits AS r
+JOIN limits AS l ON l.scope = split_part(r.identifier, ':', 1)
+WHERE r.window_start > NOW() - l.time_window
+GROUP BY l.scope, l.max_requests
+ORDER BY at_limit DESC, l.scope;
 
 -- 7. Feedback mix per prompt version, last 30 days: what "not helpful" means in practice.
 SELECT
@@ -144,3 +166,73 @@ WHERE created_at >= NOW() - INTERVAL '30 days'
   AND feedback_score IS NOT NULL
 GROUP BY 1, 2
 ORDER BY 1 DESC, votes DESC;
+
+-- 8. Activation, per week of arrival: of the people who opened the app for the first time, how
+--    many finished a first step within a day, and how long it took them to see one.
+--    People who switched usage reports off are in none of the queries below.
+WITH arrivals AS (
+  SELECT user_id, min(occurred_at) AS arrived_at
+  FROM public.usage_events
+  GROUP BY user_id
+),
+firsts AS (
+  SELECT
+    a.user_id,
+    a.arrived_at,
+    min(u.occurred_at) FILTER (WHERE u.name = 'first_step_seen') AS first_seen_at,
+    min(u.occurred_at) FILTER (WHERE u.name = 'first_step_done') AS first_step_at
+  FROM arrivals AS a
+  JOIN public.usage_events AS u USING (user_id)
+  GROUP BY a.user_id, a.arrived_at
+)
+SELECT
+  date_trunc('week', arrived_at) AS week,
+  count(*) AS people,
+  round(count(*) FILTER (WHERE first_step_at < arrived_at + INTERVAL '1 day')::numeric / count(*), 3)
+    AS activation_rate,
+  percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_seen_at - arrived_at))
+    AS median_seconds_to_first_step
+FROM firsts
+WHERE arrived_at < NOW() - INTERVAL '1 day'
+GROUP BY 1
+ORDER BY 1 DESC;
+
+-- 9. North star: people who finished the first step of at least one plan, per week.
+SELECT
+  date_trunc('week', occurred_at) AS week,
+  count(DISTINCT user_id) AS people_who_started,
+  count(DISTINCT user_id) FILTER (WHERE source = 'plan') AS with_a_plan_of_their_own
+FROM public.usage_events
+WHERE name = 'first_step_done'
+GROUP BY 1
+ORDER BY 1 DESC;
+
+-- 10. Return, per week of arrival: opened the app on day 7 (6 to 8) and on day 30 (27 to 33).
+--     A rate is empty until everyone who arrived that week has had the chance.
+WITH arrivals AS (
+  SELECT user_id, min(occurred_at) AS arrived_at
+  FROM public.usage_events
+  GROUP BY user_id
+),
+returns AS (
+  SELECT
+    a.user_id,
+    a.arrived_at,
+    bool_or(u.occurred_at BETWEEN a.arrived_at + INTERVAL '6 days' AND a.arrived_at + INTERVAL '8 days')
+      AS day_7,
+    bool_or(u.occurred_at BETWEEN a.arrived_at + INTERVAL '27 days' AND a.arrived_at + INTERVAL '33 days')
+      AS day_30
+  FROM arrivals AS a
+  JOIN public.usage_events AS u ON u.user_id = a.user_id AND u.name = 'app_opened'
+  GROUP BY a.user_id, a.arrived_at
+)
+SELECT
+  date_trunc('week', arrived_at) AS week,
+  count(*) AS people,
+  CASE WHEN max(arrived_at) < NOW() - INTERVAL '8 days' THEN round(avg(day_7::int), 3) END
+    AS day_7_rate,
+  CASE WHEN max(arrived_at) < NOW() - INTERVAL '33 days' THEN round(avg(day_30::int), 3) END
+    AS day_30_rate
+FROM returns
+GROUP BY 1
+ORDER BY 1 DESC;

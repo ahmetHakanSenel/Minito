@@ -1,15 +1,23 @@
-import type { BreakdownContent, TaskBreakdown } from '../../repositories/taskRepository';
+import type {
+  BreakdownContent,
+  ReadyMadeReason,
+  TaskBreakdown,
+} from '../../repositories/taskRepository';
 
 export type FocusLaunchOptions = {
   taskId?: string;
   resumeStepIndex?: number;
   requestId?: string;
+  /** Set when the steps are general ones, so the focus screen can say so, and why. */
+  readyMadeReason?: ReadyMadeReason;
+  /** One of the app's own examples: finishing it is the moment to ask for a task of theirs. */
+  isExample?: boolean;
 };
 
 /** The focus route for a breakdown. Shared by every screen that can start one. */
 export function focusRoute(
   content: BreakdownContent,
-  { taskId, resumeStepIndex, requestId }: FocusLaunchOptions = {}
+  { taskId, resumeStepIndex, requestId, readyMadeReason, isExample }: FocusLaunchOptions = {}
 ) {
   return {
     pathname: '/focus' as const,
@@ -21,6 +29,8 @@ export function focusRoute(
       ...(content.stoppingPoint ? { stoppingPoint: content.stoppingPoint } : {}),
       ...(requestId ? { requestId } : {}),
       ...(taskId ? { taskId } : {}),
+      ...(readyMadeReason ? { readyMadeReason } : {}),
+      ...(isExample ? { example: '1' } : {}),
       ...(resumeStepIndex !== undefined ? { resumeStepIndex: String(resumeStepIndex) } : {}),
     },
   };

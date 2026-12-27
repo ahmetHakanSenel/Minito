@@ -1,7 +1,8 @@
 import React, { useCallback } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, ChevronRight, Sparkles } from 'lucide-react-native';
+import { useCaps } from '../../../lib/i18n/caps';
+import { CheckCircle2, ChevronRight, ListChecks } from 'lucide-react-native';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import type { TaskBreakdown } from '../../../repositories/taskRepository';
 import type { HistoryStatus } from '../controller/useTaskBreakdowns';
@@ -107,6 +108,7 @@ export function TaskHistoryList({
   onSeeAll,
 }: TaskHistoryListProps) {
   const { t } = useTranslation();
+  const caps = useCaps();
   const formatTime = useRelativeTime();
 
   // Without the backing table there is no history to show; the breakdown flow still works.
@@ -148,7 +150,7 @@ export function TaskHistoryList({
     return (
       <EmptyState
         compact
-        icon={Sparkles}
+        icon={ListChecks}
         title={t('tasks.emptyTitle')}
         description={t('tasks.empty')}
       />
@@ -158,8 +160,8 @@ export function TaskHistoryList({
   return (
     <View className="px-4 mt-7">
       <View className="flex-row items-center justify-between mb-1">
-        <Text className="text-textMuted text-[11px] font-semibold uppercase tracking-widest">
-          {t('tasks.recentTitle')}
+        <Text className="text-textMuted text-[11px] font-semibold tracking-widest">
+          {caps(t('tasks.recentTitle'))}
         </Text>
         {hasMore ? (
           <TouchableOpacity

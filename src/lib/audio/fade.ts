@@ -11,7 +11,7 @@
  */
 
 /** Coming in: short enough that starting a track still feels immediate. */
-export const FADE_IN_MS = 800;
+export const FADE_IN_MS = 500;
 /** Going out: long enough to read as an ending rather than a cut. */
 export const FADE_OUT_MS = 1_500;
 /** Swapping one track for another, where a long fade would feel like the app had missed the tap. */

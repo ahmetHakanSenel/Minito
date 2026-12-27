@@ -12,6 +12,8 @@ const VISIBILITY_MARGIN = 16;
 /**
  * Scrolls just enough to keep `targetRef` above the keyboard. It re-checks on ScrollView
  * layout because KeyboardAvoidingView shrinks the viewport only after the keyboard event.
+ * The view needs `behavior="padding"` on Android too: drawn edge to edge, the window keeps its
+ * size under the keyboard, and a ScrollView that did not shrink has nothing to scroll.
  */
 export function useKeepAboveKeyboard(
   scrollRef: RefObject<ScrollView | null>,

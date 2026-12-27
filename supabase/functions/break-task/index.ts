@@ -9,7 +9,7 @@ import {
 } from './handler.ts';
 import { openAiModerator } from './moderation.ts';
 import { PROMPT_VERSION } from './pipeline.ts';
-import { DEFAULT_OPENAI_MODEL, resolveProvider } from './providers.ts';
+import { DEFAULT_OPENAI_MODEL, reasoningEffortOf, resolveProvider } from './providers.ts';
 
 /**
  * Edge Function: break-task
@@ -112,6 +112,7 @@ function buildDeps(): BreakTaskDeps {
   const provider = resolveProvider(providerName, {
     openaiKey,
     openaiModel: Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL,
+    openaiEffort: reasoningEffortOf(Deno.env.get('OPENAI_REASONING_EFFORT')),
     geminiKey: Deno.env.get('GEMINI_API_KEY') || '',
     geminiModel: Deno.env.get('GEMINI_MODEL') || 'gemini-2.0-flash',
   });
@@ -128,16 +129,33 @@ function buildDeps(): BreakTaskDeps {
     allowUnmoderated,
     authenticate: async (token) => {
       const user = await resolveUser(admin, token);
-      return user ? { id: user.id, metadata: user.user_metadata ?? {} } : null;
+      return user ? { id: user.id, isGuest: user.is_anonymous === true } : null;
     },
-    consumeQuota: async (identifier, maxRequests, windowSeconds) => {
-      const { data, error } = await admin.rpc('check_and_consume_quota', {
-        p_identifier: identifier,
-        p_max_requests: maxRequests,
-        p_window_interval: `${windowSeconds} seconds`,
-      });
+    consumeQuotas: async (buckets) => {
+      const { data, error } = await admin
+        .rpc('consume_quotas', {
+          p_identifiers: buckets.map((bucket) => bucket.identifier),
+          p_limits: buckets.map((bucket) => bucket.max),
+          p_windows: buckets.map((bucket) => `${bucket.windowSeconds} seconds`),
+        })
+        .single();
       if (error) throw new Error(`${error.code}: ${error.message}`);
-      return data === true;
+      const row = data as {
+        granted: boolean;
+        blocked_by: string | null;
+        retry_after_seconds: number;
+      };
+      return row.granted
+        ? { granted: true }
+        : {
+            granted: false,
+            blockedBy: row.blocked_by ?? '',
+            retryAfterSeconds: row.retry_after_seconds,
+          };
+    },
+    refundQuotas: async (identifiers) => {
+      const { error } = await admin.rpc('refund_quotas', { p_identifiers: identifiers });
+      if (error) throw new Error(`${error.code}: ${error.message}`);
     },
     hash: createHmacHasher(hmacSecret),
     persistTask: (record) => persistWithRetry(admin, record),

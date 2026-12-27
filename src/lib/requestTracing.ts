@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance } from 'axios';
+import { create as createAxios, type AxiosInstance } from 'axios';
 import * as Crypto from 'expo-crypto';
 
 /** A fresh tracing id. */
@@ -20,7 +20,7 @@ export function newRequestId(): string {
 export const DEFAULT_TIMEOUT_MS = 30_000;
 
 export function createTracedAxiosInstance(): AxiosInstance {
-  const instance = axios.create({ timeout: DEFAULT_TIMEOUT_MS });
+  const instance = createAxios({ timeout: DEFAULT_TIMEOUT_MS });
 
   instance.interceptors.request.use((config) => {
     if (!config.headers.has('x-request-id')) {

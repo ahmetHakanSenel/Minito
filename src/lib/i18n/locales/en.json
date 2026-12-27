@@ -15,7 +15,7 @@
   "home": {
     "title": "Welcome to Minito",
     "subtitle": "Break down your tasks into manageable steps",
-    "inputPlaceholder": "What to Minitize? (e.g. Clean room)",
+    "inputPlaceholder": "e.g. Clean my room",
     "breakButton": "Minitize It!",
     "breaking": "Minitizing...",
     "noSteps": "No steps available. Please go back and try again.",
@@ -26,13 +26,111 @@
     "inputLabel": "What are you putting off?",
     "charactersLeft": "{{count}} characters left"
   },
+  "examples": {
+    "title": "Or start with one of these",
+    "size": "{{steps}} small steps, {{minutes}} minutes",
+    "tasks": [
+      {
+        "title": "Clear my desk",
+        "empathyBridge": "A messy desk looks like one huge job. It is really a few tiny ones, and right now you only need the first.",
+        "firstStepHook": "Pick up the one thing closest to your hand.",
+        "stoppingPoint": "You can stop here. You have a place to sit down and work, and that was the point.",
+        "steps": [
+          {
+            "title": "Throw out the trash",
+            "instruction": "Wrappers, old receipts, empty bottles. Only what you don't have to think about. Stop when those are gone.",
+            "estimatedMinutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Carry the cups and plates away",
+            "instruction": "Take them to the kitchen in one trip. Washing them is not part of this.",
+            "estimatedMinutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Give the papers one pile",
+            "instruction": "Stack every loose sheet in one place. No reading, no sorting.",
+            "estimatedMinutes": 3,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Free the space in front of you",
+            "instruction": "Put away what is left there, until you can rest both arms on the desk.",
+            "estimatedMinutes": 3,
+            "difficulty": "medium"
+          }
+        ]
+      },
+      {
+        "title": "Answer the message I keep putting off",
+        "empathyBridge": "The longer a reply waits, the heavier it gets. A short answer today beats a perfect one next week.",
+        "firstStepHook": "Open the message and read it. Don't answer yet.",
+        "stoppingPoint": "Done, it is off your mind. There is nothing more to do until they write back.",
+        "steps": [
+          {
+            "title": "Say the answer out loud",
+            "instruction": "How would you answer if they were standing next to you? Say it once, in plain words.",
+            "estimatedMinutes": 1,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Type exactly that",
+            "instruction": "Write down what you just said. Leave the wording alone for now.",
+            "estimatedMinutes": 2,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Read it once and send it",
+            "instruction": "Change only what is wrong. You don't owe a long apology: “Sorry for the late reply” is enough.",
+            "estimatedMinutes": 2,
+            "difficulty": "medium"
+          }
+        ]
+      },
+      {
+        "title": "Start the assignment I'm avoiding",
+        "empathyBridge": "A blank page is hardest in the first minute. You don't have to write well today. You only have to open it.",
+        "firstStepHook": "Open the file, or put the notebook in front of you. That is all.",
+        "stoppingPoint": "You can stop here. The page isn't blank any more, and next time you start from a sentence instead of from zero.",
+        "steps": [
+          {
+            "title": "Write down what is being asked",
+            "instruction": "Read the brief once and put it into one sentence of your own.",
+            "estimatedMinutes": 3,
+            "difficulty": "easy"
+          },
+          {
+            "title": "List three things you already know",
+            "instruction": "Half sentences are fine. Nobody will see this list.",
+            "estimatedMinutes": 4,
+            "difficulty": "easy"
+          },
+          {
+            "title": "Write one bad paragraph",
+            "instruction": "Take the easiest of the three and write about it. Don't go back to fix anything.",
+            "estimatedMinutes": 8,
+            "difficulty": "medium"
+          },
+          {
+            "title": "Leave yourself a way back in",
+            "instruction": "Under the paragraph, note the very next thing you would write.",
+            "estimatedMinutes": 1,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    ]
+  },
   "focus": {
     "step": "Step {{current}} of {{total}}",
     "completed": "✓ Completed",
     "next": "Next",
     "previous": "Previous",
     "complete": "DONE",
-    "startWith": "Start with:",
+    "startWith": "First, just this",
+    "introTitle": "We'll start together",
+    "introSteps": "Then {{total}} small steps",
     "ready": "I'm Ready",
     "stoppingPoint": "Permission to stop",
     "difficulty": {
@@ -42,14 +140,62 @@
     },
     "stepDone": "Step {{done}} of {{total}} done",
     "addTimer": "Add a timer to this step",
-    "hideTimer": "Hide the timer"
+    "hideTimer": "Hide the timer",
+    "readyMade": {
+      "unavailable": "These are general, ready-made steps. Try again a little later for a plan of your own.",
+      "noConsent": "These are general, ready-made steps. For a plan of your own, allow AI under Privacy & Data."
+    }
+  },
+  "stuck": {
+    "button": "I'm stuck",
+    "question": "What stopped you?",
+    "cancel": "Never mind",
+    "working": "Making this step easier…",
+    "original": "The step: {{step}}",
+    "reasons": {
+      "too_big": "This step is too big",
+      "unclear": "I don't know how to do it",
+      "dread": "I really don't want to",
+      "blocked": "Something is missing, I can't right now"
+    },
+    "local": {
+      "too_big": {
+        "note": "So this step was a big one. Let's shrink it.",
+        "first": "Put the one thing you need in front of you",
+        "then": "Do two minutes of it, then stop"
+      },
+      "unclear": {
+        "note": "It is hard to start something when the how is missing.",
+        "first": "Write the one thing you don't know",
+        "then": "Look that up, or ask someone"
+      },
+      "dread": {
+        "note": "Not wanting to is normal. It doesn't have to be good.",
+        "first": "Do one minute of it, badly on purpose",
+        "then": "Give it two more minutes, then you can stop"
+      },
+      "blocked": {
+        "note": "Once you know what is missing, there is a way.",
+        "first": "Write the one thing that is missing",
+        "then": "Ask for it, or write when you will get it"
+      }
+    }
   },
   "success": {
-    "title": "You Minitized {{count}} steps!",
-    "subtitle": "You Minitized {{count}} steps!",
-    "breakAnother": "Minitize Another"
+    "lines": [
+      "You started, and you finished.",
+      "It's off your mind.",
+      "That one is done.",
+      "You did the thing you kept putting off.",
+      "Small steps, all the way to the end."
+    ],
+    "subtitle_one": "“{{title}}”, in one small step",
+    "subtitle_other": "“{{title}}”, in {{count}} small steps",
+    "breakAnother": "Minitize Another",
+    "writeOwn": "Now write down yours"
   },
   "login": {
+    "legal": "By continuing you accept the terms of use. The privacy policy explains how we use your data.",
     "title": "Welcome to Minito",
     "subtitle": "Sign in to sync your tasks across devices",
     "namePlaceholder": "What should we call you?",
@@ -76,18 +222,30 @@
       "rate_limited": "Too many attempts. Please wait a moment and try again.",
       "network": "Network error. Check your connection and try again.",
       "provider_unavailable": "This sign-in method isn't available on this device.",
-      "unknown": "Something went wrong. Please try again."
-    }
+      "unknown": "Something went wrong. Please try again.",
+      "guest_unavailable": "Starting without an account isn't available right now. You can sign in or create an account.",
+      "invalid_code": "That code is wrong or has expired. Check the latest email, or ask for a new code."
+    },
+    "guest": "Start",
+    "guestHint": "No email, no password. You can create an account later and keep everything.",
+    "guestSubtitle": "Write down one task. Get one small first step.",
+    "forgotPassword": "Forgot your password?",
+    "guestTitle": "Starting is the hard part",
+    "haveAccount": "I have an account"
   },
   "privacy": {
     "title": "Privacy & Data",
     "subtitle": "Manage your data and account settings",
     "signedInAs": "Signed in as",
     "userId": "User ID",
+    "usage": {
+      "title": "Help improve Minito",
+      "text": "Minito counts a few moments, such as finishing a first step or a focus session, to see whether it really helps. What you write and how long you focus are never part of it."
+    },
     "gdpr": "Your Rights (GDPR)",
     "exportData": {
       "title": "Export Your Data",
-      "description": "Download a copy of all your data stored in Minito. Note: Original task inputs are not stored for privacy - only hashed values are available.",
+      "description": "Download a copy of all your data stored in Minito: your plans, your projects, the record of your plan requests and the moments counted.",
       "button": "Export Data",
       "success": "Your data has been exported and is ready to share"
     },
@@ -102,12 +260,12 @@
     "signOut": "Sign Out",
     "privacyNotice": {
       "title": "Privacy First:",
-      "text": "Your task breakdowns are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The usage analytics kept for the AI service store only a hashed value (HMAC_SHA256) of your input, never the text itself."
+      "text": "Your plans are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The record of plan requests never holds what you wrote, only a scrambled code that cannot be turned back into text. To keep the daily plan limit fair, we also count requests by a scrambled device ID and network address; neither can be read back, and the counters are deleted within about a day."
     }
   },
   "panic": {
-    "headline": "We can't show this content for security reasons",
-    "description": "Take your time. These steps are here to help you feel grounded.",
+    "headline": "You come first. The task can wait.",
+    "description": "If you might hurt yourself or you are in danger, call your local emergency number now. If not, take your time: the steps below are for you.",
     "footer": "Remember: You're not alone. It's okay to ask for help.",
     "steps": {
       "pause": {
@@ -122,10 +280,11 @@
         "title": "You're not alone",
         "body": "If you have a trusted friend, family member, or professional support line, consider reaching out to them. Asking for help when you need it is not a sign of weakness, but of strength."
       }
-    }
+    },
+    "callLine": "Call {{number}}"
   },
   "feedback": {
-    "question": "Was this breakdown the right size?",
+    "question": "Were these steps the right size?",
     "helpful": "Just right",
     "tooLarge": "Steps too big",
     "tooSmall": "Steps too small",
@@ -133,7 +292,7 @@
     "thanks": "Noted. Thank you."
   },
   "offline": {
-    "banner": "You're offline. Using fallback content.",
+    "banner": "Minito can't be reached right now. Try again in a moment.",
     "title": "Offline Mode"
   },
   "errors": {
@@ -162,23 +321,27 @@
     "resume": "Resume"
   },
   "focusMode": {
-    "gentleWarning": "Phone down, back to focus",
-    "focusLabel": "Focus",
+    "gentleWarning": "Right where you left off",
     "pause": "Pause",
-    "resume": "Resume",
+    "resume": "Keep going",
     "paused": "Paused",
     "end": "End session",
     "remainingA11y": "{{time}} remaining",
-    "pickupsA11y": "Picked up: {{count}}"
+    "endsAt": "Ends {{time}}",
+    "addTime": "+5 min",
+    "addTimeA11y": "Add five minutes",
+    "turn": "Turn the clock",
+    "soundOff": "Turn the sound off",
+    "soundOn": "Turn the sound on",
+    "leaveHint": "Your time so far is saved",
+    "endNow": "End"
   },
   "dashboard": {
     "guest": "Guest",
-    "welcome": "Welcome back",
+    "welcome": "Hello",
     "signOut": "Sign Out",
-    "coreFeatureTitle": "Core Minito Feature",
-    "coreFeatureSubtitle": "Turn any overwhelming task into small, doable steps.",
-    "controlCenter": "Control Center",
-    "quickAccess": "Quick access"
+    "coreFeatureTitle": "What are you putting off?",
+    "coreFeatureSubtitle": "Write it down. Get one small first step."
   },
   "errorBoundary": {
     "title": "Something went wrong",
@@ -193,18 +356,24 @@
   "settings": {
     "title": "Settings",
     "preferences": "Preferences",
-    "notifications": "Notifications",
     "haptics": "Haptic feedback",
     "hapticsHint": "A light vibration on taps, dials and timers",
+    "chime": "Closing sound",
+    "chimeHint": "Two soft notes when the time is up",
+    "endAlert": "Tell me when time is up",
+    "endAlertHint": "A notification if you are in another app",
+    "onTime": "Allow on-time alerts",
     "language": "Language",
     "support": "Support",
     "privacy": "Privacy & data",
     "help": "Help & FAQ",
+    "privacyPolicy": "Privacy policy",
+    "terms": "Terms of use",
+    "notMedical": "Minito is a productivity tool, not a medical device. It does not diagnose or treat. Ask a healthcare professional about your health.",
     "account": "Account",
     "signOut": "Sign out",
     "signOutConfirmTitle": "Sign out?",
-    "signOutConfirmMessage": "You can sign back in anytime; your breakdowns stay synced.",
-    "comingSoon": "Coming soon",
+    "signOutConfirmMessage": "You can sign back in anytime; your plans stay synced.",
     "version": "Minito v{{version}}"
   },
   "planner": {
@@ -214,10 +383,11 @@
     "emptyTitle": "No projects yet",
     "emptyText": "Group bigger goals into projects and Minito keeps the next step in view.",
     "emptyAction": "Add a project",
-    "demoSuggest": "Suggest sample tasks",
-    "demoSuggesting": "Preparing samples…",
-    "demoBadge": "DEMO",
-    "demoNote": "Sample steps for now; AI-powered planning is coming soon.",
+    "suggest": "Ask Minito for steps",
+    "suggesting": "Preparing steps…",
+    "suggestNote": "Suggests first steps for your project. Uses one of your plans for the day.",
+    "suggestLimited": "That's all the plans for now. You can still add steps yourself.",
+    "suggestUnavailable": "No suggestions right now. Add steps yourself, or try again in a moment.",
     "title": "Planner",
     "activeProjects": "Active projects",
     "newProject": "New project",
@@ -230,36 +400,6 @@
     "create": "Create project",
     "nextStep": "Next step",
     "due": "Due {{date}}",
-    "samples": {
-      "thesis": [
-        "Research the topic",
-        "Gather sources",
-        "Draft an outline",
-        "Write the first chapter",
-        "Send it to your advisor"
-      ],
-      "fitness": [
-        "Set a goal",
-        "Build a routine",
-        "Do the first workout",
-        "Plan your meals",
-        "Review the week"
-      ],
-      "language": [
-        "Learn core vocabulary",
-        "Practice a little every day",
-        "Practice speaking",
-        "Study grammar",
-        "Watch a film or series"
-      ],
-      "default": [
-        "Define the first step",
-        "Do some research",
-        "Make a plan",
-        "Start doing it",
-        "Review how it went"
-      ]
-    },
     "addSubtask": "Add subtask",
     "removeSubtask": "Remove {{title}}",
     "colors": {
@@ -282,21 +422,21 @@
     "saveFailed": "Couldn't save your name. Please try again."
   },
   "tasks": {
-    "recentTitle": "Recent breakdowns",
-    "emptyTitle": "No breakdowns yet",
+    "recentTitle": "Recent plans",
+    "emptyTitle": "No plans yet",
     "progress": {
       "title": "Minito is on it",
-      "analyzing": "Analyzing cognitive load…",
-      "generating": "Generating micro-steps…",
-      "finalizing": "Finalizing focus mode…"
+      "analyzing": "Reading your task…",
+      "generating": "Finding small steps…",
+      "finalizing": "Picking an easy start…"
     },
-    "empty": "Your breakdowns will appear here, synced across your devices.",
+    "empty": "The plans you make will wait for you here.",
     "stepsProgress": "{{done}}/{{total}} steps",
     "completed": "Completed",
     "syncError": "Couldn't load your history.",
     "retry": "Retry",
     "longPressHint": "Long press to delete",
-    "deleteTitle": "Delete this breakdown?",
+    "deleteTitle": "Delete this plan?",
     "deleteMessage": "It will be removed from all your devices.",
     "deleteFailed": "Couldn't delete. Please try again.",
     "rateLimited": "You've reached the hourly limit. Please try again a little later.",
@@ -311,76 +451,82 @@
     "historyUnavailable": "Your history could not be loaded right now. Your tasks are safe; try again in a moment.",
     "loadMoreFailed": "Could not load older tasks.",
     "refusedTitle": "I can't break this one down",
-    "refusedMessage": "Something in how it's written is outside what Minito can help with. Try describing the task a different way."
+    "refusedMessage": "Something in how it's written is outside what Minito can help with. Try describing the task a different way.",
+    "limit": {
+      "title": "That's all the plans for now",
+      "opensIn": {
+        "minutes_one": "New plans open again in about {{count}} minute.",
+        "minutes_other": "New plans open again in about {{count}} minutes.",
+        "hours_one": "New plans open again in about {{count}} hour.",
+        "hours_other": "New plans open again in about {{count}} hours."
+      },
+      "readyMade": "You can still start this task now, with simple ready-made steps.",
+      "guest": "With a free account you get more plans each day.",
+      "useReadyMade": "Start anyway"
+    }
   },
   "audio": {
     "title": "Focus Sounds",
-    "stop": "Stop sound",
-    "sectionTitle": "Background sounds",
-    "sectionSubtitle": "Pick a sound to deepen your focus",
     "tracks": {
       "deep_brown": {
         "name": "Deep brown",
-        "description": "Low, steady focus"
+        "description": "A low, even hum"
       },
       "infinite_drift": {
         "name": "Infinite drift",
-        "description": "Soft ambient space"
+        "description": "Slowly shifting tones"
       },
       "rushing_river": {
         "name": "Rushing river",
-        "description": "Flowing water"
+        "description": "Water that never stops"
       },
       "theta_focus": {
         "name": "Theta focus",
-        "description": "Slow, spacious pulse"
+        "description": "Slow rhythm, for headphones"
       },
       "slow_binaural": {
         "name": "Slow binaural",
-        "description": "Quiet deep focus"
+        "description": "Deep and calm, for headphones"
       },
       "ambient_pulse": {
         "name": "Ambient pulse",
-        "description": "Steady focus rhythm"
+        "description": "60 beats a minute, for headphones"
       },
       "modern_classical": {
         "name": "Modern classical",
-        "description": "Calm instrumental focus"
+        "description": "Calm music without words"
       }
     },
     "playHint": "Plays this ambience",
-    "pauseHint": "Pauses this ambience"
+    "pauseHint": "Pauses this ambience",
+    "longPressHint": "Long press pauses or resumes the sound"
   },
   "stats": {
     "title": "Insights",
     "emptyTitle": "No insights yet",
-    "emptyText": "Complete a focus session from the Planner and your rhythm, consistency and flow data will appear here — all of it real, none of it made up.",
-    "emptyAction": "Open the Planner",
-    "energyFlow": "Energy flow",
-    "noProjectData": "No project data yet",
-    "focusRhythm": "Focus rhythm",
-    "noData": "No data yet",
-    "peakTime": "Your peak hours:",
-    "consistency": "Consistency",
-    "legendLess": "Less",
-    "legendMore": "More"
-  },
-  "flowState": {
-    "flow": {
-      "title": "Calm Flow",
-      "subtitle": "Your mind is smooth, no interruptions."
-    },
-    "chaos": {
-      "title": "Intense Day",
-      "subtitle": "You got pulled away often, but you kept going."
-    },
-    "idle": {
-      "title": "Still",
-      "subtitle": "Not enough data yet."
+    "emptyText": "When you finish your first plan, the steps you took start to gather here.",
+    "emptyAction": "Start something",
+    "focusedThisWeek": "of focus in the last 7 days",
+    "focusRhythm": "Your focus hours",
+    "rhythmLater": "After a few more sessions, the hours you focus in will show here.",
+    "mostFocused": "Mostly between {{from}} and {{to}}",
+    "focusDays": "Days you focused",
+    "focusDaysCount_one": "{{count}} day in the last {{weeks}} weeks",
+    "focusDaysCount_other": "{{count}} days in the last {{weeks}} weeks",
+    "projects": "Projects, last 30 days",
+    "timedHint": "To see your focus rhythm and hours too, start a timed focus session from the Planner.",
+    "week": {
+      "title": "Last 7 days",
+      "steps_one": "small step",
+      "steps_other": "small steps",
+      "plans_one": "finished plan",
+      "plans_other": "finished plans",
+      "activeDays_one": "active day",
+      "activeDays_other": "active days"
     }
   },
   "session": {
-    "start": "START",
+    "start": "Start",
     "focusSession": "FOCUS SESSION",
     "duration": "DURATION",
     "ambience": "AMBIENCE",
@@ -389,16 +535,42 @@
     "minDuration": "Pick at least 10 seconds."
   },
   "sessionComplete": {
-    "title": "Great job!",
-    "subtitle": "{{duration}} of focus on “{{task}}”",
-    "duration": "Duration",
-    "pickups": "Pickups",
-    "pickupCount": "{{count}}×",
-    "focusScore": "Focus score",
+    "subtitle": "of focus on “{{task}}”",
+    "undisturbed": "You never picked up your phone.",
     "taskDone": "Task done",
-    "justSession": "Just the session",
-    "helper": "Choose “Just the session” to keep the task open for later.",
-    "outOf": "/ {{max}}"
+    "more": "5 more minutes",
+    "later": "I’ll finish it later"
+  },
+  "notifications": {
+    "sessionEnd": "Session end",
+    "sessionEndSilent": "Session end, no sound",
+    "timeUp": "Time is up",
+    "focused": "You focused for {{duration}}.",
+    "offerTitle": "Tell you when time is up?",
+    "offerText": "You can leave Minito and use your phone. It tells you when the session ends, and never sends anything you didn't ask for.",
+    "offerYes": "Yes, tell me",
+    "offerNo": "No need",
+    "blockedTitle": "Notifications are off",
+    "blockedText": "Your phone is blocking notifications from Minito. You can allow them in its settings.",
+    "openSettings": "Open settings",
+    "onTimeTitle": "Get it right on time?",
+    "onTimeText": "Your phone may hold the alert back for a while. On the next page, allow alarms for Minito and it will arrive right on time.",
+    "onTimeNo": "Leave it"
+  },
+  "reminder": {
+    "channel": "Reminders",
+    "set": "Remind me later",
+    "today": "Reminder: today, {{time}}",
+    "tomorrow": "Reminder: tomorrow, {{time}}",
+    "question": "When should I remind you?",
+    "soon": "In an hour",
+    "evening": "This evening",
+    "morning": "Tomorrow morning",
+    "thisMorning": "This morning",
+    "once": "One reminder, then nothing more.",
+    "remove": "Remove the reminder",
+    "pushTitle": "You asked me to remind you",
+    "pushBody": "Your next small step is ready."
   },
   "duration": {
     "minutes": "{{count}} min",
@@ -410,67 +582,53 @@
   },
   "offlineSteps": {
     "cleaning": [
-      "Start with one small area (e.g., your desk or a corner)",
-      "Gather cleaning supplies: trash bag, cleaning cloth, and a container for items to relocate",
-      "Sort items into three piles: keep, donate, and trash",
-      "Clean surfaces with appropriate cleaner",
-      "Put items back in their designated places",
-      "Take out trash and recycling",
-      "Take a moment to appreciate your clean space"
+      "Grab a trash bag",
+      "Drop in the trash you can see from here",
+      "Take cups and plates to the kitchen",
+      "Clear one surface: a table or a counter",
+      "Tie the bag and leave it by the door"
     ],
     "study": [
-      "Find a quiet, distraction-free space",
-      "Gather all necessary materials (books, notes, laptop, etc.)",
-      "Break the material into smaller, manageable chunks",
-      "Set a timer for focused study sessions (e.g., 25 minutes)",
-      "Take short breaks between sessions (5-10 minutes)",
-      "Use active recall: test yourself on what you learned",
-      "Review and summarize key points at the end"
+      "Open your book or notes. That is enough for now",
+      "Pick one topic for today",
+      "Read the first paragraph or the first question",
+      "Stay with that one topic for 10 minutes",
+      "Write down one thing you remember"
     ],
     "work": [
-      "Clarify the goal and expected outcome",
-      "Break the project into smaller tasks",
-      "Prioritize tasks by importance and deadline",
-      "Set specific time blocks for each task",
-      "Remove distractions (phone, notifications)",
-      "Start with the most challenging task when energy is highest",
-      "Review progress and adjust plan as needed"
+      "Open the file or note for this",
+      "Write in one sentence what should come out of it",
+      "Turn your phone face down",
+      "Work on the easiest part for 10 minutes",
+      "Note in one line where you stopped"
     ],
     "health": [
-      "Choose an activity that feels achievable today",
-      "Set a specific time and place",
-      "Prepare any needed equipment or clothing",
-      "Start with a warm-up or gentle movement",
-      "Do the activity at your own pace",
-      "Cool down and stretch afterward",
-      "Hydrate and rest as needed"
+      "Write in one sentence what you will do, like booking a visit or moving a little",
+      "Pick up the first thing you need: your phone or your shoes",
+      "Try two minutes: find the number, or move on the spot",
+      "If it feels good, go on for a few more minutes",
+      "Drink a glass of water"
     ],
     "social": [
-      "Identify what kind of social interaction you need",
-      "Reach out to one person you trust",
-      "Suggest a specific activity or time",
-      "Be flexible if plans need to change",
-      "Focus on quality time over quantity",
-      "Respect your own boundaries and energy levels",
-      "Follow up afterward to maintain connection"
+      "Open your messages and find that person",
+      "Write one line: “How are you?” is enough",
+      "Send it, or give them a call",
+      "If you like, suggest a day and a time",
+      "Put the phone down. You do not have to wait for the answer"
     ],
     "financial": [
-      "Gather all relevant financial documents",
-      "Review your current financial situation",
-      "Identify your financial goals",
-      "Create a simple budget or spending plan",
-      "Set up automatic savings if possible",
-      "Track expenses for a week to see patterns",
-      "Make one small change to improve your financial health"
+      "Open the bill, document or app for this",
+      "Write down the amount and the due date",
+      "If a document is missing, note its name",
+      "Do one thing: a single payment, or the first field of the form",
+      "Put a reminder in your calendar for the rest"
     ],
     "general": [
-      "Break the task into smaller, specific steps",
-      "Identify what resources or tools you need",
-      "Set a realistic deadline or time frame",
-      "Start with the easiest or most motivating step",
-      "Work on it for a set amount of time (e.g., 15 minutes)",
-      "Take breaks when needed",
-      "Celebrate small wins along the way"
+      "Pick up or open the first thing this needs",
+      "Write the smallest part you could do, in one line",
+      "Spend 5 minutes on that part only",
+      "If it is going well, take 5 more minutes",
+      "Note in one line where you stopped"
     ]
   },
   "wheel": {
@@ -480,5 +638,41 @@
     "hoursShort": "h",
     "minutesShort": "min",
     "secondsShort": "sec"
+  },
+  "account": {
+    "title": "Keep your plans",
+    "subtitle": "With an account your plans come with you to a new phone, and you can make more of them each day.",
+    "create": "Create an account",
+    "createShort": "Save my plans",
+    "guest": "Guest",
+    "checkEmail": "Check your inbox and open the link to finish. Your plans stay here in the meantime.",
+    "alreadyExists": "That account already exists. Plans made as a guest cannot be moved into it, so use another one to keep them.",
+    "doneTitle": "Your plans are safe",
+    "doneMessage": "You can now sign in on any device.",
+    "leaveTitle": "Delete your plans and leave?",
+    "leaveMessage": "You are using Minito without an account, so nobody could sign back in to these plans. Signing out deletes them for good.\n\nTo keep them, create an account first.",
+    "leaveConfirm": "Delete and leave",
+    "stay": "Stay"
+  },
+  "aiConsent": {
+    "title": "AI prepares your plan",
+    "message": "To make steps for your task, what you write is sent to OpenAI. If you get stuck on a step, that step and the reason you pick are sent too. Your name and email address are not. Without your permission, Minito works with general, ready-made steps.",
+    "changeLater": "You can change this any time under Privacy & Data.",
+    "allow": "Allow",
+    "decline": "Ready-made steps",
+    "notNow": "Not now",
+    "setting": "Personal plans with AI"
+  },
+  "passwordReset": {
+    "title": "Reset your password",
+    "subtitle": "We'll email you a code. With it you can choose a new password.",
+    "send": "Send code",
+    "codeTitle": "Check your email",
+    "codeSubtitle": "If {{email}} has an account, a code is on its way. It can take a few minutes, and it may land in spam.",
+    "codePlaceholder": "Code from the email",
+    "newPasswordPlaceholder": "New password",
+    "save": "Save and sign in",
+    "resend": "Send a new code",
+    "resendIn": "You can ask for a new code in {{seconds}} s"
   }
 }

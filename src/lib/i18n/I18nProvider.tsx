@@ -1,6 +1,6 @@
 import React, { useEffect, useState, ReactNode } from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import i18n, { initI18n } from './config';
+import i18n, { initI18n, saveLanguagePreference } from './config';
 import { I18nextProvider } from 'react-i18next';
 
 interface I18nProviderProps {
@@ -57,7 +57,6 @@ export function useChangeLanguage() {
   const changeLanguage = async (language: string) => {
     try {
       await i18n.changeLanguage(language);
-      const { saveLanguagePreference } = await import('./config');
       await saveLanguagePreference(language as any);
     } catch (error) {
       console.error('Failed to change language:', error);

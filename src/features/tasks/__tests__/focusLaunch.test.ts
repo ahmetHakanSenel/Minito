@@ -31,6 +31,12 @@ describe('focusRoute', () => {
       stoppingPoint: 'You can stop here.',
     });
   });
+
+  it('marks ready-made steps, so the screen can say they are not a plan for this task', () => {
+    expect(focusRoute(item, { readyMadeReason: 'noConsent' }).params).toMatchObject({
+      readyMadeReason: 'noConsent',
+    });
+  });
 });
 
 describe('historyRoute', () => {

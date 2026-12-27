@@ -1,48 +1,37 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { BlurView } from 'expo-blur';
-// The gesture-aware ScrollView lets a dial's drag win over the sheet's own scrolling.
-import { GestureHandlerRootView, ScrollView } from 'react-native-gesture-handler';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Clock, Music, Target, VolumeX, X } from 'lucide-react-native';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  BackHandler,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+  ScrollView,
+} from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { VolumeX, X } from 'lucide-react-native';
+import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { AUDIO_TRACKS, useAudioContext } from '../context';
+import { SoundArt } from '../components/audio/SoundArt';
+import { FittingScrollView } from '../components/layout/FittingScrollView';
 import { DurationWheels } from '../components/time/DurationWheels';
+import { useOfferEndAlert } from '../features/settings/useEndAlert';
+import { getPreferences, updatePreferences } from '../lib/storage/preferencesStore';
+import { formatWallClock } from '../lib/time/duration';
+import { useIs24Hour } from '../lib/time/useIs24Hour';
 import { haptics } from '../lib/ui/haptics';
 import { PRESS_SPRING } from '../lib/ui/motion';
-
-// ============================================================================
-// TYPES
-// ============================================================================
-
-export interface SessionConfig {
-  /** Whole seconds. */
-  durationSec: number;
-  /** Ambience for the session; `null` is silence. Already playing when the session starts. */
-  trackId: string | null;
-}
-
-export interface SessionSetupModalProps {
-  visible: boolean;
-  onClose: () => void;
-  taskTitle: string;
-  onStartSession: (config: SessionConfig) => void;
-}
+import { sessionSetup, useSessionSetup } from '../lib/ui/sessionSetup';
+import { useReveal } from '../lib/ui/useReveal';
 
 // ============================================================================
 // CONSTANTS
 // ============================================================================
 
 const PRESET_MINUTES = [15, 25, 45, 60];
-const DEFAULT_DURATION_SEC = 25 * 60;
 const MAX_HOURS = 4;
 // Shorter than this is a mis-scroll, not a focus session.
 const MIN_SESSION_SEC = 10;
@@ -57,7 +46,7 @@ function StartButton({ onPress, disabled }: { onPress: () => void; disabled: boo
   const buttonStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
-    <Animated.View style={buttonStyle}>
+    <Reanimated.View style={buttonStyle}>
       <TouchableOpacity
         onPressIn={() => {
           if (!disabled) scale.value = withSpring(0.96, PRESS_SPRING);
@@ -76,17 +65,11 @@ function StartButton({ onPress, disabled }: { onPress: () => void; disabled: boo
         accessibilityRole="button"
         accessibilityState={{ disabled }}
       >
-        <LinearGradient
-          colors={disabled ? ['#4B5563', '#374151'] : ['#8B5CF6', '#6D28D9']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.startButtonGradient}
-        >
-          <Target size={22} color="#FFFFFF" strokeWidth={2.5} />
-          <Text style={styles.startButtonText}>{t('session.start')}</Text>
-        </LinearGradient>
+        <Text style={[styles.startButtonText, disabled && styles.startButtonTextDisabled]}>
+          {t('session.start')}
+        </Text>
       </TouchableOpacity>
-    </Animated.View>
+    </Reanimated.View>
   );
 }
 
@@ -94,27 +77,47 @@ function StartButton({ onPress, disabled }: { onPress: () => void; disabled: boo
 // SESSION SETUP MODAL
 // ============================================================================
 
-export const SessionSetupModal: React.FC<SessionSetupModalProps> = ({
-  visible,
-  onClose,
-  taskTitle,
-  onStartSession,
-}) => {
+/**
+ * Built once, a moment after the planner, and merely shown on the tap. Three wheels are some
+ * hundred and twenty rows: created on the tap itself, they kept the finger waiting for a second.
+ */
+export function SessionSetupModal() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { currentTrack, isPlaying, beginAudioSession, setSessionTrack, endAudioSession } =
-    useAudioContext();
+  const { isOpen: visible, task } = useSessionSetup();
+  const progress = useReveal(visible);
+  const { currentTrack, isPlaying, beginSession, setSessionTrack, endSession } = useAudioContext();
 
-  const [durationSec, setDurationSec] = useState(DEFAULT_DURATION_SEC);
+  const [durationSec, setDurationSec] = useState(() => getPreferences().sessionSeconds);
+  // What the wheels show this very moment, one still spinning included: Start uses this, so
+  // nobody begins a session of a length they were not looking at.
+  const durationRef = useRef(durationSec);
+  const chooseDuration = useCallback((seconds: number) => {
+    durationRef.current = seconds;
+    setDurationSec(seconds);
+  }, []);
   const [trackId, setTrackId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const is24Hour = useIs24Hour();
+
+  // "Ends 14:35" has to stay true while the sheet is open.
+  useEffect(() => {
+    if (!visible) return;
+    const id = setInterval(() => setNow(Date.now()), 5_000);
+    return () => clearInterval(id);
+  }, [visible]);
 
   // Opening the sheet starts the audio session. The default ambience is whatever is already
   // playing, so a session begun mid-listening simply carries on without a gap.
   useEffect(() => {
+    // The wheels go back to the usual length while nobody is looking, not as the sheet opens.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a cancelled choice is dropped
+    chooseDuration(getPreferences().sessionSeconds);
     if (!visible) return;
-    beginAudioSession();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the sheet opens with defaults, not with the last session
-    setDurationSec(DEFAULT_DURATION_SEC);
+    beginSession();
+    setNow(Date.now());
     setTrackId(isPlaying ? (currentTrack?.id ?? null) : null);
     // Read once per opening: later changes are the user's own choices in this sheet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,9 +126,23 @@ export const SessionSetupModal: React.FC<SessionSetupModalProps> = ({
   const handleClose = useCallback(() => {
     haptics.tap();
     // Cancelled before starting: give the home screen its sound back.
-    void endAudioSession();
-    onClose();
-  }, [endAudioSession, onClose]);
+    void endSession();
+    sessionSetup.close();
+  }, [endSession]);
+
+  // The planner going away takes its sheet with it.
+  useEffect(() => sessionSetup.close, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!visible) return undefined;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        handleClose();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [handleClose, visible])
+  );
 
   const handleTrackSelect = useCallback(
     (next: string | null) => {
@@ -136,136 +153,154 @@ export const SessionSetupModal: React.FC<SessionSetupModalProps> = ({
     [setSessionTrack]
   );
 
-  const handlePreset = useCallback((minutes: number) => {
-    haptics.selection();
-    setDurationSec(minutes * 60);
-  }, []);
+  const handlePreset = useCallback(
+    (minutes: number) => {
+      haptics.selection();
+      chooseDuration(minutes * 60);
+    },
+    [chooseDuration]
+  );
 
-  const handleStart = useCallback(() => {
+  const offerEndAlert = useOfferEndAlert();
+  const isStartingRef = useRef(false);
+  const handleStart = useCallback(async () => {
+    const seconds = Math.max(MIN_SESSION_SEC, durationRef.current);
+    void updatePreferences({ sessionSeconds: seconds });
+    if (!task || isStartingRef.current) return;
+    // Asks once in the app's life, before the clock starts, so no session time is spent on it.
+    isStartingRef.current = true;
+    await offerEndAlert().catch(() => {});
+    isStartingRef.current = false;
     // The chosen ambience is already playing; the session keeps it until it ends.
-    onStartSession({ durationSec, trackId });
-  }, [durationSec, trackId, onStartSession]);
+    sessionSetup.close();
+    router.push({
+      pathname: '/timer',
+      params: { projectId: task.projectId, taskId: task.taskId, seconds: String(seconds) },
+    });
+  }, [offerEndAlert, router, task]);
 
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
   const isValid = durationSec >= MIN_SESSION_SEC;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      onRequestClose={handleClose}
+    <Animated.View
+      style={[styles.layer, { opacity: progress }]}
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? 'yes' : 'no-hide-descendants'}
+      accessibilityViewIsModal={visible}
     >
-      {/* On Android a Modal is its own window, outside the app's gesture root. */}
-      <GestureHandlerRootView style={styles.gestureRoot}>
-        <Animated.View entering={FadeIn.duration(200)} style={styles.overlay}>
-          <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-
-          <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}
+      <FittingScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 },
+        ]}
+      >
+        <Animated.View
+          style={[
+            styles.card,
+            { maxWidth: Math.min(width - 32, 520), transform: [{ translateY }] },
+          ]}
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.headerLeft}>
+              <Text style={styles.headerLabel}>{t('session.focusSession')}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={handleClose}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
             >
-              <Animated.View
-                entering={FadeInDown.delay(100).springify()}
-                style={[styles.card, { maxWidth: Math.min(width - 32, 520) }]}
-              >
-                {/* Header */}
-                <View style={styles.header}>
-                  <View style={styles.headerLeft}>
-                    <Target size={20} color="#8B5CF6" />
-                    <Text style={styles.headerLabel}>{t('session.focusSession')}</Text>
-                  </View>
+              <X size={24} color="rgba(255,255,255,0.5)" />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.taskTitle} numberOfLines={2}>
+            {task?.title}
+          </Text>
+
+          {/* Duration */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{t('session.duration')}</Text>
+            </View>
+
+            <View style={styles.presetRow}>
+              {PRESET_MINUTES.map((minutes) => {
+                const isActive = durationSec === minutes * 60;
+                return (
                   <TouchableOpacity
-                    onPress={handleClose}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    key={minutes}
+                    style={[styles.preset, isActive && styles.presetActive]}
+                    onPress={() => handlePreset(minutes)}
                     accessibilityRole="button"
-                    accessibilityLabel={t('common.close')}
+                    accessibilityState={{ selected: isActive }}
                   >
-                    <X size={24} color="rgba(255,255,255,0.5)" />
+                    <Text style={[styles.presetText, isActive && styles.presetTextActive]}>
+                      {t('session.durationOption', { count: minutes })}
+                    </Text>
                   </TouchableOpacity>
-                </View>
+                );
+              })}
+            </View>
 
-                <Text style={styles.taskTitle} numberOfLines={2}>
-                  {taskTitle}
-                </Text>
+            <View style={styles.wheels}>
+              <DurationWheels
+                value={durationSec}
+                onChange={chooseDuration}
+                onTurning={(seconds) => {
+                  durationRef.current = seconds;
+                }}
+                maxHours={MAX_HOURS}
+              />
+            </View>
+            <Text style={styles.hint}>
+              {isValid
+                ? t('focusMode.endsAt', {
+                    time: formatWallClock(new Date(now + durationSec * 1000), is24Hour),
+                  })
+                : t('session.minDuration')}
+            </Text>
+          </View>
 
-                {/* Duration */}
-                <View style={styles.section}>
-                  <View style={styles.sectionHeader}>
-                    <Clock size={18} color="rgba(255,255,255,0.5)" />
-                    <Text style={styles.sectionTitle}>{t('session.duration')}</Text>
-                  </View>
+          {/* Ambience */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{t('session.ambience')}</Text>
+            </View>
 
-                  <View style={styles.presetRow}>
-                    {PRESET_MINUTES.map((minutes) => {
-                      const isActive = durationSec === minutes * 60;
-                      return (
-                        <TouchableOpacity
-                          key={minutes}
-                          style={[styles.preset, isActive && styles.presetActive]}
-                          onPress={() => handlePreset(minutes)}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: isActive }}
-                        >
-                          <Text style={[styles.presetText, isActive && styles.presetTextActive]}>
-                            {t('session.durationOption', { count: minutes })}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  <View style={styles.wheels}>
-                    <DurationWheels
-                      value={durationSec}
-                      onChange={setDurationSec}
-                      maxHours={MAX_HOURS}
-                    />
-                  </View>
-                  {!isValid ? <Text style={styles.hint}>{t('session.minDuration')}</Text> : null}
-                </View>
-
-                {/* Ambience */}
-                <View style={styles.section}>
-                  <View style={styles.sectionHeader}>
-                    <Music size={18} color="rgba(255,255,255,0.5)" />
-                    <Text style={styles.sectionTitle}>{t('session.ambience')}</Text>
-                  </View>
-
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.trackRow}
-                  >
-                    <TrackChip
-                      label={t('session.mute')}
-                      active={trackId === null}
-                      onPress={() => handleTrackSelect(null)}
-                      icon={<VolumeX size={16} color="rgba(255,255,255,0.8)" />}
-                    />
-                    {AUDIO_TRACKS.map((track) => (
-                      <TrackChip
-                        key={track.id}
-                        label={t(`audio.tracks.${track.id}.name`)}
-                        active={trackId === track.id}
-                        onPress={() => handleTrackSelect(track.id)}
-                        icon={<View style={[styles.trackDot, { backgroundColor: track.color }]} />}
-                        accent={track.color}
-                      />
-                    ))}
-                  </ScrollView>
-                </View>
-
-                <StartButton onPress={handleStart} disabled={!isValid} />
-              </Animated.View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.trackRow}
+            >
+              <TrackChip
+                label={t('session.mute')}
+                active={trackId === null}
+                onPress={() => handleTrackSelect(null)}
+                icon={<VolumeX size={16} color="rgba(255,255,255,0.8)" />}
+              />
+              {AUDIO_TRACKS.map((track) => (
+                <TrackChip
+                  key={track.id}
+                  label={t(`audio.tracks.${track.id}.name`)}
+                  active={trackId === track.id}
+                  onPress={() => handleTrackSelect(track.id)}
+                  icon={<SoundArt track={track} size={24} radius={8} isPlaying={false} />}
+                  accent={track.color}
+                />
+              ))}
             </ScrollView>
-          </SafeAreaView>
+          </View>
+
+          <StartButton onPress={() => void handleStart()} disabled={!isValid} />
         </Animated.View>
-      </GestureHandlerRootView>
-    </Modal>
+      </FittingScrollView>
+    </Animated.View>
   );
-};
+}
 
 type TrackChipProps = {
   label: string;
@@ -297,34 +332,24 @@ function TrackChip({ label, active, onPress, icon, accent = '#8B5CF6' }: TrackCh
 // ============================================================================
 
 const styles = StyleSheet.create({
-  gestureRoot: {
-    flex: 1,
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
-  },
-  safeArea: {
-    flex: 1,
+  layer: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 200,
+    backgroundColor: 'rgba(3, 3, 10, 0.88)',
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingVertical: 16,
     paddingHorizontal: 16,
   },
   card: {
     width: '100%',
     alignSelf: 'center',
-    backgroundColor: 'rgba(30, 30, 46, 0.98)',
+    backgroundColor: '#1B1B27',
     borderRadius: 28,
     padding: 20,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
-    shadowColor: '#8B5CF6',
-    shadowOpacity: 0.2,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 10 },
   },
   header: {
     flexDirection: 'row',
@@ -340,7 +365,7 @@ const styles = StyleSheet.create({
   headerLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#8B5CF6',
+    color: 'rgba(255, 255, 255, 0.5)',
     letterSpacing: 1,
   },
   taskTitle: {
@@ -391,13 +416,13 @@ const styles = StyleSheet.create({
     color: '#C4B5FD',
   },
   wheels: {
-    marginTop: 16,
-    alignItems: 'center',
+    marginTop: 12,
   },
   hint: {
-    marginTop: 8,
-    fontSize: 12,
-    color: '#FCA5A5',
+    marginTop: 12,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+    color: 'rgba(255, 255, 255, 0.6)',
     textAlign: 'center',
   },
   trackRow: {
@@ -415,11 +440,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
   },
-  trackDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
   trackText: {
     fontSize: 13,
     fontWeight: '500',
@@ -431,31 +451,21 @@ const styles = StyleSheet.create({
   },
   startButton: {
     width: '100%',
+    minHeight: 58,
     borderRadius: 18,
-    overflow: 'hidden',
-    shadowColor: '#8B5CF6',
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
-  },
-  startButtonDisabled: {
-    opacity: 0.5,
-    shadowOpacity: 0,
-  },
-  startButtonGradient: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#8B5CF6',
+  },
+  startButtonDisabled: {
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+  },
+  startButtonTextDisabled: {
+    color: 'rgba(255, 255, 255, 0.4)',
   },
   startButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
     color: '#FFFFFF',
-    letterSpacing: 1,
   },
 });
-
-export default SessionSetupModal;

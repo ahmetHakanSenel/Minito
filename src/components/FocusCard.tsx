@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useCaps } from '../lib/i18n/caps';
 import { ArrowLeft, ArrowRight, Check, CircleCheck, Timer, TimerOff } from 'lucide-react-native';
 import Animated, {
   useSharedValue,
@@ -35,6 +36,10 @@ interface FocusCardProps {
   onToggleTimer?: () => void;
   isTimerOpen?: boolean;
   timerCompletionLoop?: boolean;
+  /** One kind sentence above the step, when it has just replaced one that did not work. */
+  note?: string;
+  /** The way out of a step that is not working. */
+  helpSlot?: React.ReactNode;
 }
 
 const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
@@ -55,8 +60,11 @@ export const FocusCard: React.FC<FocusCardProps> = ({
   onToggleTimer,
   isTimerOpen = false,
   timerCompletionLoop = false,
+  note,
+  helpSlot,
 }) => {
   const { t } = useTranslation();
+  const caps = useCaps();
   const actionScale = useSharedValue(1);
   const pulse = useSharedValue(0);
 
@@ -94,7 +102,7 @@ export const FocusCard: React.FC<FocusCardProps> = ({
           </View>
           <View style={styles.headerCopy}>
             <Text style={styles.eyebrow}>
-              {t('focus.step', { current: stepNumber, total: totalSteps })}
+              {caps(t('focus.step', { current: stepNumber, total: totalSteps }))}
             </Text>
             {step.difficulty ? (
               <Text style={styles.difficulty}>{t(`focus.difficulty.${step.difficulty}`)}</Text>
@@ -125,11 +133,12 @@ export const FocusCard: React.FC<FocusCardProps> = ({
         </View>
 
         <View style={styles.content}>
+          {note ? <Text style={styles.note}>{note}</Text> : null}
           <Text style={styles.title}>{step.title}</Text>
           {step.instruction ? <Text style={styles.instruction}>{step.instruction}</Text> : null}
           {stoppingPoint ? (
             <View style={styles.stoppingPoint}>
-              <Text style={styles.stoppingPointLabel}>{t('focus.stoppingPoint')}</Text>
+              <Text style={styles.stoppingPointLabel}>{caps(t('focus.stoppingPoint'))}</Text>
               <Text style={styles.stoppingPointText}>{stoppingPoint}</Text>
             </View>
           ) : null}
@@ -177,6 +186,8 @@ export const FocusCard: React.FC<FocusCardProps> = ({
             )}
           </AnimatedTouchableOpacity>
         </View>
+
+        {helpSlot}
       </AnimatedView>
     </AnimatedView>
   );
@@ -241,7 +252,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.7,
-    textTransform: 'uppercase',
   },
   difficulty: {
     color: 'rgba(255,255,255,0.38)',
@@ -263,6 +273,12 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: 28,
     paddingBottom: 24,
+  },
+  note: {
+    color: '#C4B5FD',
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 14,
   },
   title: {
     color: '#FFFFFF',
@@ -290,7 +306,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
-    textTransform: 'uppercase',
     marginBottom: 5,
   },
   stoppingPointText: {

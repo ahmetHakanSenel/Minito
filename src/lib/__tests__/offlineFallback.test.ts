@@ -29,6 +29,15 @@ describe('categorizeTask', () => {
     }
   });
 
+  // "Evi topla" is the example on the home screen itself.
+  it('tells tidying up from a meeting, a gathering and a sum', () => {
+    expect(categorizeTask('Evi topla')).toBe(TaskCategory.CLEANING);
+    expect(categorizeTask('Odamı toplamak istiyorum')).toBe(TaskCategory.CLEANING);
+    expect(categorizeTask('Toplantı notlarını yaz')).toBe(TaskCategory.WORK);
+    expect(categorizeTask('Ailece toplanacağız')).not.toBe(TaskCategory.CLEANING);
+    expect(categorizeTask('Toplam gideri bul')).not.toBe(TaskCategory.CLEANING);
+  });
+
   // JavaScript lowercases `I` to `i`, which is right for English and wrong for Turkish, where
   // the pair is `I`/`ı`. "SINAV" used to become "sinav" and stop matching "sınav".
   it('reads capitals in both alphabets', () => {

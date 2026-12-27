@@ -5,6 +5,7 @@ import {
   guardMethod,
   jsonResponse,
 } from '../_shared/http.ts';
+import type { ProviderAccess } from '../break-task/providers.ts';
 import {
   type AlertState,
   evaluate,
@@ -28,6 +29,8 @@ export type OpsAlertsDeps = {
   webhookUrl: string | null;
   webhookFormat: WebhookFormat;
   snapshot: () => Promise<Snapshot>;
+  /** null: no OpenAI key is configured. */
+  checkAccess: (() => Promise<ProviderAccess>) | null;
   loadState: () => Promise<AlertState[]>;
   saveState: (states: AlertState[]) => Promise<void>;
   send: (url: string, body: unknown) => Promise<void>;
@@ -61,7 +64,17 @@ export function createOpsAlertsHandler(deps: OpsAlertsDeps): (req: Request) => P
     }
 
     try {
-      const results = evaluate(await deps.snapshot());
+      const [current, access] = await Promise.all([
+        deps.snapshot(),
+        // Failing to ask is not an answer, and must not stop the other rules.
+        deps.checkAccess
+          ? deps.checkAccess().catch((error) => {
+              deps.log('warn', 'ops_alerts.access_check_failed', { error: describeError(error) });
+              return null;
+            })
+          : null,
+      ]);
+      const results = evaluate(current, access);
       const firing = results.filter((result) => result.firing).map((result) => result.rule);
 
       if (!deps.webhookUrl) {

@@ -1,91 +1,94 @@
-import React, { useEffect } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  Easing,
-  withDelay,
-  cancelAnimation,
-} from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
+import { usePathname } from 'expo-router';
 import { useAuroraContext } from '../lib/aurora';
+import { DRIFT_CYCLE_MS, DRIFT_STEPS_PER_SECOND, inSteps, wave } from '../lib/aurora/wave';
 
-const AnimatedView = Animated.createAnimatedComponent(View);
+const PULSE_CYCLE_MS = 2400;
+
+/**
+ * React Native's own animations on purpose, not Reanimated's: with the native driver they set the
+ * view's opacity and position directly. Reanimated commits a new view tree for each step, which is
+ * fine for a gesture and far too much for something that never ends.
+ */
+function createLights() {
+  const drift = new Animated.Value(0);
+  const pulse = new Animated.Value(0);
+  const pulseStrength = new Animated.Value(0);
+
+  const opacity = (breath: ReturnType<typeof wave>, peak: number) =>
+    Animated.add(
+      drift.interpolate(breath),
+      Animated.multiply(pulseStrength, pulse.interpolate(wave(0, peak)))
+    );
+
+  return {
+    drift,
+    pulse,
+    pulseStrength,
+    primaryStyle: {
+      opacity: opacity(wave(0.32, 0.48, { repeats: 2 }), 0.24),
+      transform: [
+        { translateX: drift.interpolate(wave(0, 30)) },
+        { translateY: drift.interpolate(wave(0, 25, { offset: 0.92 })) },
+        { scale: 1.08 },
+      ],
+    },
+    anchorStyle: {
+      opacity: opacity(wave(0.28, 0.42, { repeats: 2, offset: 0.88 }), 0.2),
+      transform: [
+        { translateX: drift.interpolate(wave(0, -28, { offset: 0.86 })) },
+        { translateY: drift.interpolate(wave(0, -22, { offset: 0.8 })) },
+        { scale: 1.08 },
+      ],
+    },
+  };
+}
 
 export const AuroraBackground: React.FC = () => {
   const { width, height } = useWindowDimensions();
   const { isCompletionPulse } = useAuroraContext();
+  const reducedMotion = useReducedMotion();
+  // The timer covers it with solid black, possibly for hours: nothing should move under there.
+  const isCovered = usePathname() === '/timer';
+  const [{ drift, pulse, pulseStrength, primaryStyle, anchorStyle }] = useState(createLights);
 
-  // Primary Blob (Violet/Purple) - Top-Left
-  const primaryOpacity = useSharedValue(0.32);
-
-  // Anchor Blob (Dark Blue) - Bottom-Right
-  const anchorOpacity = useSharedValue(0.28);
-
-  // Breathing drift - very slow, lava lamp effect
-  const primaryDriftX = useSharedValue(0);
-  const primaryDriftY = useSharedValue(0);
-  const anchorDriftX = useSharedValue(0);
-  const anchorDriftY = useSharedValue(0);
-
-  // Normal breathing animation
+  // The slow drift and breathing, always on.
   useEffect(() => {
-    if (isCompletionPulse) return; // Don't set normal animation during completion
+    if (reducedMotion || isCovered) return undefined;
+    const loop = Animated.loop(
+      Animated.timing(drift, {
+        toValue: 1,
+        duration: DRIFT_CYCLE_MS,
+        easing: inSteps(DRIFT_CYCLE_MS, DRIFT_STEPS_PER_SECOND),
+        useNativeDriver: true,
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [drift, reducedMotion, isCovered]);
 
-    // Breathing effect - extremely slow pulse (8-12s), lava lamp feel
-    const breathe = { duration: 10000, easing: Easing.inOut(Easing.ease) };
-    primaryOpacity.value = withRepeat(withTiming(0.48, breathe), -1, true);
-    anchorOpacity.value = withDelay(2000, withRepeat(withTiming(0.42, breathe), -1, true));
-
-    // Very slow drift - lava lamp movement (15-20s cycles)
-    const lavaDrift = { duration: 18000, easing: Easing.inOut(Easing.ease) };
-    primaryDriftX.value = withRepeat(withTiming(30, lavaDrift), -1, true);
-    primaryDriftY.value = withDelay(3000, withRepeat(withTiming(25, lavaDrift), -1, true));
-    anchorDriftX.value = withDelay(5000, withRepeat(withTiming(-28, lavaDrift), -1, true));
-    anchorDriftY.value = withDelay(7000, withRepeat(withTiming(-22, lavaDrift), -1, true));
-  }, [
-    anchorDriftX,
-    anchorDriftY,
-    anchorOpacity,
-    isCompletionPulse,
-    primaryDriftX,
-    primaryDriftY,
-    primaryOpacity,
-  ]);
-
-  // Completion pulse - faster, more intense
+  // A finished plan makes the light pulse faster. It fades in and out over the breathing.
   useEffect(() => {
-    if (isCompletionPulse) {
-      // Cancel normal animations
-      cancelAnimation(primaryOpacity);
-      cancelAnimation(anchorOpacity);
-
-      // Fast, intense pulse for completion
-      const completionPulse = { duration: 1200, easing: Easing.inOut(Easing.sin) };
-      primaryOpacity.value = withRepeat(withTiming(0.7, completionPulse), -1, true);
-      anchorOpacity.value = withRepeat(withTiming(0.6, completionPulse), -1, true);
-    }
-  }, [anchorOpacity, isCompletionPulse, primaryOpacity]);
-
-  const primaryStyle = useAnimatedStyle(() => ({
-    opacity: primaryOpacity.value,
-    transform: [
-      { translateX: primaryDriftX.value },
-      { translateY: primaryDriftY.value },
-      { scale: 1.08 },
-    ],
-  }));
-
-  const anchorStyle = useAnimatedStyle(() => ({
-    opacity: anchorOpacity.value,
-    transform: [
-      { translateX: anchorDriftX.value },
-      { translateY: anchorDriftY.value },
-      { scale: 1.08 },
-    ],
-  }));
+    if (!isCompletionPulse || reducedMotion) return undefined;
+    const loop = Animated.loop(
+      Animated.timing(pulse, {
+        toValue: 1,
+        duration: PULSE_CYCLE_MS,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    const fade = (toValue: number) =>
+      Animated.timing(pulseStrength, { toValue, duration: 500, useNativeDriver: true });
+    loop.start();
+    fade(1).start();
+    return () => {
+      fade(0).start(() => loop.stop());
+    };
+  }, [isCompletionPulse, pulse, pulseStrength, reducedMotion]);
 
   const blobSize = {
     width: width * 0.9,
@@ -100,7 +103,7 @@ export const AuroraBackground: React.FC = () => {
       </Svg>
 
       {/* Primary Blob (Violet/Purple) - Top-Left, bleeding in from off-screen */}
-      <AnimatedView
+      <Animated.View
         style={[
           styles.cluster,
           {
@@ -134,10 +137,10 @@ export const AuroraBackground: React.FC = () => {
           <Rect width="100%" height="100%" fill="url(#primary1)" />
           <Rect width="100%" height="100%" fill="url(#primary2)" />
         </Svg>
-      </AnimatedView>
+      </Animated.View>
 
       {/* Anchor Blob (Dark Blue) - Bottom-Right */}
-      <AnimatedView
+      <Animated.View
         style={[
           styles.cluster,
           {
@@ -166,7 +169,7 @@ export const AuroraBackground: React.FC = () => {
           <Rect width="100%" height="100%" fill="url(#anchor1)" />
           <Rect width="100%" height="100%" fill="url(#anchor2)" />
         </Svg>
-      </AnimatedView>
+      </Animated.View>
     </View>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Animated, { ZoomIn, FadeIn } from 'react-native-reanimated';
 import { SuccessIcon } from '../src/components';
 import { BreakdownFeedback } from '../src/features/tasks/ui/BreakdownFeedback';
-import { getRandomSuccessMessage } from '../src/lib/SuccessMessages';
+import { goHome } from '../src/lib/ui/navigation';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
 const AnimatedText = Animated.createAnimatedComponent(Text);
@@ -14,24 +14,24 @@ const AnimatedText = Animated.createAnimatedComponent(Text);
 export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/RouteErrorBoundary';
 
 export default function SuccessScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{
     totalSteps: string;
     input: string;
     requestId?: string;
+    example?: string;
   }>();
   // A malformed param must not reach the copy as "NaN steps".
   const totalSteps = Number.parseInt(params.totalSteps ?? '', 10) || 0;
 
-  // Get random success message based on current language (creates novelty for ADHD engagement)
-  const successMessage = useMemo(() => {
-    const currentLanguage = (i18n.language || 'en').split('-')[0] as 'en' | 'tr';
-    return getRandomSuccessMessage(currentLanguage);
-  }, [i18n.language]);
+  // Not the same sentence every time, and none of them a cheer: it says what is true now.
+  const lines = t('success.lines', { returnObjects: true }) as string[];
+  const [pick] = useState(() => Math.random());
+  const line = lines[Math.floor(pick * lines.length)];
 
   const handleGoHome = () => {
-    router.replace('/');
+    goHome(router);
   };
 
   return (
@@ -49,50 +49,39 @@ export default function SuccessScreen() {
         }}
       >
         <View className="flex-1 justify-center items-center px-6">
-          {/* Large, Glowing Lucide Icon - Zoom In with Spring */}
+          {/* The mark arrives first; the rest follows quickly, so the way on is never kept waiting */}
           <AnimatedView
             entering={ZoomIn.springify().damping(12).mass(0.8).stiffness(150)}
-            className="mb-8"
+            style={{ marginBottom: 48 }}
           >
-            <SuccessIcon
-              iconName={successMessage.icon}
-              color={successMessage.color}
-              size={80}
-              animated={false}
-            />
+            <SuccessIcon />
           </AnimatedView>
 
           {/* Motivational text - Fades in after icon */}
           <AnimatedText
-            entering={FadeIn.delay(300).springify().damping(12).mass(0.8).stiffness(150)}
+            entering={FadeIn.delay(60).duration(220)}
             className="text-textMain text-3xl font-bold text-center mb-4"
           >
-            {successMessage[i18n.language?.split('-')[0] === 'tr' ? 'tr' : 'en']}
+            {line}
           </AnimatedText>
-          <AnimatedText
-            entering={FadeIn.delay(500).springify().damping(12).mass(0.8).stiffness(150)}
-            className="text-textMuted text-lg text-center mb-2"
-          >
-            {t('success.subtitle', { count: totalSteps })}
-          </AnimatedText>
-          {params.input && (
+          {params.input && totalSteps > 0 ? (
             <AnimatedText
-              entering={FadeIn.delay(700).springify().damping(12).mass(0.8).stiffness(150)}
-              className="text-textMuted text-base text-center mb-8"
+              entering={FadeIn.delay(120).duration(220)}
+              className="text-textMuted text-lg text-center"
             >
-              “{params.input}”
+              {t('success.subtitle', { count: totalSteps, title: params.input })}
             </AnimatedText>
-          )}
+          ) : null}
 
-          <AnimatedView
-            entering={FadeIn.delay(900).springify().damping(12).mass(0.8).stiffness(150)}
-          >
+          <AnimatedView entering={FadeIn.delay(180).duration(220)} style={{ marginTop: 32 }}>
             <TouchableOpacity
               onPress={handleGoHome}
               className="bg-primary rounded-2xl py-4 px-8 mb-8"
               accessibilityRole="button"
             >
-              <Text className="text-white text-lg font-semibold">{t('success.breakAnother')}</Text>
+              <Text className="text-white text-lg font-semibold">
+                {t(params.example ? 'success.writeOwn' : 'success.breakAnother')}
+              </Text>
             </TouchableOpacity>
           </AnimatedView>
 

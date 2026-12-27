@@ -1,6 +1,11 @@
 import { readJson, removeJson, writeJson } from '../../../lib/storage/jsonStore';
 import { EMPTY_PLANNER_STATE, selectProjects } from '../model';
-import { createPlannerPersister, importLegacyProjects, loadPlannerState } from '../plannerStorage';
+import {
+  clearPlannerState,
+  createPlannerPersister,
+  importLegacyProjects,
+  loadPlannerState,
+} from '../plannerStorage';
 import { isPermanent } from '../plannerRemote';
 
 jest.mock('../../../lib/storage/jsonStore', () => ({
@@ -104,6 +109,16 @@ describe('persister', () => {
     expect(mockedWrite.mock.calls.map(([, state]) => (state as { clock: number }).clock)).toEqual([
       1, 3,
     ]);
+  });
+});
+
+describe('a deleted account', () => {
+  it('is not written back by a sync that finishes afterwards', async () => {
+    const persister = createPlannerPersister('deleted-user');
+    await clearPlannerState('deleted-user');
+    await persister.save(EMPTY_PLANNER_STATE);
+
+    expect(mockedWrite).not.toHaveBeenCalled();
   });
 });
 

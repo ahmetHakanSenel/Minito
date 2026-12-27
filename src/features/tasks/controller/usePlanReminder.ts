@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useDialog } from '../../../components/feedback/Dialog';
+import { scheduleReminder } from '../../../lib/notifications/reminder';
+import {
+  arrivesOnTime,
+  notificationAccess,
+  requestNotificationAccess,
+} from '../../../lib/notifications/sessionEnd';
+import {
+  clearPlanReminder,
+  readPlanReminder,
+  setPlanReminder,
+} from '../../../lib/reminders/planReminder';
+import { isSameDay } from '../../../lib/reminders/reminderTimes';
+import type { ActiveSession } from '../../../lib/storage/activeSessionStore';
+import { trackUsage } from '../../../lib/usage/usageEvents';
+import { useOfferOnTime } from '../../settings/useEndAlert';
+
+type Due = { at: number; isToday: boolean };
+const dueAt = (at: number): Due => ({ at, isToday: isSameDay(at, Date.now()) });
+
+/** The reminder of the plan on the home screen: when it is due, and setting or removing it. */
+export function usePlanReminder(plan: ActiveSession | null) {
+  const { t } = useTranslation();
+  const dialog = useDialog();
+  const offerOnTime = useOfferOnTime();
+  const [isAvailable, setAvailable] = useState(false);
+  const [due, setDue] = useState<Due | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const read = async () => {
+      const access = await notificationAccess();
+      const at = plan ? await readPlanReminder(plan) : null;
+      if (cancelled) return;
+      setAvailable(access !== 'unavailable');
+      setDue(at !== null && at > Date.now() ? dueAt(at) : null);
+    };
+    read().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [plan]);
+
+  // The phone keeps an alarm as loose as it was when it was set, so one that was made before the
+  // person allowed exact ones is made again as they come back from the settings.
+  const dueMs = due?.at;
+  useEffect(() => {
+    if (!dueMs || arrivesOnTime()) return undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !arrivesOnTime() || dueMs <= Date.now()) return;
+      subscription.remove();
+      scheduleReminder(dueMs).catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [dueMs]);
+
+  const set = useCallback(
+    async (at: number) => {
+      if (!plan) return;
+      const access = await notificationAccess();
+      if (access === 'blocked') {
+        const goThere = await dialog.confirm({
+          title: t('notifications.blockedTitle'),
+          message: t('notifications.blockedText'),
+          confirmLabel: t('notifications.openSettings'),
+          cancelLabel: t('common.cancel'),
+        });
+        if (goThere) await Linking.openSettings();
+        return;
+      }
+      if (access !== 'granted' && !(await requestNotificationAccess())) return;
+      await setPlanReminder(plan, at);
+      setDue(dueAt(at));
+      void trackUsage('reminder_set');
+      await offerOnTime();
+    },
+    [dialog, offerOnTime, plan, t]
+  );
+
+  const remove = useCallback(async () => {
+    setDue(null);
+    await clearPlanReminder();
+  }, []);
+
+  return { isAvailable, due, set, remove };
+}

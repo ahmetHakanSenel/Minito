@@ -1,7 +1,11 @@
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { requestAppleCredential } from '../../data/auth/appleAuth';
 import { requestGoogleCredential } from '../../data/auth/googleAuth';
-import { BackendUnavailableError, getSupabase } from '../../data/supabase/client';
+import {
+  BackendUnavailableError,
+  createRecoveryClient,
+  getSupabase,
+} from '../../data/supabase/client';
 import { authRepository } from '../authRepository';
 
 jest.mock('../../data/supabase/client', () => {
@@ -13,6 +17,10 @@ jest.mock('../../data/supabase/client', () => {
       signInWithIdToken: jest.fn(),
       signOut: jest.fn(),
       updateUser: jest.fn(),
+      signInAnonymously: jest.fn(),
+      linkIdentity: jest.fn(),
+      refreshSession: jest.fn(),
+      resetPasswordForEmail: jest.fn(),
       onAuthStateChange: jest.fn(),
     },
   };
@@ -20,8 +28,10 @@ jest.mock('../../data/supabase/client', () => {
     BackendUnavailableError,
     isBackendConfigured: true,
     getSupabase: jest.fn(() => client),
+    createRecoveryClient: jest.fn(),
   };
 });
+jest.mock('../../data/auth/guestAuth', () => ({ isGuestSignInEnabled: jest.fn() }));
 jest.mock('../../data/auth/googleAuth', () => ({
   isGoogleSignInAvailable: jest.fn(),
   requestGoogleCredential: jest.fn(),
@@ -143,5 +153,171 @@ describe('authRepository provider flows', () => {
       token: 'apple-id-token',
       nonce: 'raw-nonce',
     });
+  });
+});
+
+describe('authRepository guests', () => {
+  it('says so when the server does not let guests in', async () => {
+    auth.signInAnonymously.mockResolvedValue(
+      respond({
+        data: {},
+        error: new AuthApiError('disabled', 422, 'anonymous_provider_disabled'),
+      })
+    );
+    await expect(authRepository.signInAsGuest()).rejects.toMatchObject({
+      code: 'guest_unavailable',
+    });
+  });
+
+  // One request is one transaction on the server. As two, a password refused at the second
+  // would leave an account with an address and no way in.
+  it('upgrades in a single request, on the same user', async () => {
+    auth.updateUser.mockResolvedValue(
+      respond({ data: { user: { id: 'g', is_anonymous: false } }, error: null })
+    );
+    auth.refreshSession.mockResolvedValue(respond({ data: {}, error: null }));
+
+    await expect(authRepository.upgradeGuestWithEmail('a@b.co', 'secret1', 'Ada')).resolves.toEqual(
+      { needsEmailConfirmation: false }
+    );
+    expect(auth.updateUser).toHaveBeenCalledTimes(1);
+    expect(auth.updateUser).toHaveBeenCalledWith({
+      email: 'a@b.co',
+      password: 'secret1',
+      data: { display_name: 'Ada' },
+    });
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('is still a success when only the token refresh fails', async () => {
+    auth.updateUser.mockResolvedValue(
+      respond({ data: { user: { id: 'g', is_anonymous: false } }, error: null })
+    );
+    auth.refreshSession.mockRejectedValue(new Error('offline'));
+    await expect(authRepository.upgradeGuestWithEmail('a@b.co', 'secret1', 'Ada')).resolves.toEqual(
+      { needsEmailConfirmation: false }
+    );
+  });
+
+  it('reports a pending confirmation while the user is still a guest', async () => {
+    auth.updateUser.mockResolvedValue(
+      respond({ data: { user: { id: 'g', is_anonymous: true } }, error: null })
+    );
+    await expect(authRepository.upgradeGuestWithEmail('a@b.co', 'secret1', 'Ada')).resolves.toEqual(
+      { needsEmailConfirmation: true }
+    );
+  });
+
+  it('links Google to the guest instead of switching to another user', async () => {
+    mockedRequestGoogle.mockResolvedValue({ token: 'id-token' } as never);
+    auth.linkIdentity.mockResolvedValue(
+      respond({ data: {}, error: new AuthApiError('taken', 422, 'identity_already_exists') })
+    );
+    await expect(authRepository.linkGoogle()).rejects.toMatchObject({
+      code: 'user_already_exists',
+    });
+    expect(auth.linkIdentity).toHaveBeenCalledWith({ provider: 'google', token: 'id-token' });
+    expect(auth.signInWithIdToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('authRepository password reset', () => {
+  const recoveryAuth = {
+    verifyOtp: jest.fn(),
+    updateUser: jest.fn(),
+    signOut: jest.fn(),
+  };
+  const ok = { data: {}, error: null };
+
+  beforeEach(() => {
+    jest.mocked(createRecoveryClient).mockReturnValue(respond({ auth: recoveryAuth }));
+    recoveryAuth.verifyOtp.mockResolvedValue(ok);
+    recoveryAuth.updateUser.mockResolvedValue(ok);
+    recoveryAuth.signOut.mockResolvedValue({ error: null });
+    auth.signInWithPassword.mockResolvedValue(respond(ok));
+  });
+
+  it('asks for the code to be sent', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue(respond(ok));
+
+    await authRepository.requestPasswordReset('ask@b.co');
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('ask@b.co');
+  });
+
+  it('saves the password, ends every old session, and only then signs in', async () => {
+    await authRepository.resetPassword('order@b.co', '123456', 'new-secret');
+
+    expect(recoveryAuth.verifyOtp).toHaveBeenCalledWith({
+      email: 'order@b.co',
+      token: '123456',
+      type: 'recovery',
+    });
+    expect(recoveryAuth.updateUser).toHaveBeenCalledWith({ password: 'new-secret' });
+    expect(recoveryAuth.signOut).toHaveBeenCalledWith({ scope: 'global' });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'order@b.co',
+      password: 'new-secret',
+    });
+    const [savedAt, endedAt, signedInAt] = [
+      recoveryAuth.updateUser,
+      recoveryAuth.signOut,
+      auth.signInWithPassword,
+    ].map((step) => step.mock.invocationCallOrder[0] ?? 0);
+    expect(savedAt).toBeLessThan(endedAt ?? 0);
+    expect(endedAt).toBeLessThan(signedInAt ?? 0);
+  });
+
+  it('does not touch the password when the code is wrong', async () => {
+    recoveryAuth.verifyOtp.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Token has expired or is invalid', 403, 'otp_expired'),
+    });
+
+    await expect(
+      authRepository.resetPassword('wrong@b.co', '000000', 'new-secret')
+    ).rejects.toMatchObject({ code: 'invalid_code' });
+    expect(recoveryAuth.updateUser).not.toHaveBeenCalled();
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('lets a turned down password be corrected without spending a second code', async () => {
+    recoveryAuth.updateUser.mockResolvedValueOnce({
+      data: {},
+      error: new AuthApiError('Password is too weak', 422, 'weak_password'),
+    });
+
+    await expect(
+      authRepository.resetPassword('weak@b.co', '123456', '123456')
+    ).rejects.toMatchObject({ code: 'weak_password' });
+    await authRepository.resetPassword('weak@b.co', '123456', 'better-secret');
+
+    expect(recoveryAuth.verifyOtp).toHaveBeenCalledTimes(1);
+    expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts the password they already had', async () => {
+    recoveryAuth.updateUser.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Same password', 422, 'same_password'),
+    });
+
+    await expect(
+      authRepository.resetPassword('same@b.co', '123456', 'old-secret')
+    ).resolves.toBeUndefined();
+  });
+
+  it('only signs in on the next try when the connection dropped after saving', async () => {
+    auth.signInWithPassword.mockResolvedValueOnce(
+      respond({ data: {}, error: new AuthRetryableFetchError('Failed to fetch', 0) })
+    );
+
+    await expect(
+      authRepository.resetPassword('drop@b.co', '123456', 'new-secret')
+    ).rejects.toMatchObject({ code: 'network' });
+    await authRepository.resetPassword('drop@b.co', '123456', 'new-secret');
+
+    expect(recoveryAuth.verifyOtp).toHaveBeenCalledTimes(1);
+    expect(recoveryAuth.updateUser).toHaveBeenCalledTimes(1);
+    expect(auth.signInWithPassword).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,8 +1,9 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import { getSupabase } from '../data/supabase/client';
 import type { Tables } from '../data/supabase/database.types';
-import { breakTask } from '../lib/api/breakTask';
+import { breakTask, type BreakdownSource, type PlanLimit } from '../lib/api/breakTask';
 import { normalizeSteps, type BreakdownStep } from '../lib/breakdownSteps';
+import { getOfflineFallbackSteps } from '../lib/offlineFallback';
 import { FallbackReason } from '../safety';
 
 export type TaskBreakdown = {
@@ -23,12 +24,19 @@ export type BreakdownContent = Pick<
   'title' | 'empathyBridge' | 'firstStepHook' | 'stoppingPoint' | 'steps'
 >;
 
+/**
+ * Why someone got ready-made steps: the model could not be reached or did not deliver, or they
+ * have not allowed their text to be sent to it.
+ */
+export type ReadyMadeReason = 'unavailable' | 'noConsent';
+
 export type BreakdownOutcome =
   | {
       status: 'ready';
       content: BreakdownContent;
       saved: TaskBreakdown | null;
-      isOffline: boolean;
+      /** Set when these are general steps rather than a plan for this task. */
+      readyMadeReason: ReadyMadeReason | null;
       /** Tracing id of the analytics row behind this breakdown, for the feedback loop. */
       requestId: string | null;
     }
@@ -37,7 +45,8 @@ export type BreakdownOutcome =
    * person shown crisis support; any other refusal gets a plain explanation instead.
    */
   | { status: 'flagged'; crisis: boolean }
-  | { status: 'failed'; reason: FallbackReason };
+  /** `limit` comes with RATE_DOWN, when the person's own allowance has run out. */
+  | { status: 'failed'; reason: FallbackReason; limit?: PlanLimit };
 
 export type TaskRepositoryErrorCode = 'unavailable' | 'unknown';
 
@@ -153,6 +162,11 @@ async function save(content: BreakdownContent): Promise<TaskBreakdown> {
   return toTaskBreakdown(data);
 }
 
+function readyMadeReasonFor(source: BreakdownSource): ReadyMadeReason | null {
+  if (source === 'withheld') return 'noConsent';
+  return source === 'offline' || source === 'fallback' ? 'unavailable' : null;
+}
+
 async function breakDown(input: string): Promise<BreakdownOutcome> {
   const title = input.trim();
   const result = await breakTask(title);
@@ -162,7 +176,11 @@ async function breakDown(input: string): Promise<BreakdownOutcome> {
     // it is a far smaller mistake than withholding it from someone who did.
     return result.fallbackReason === FallbackReason.CONTENT_FLAGGED
       ? { status: 'flagged', crisis: result.crisis !== false }
-      : { status: 'failed', reason: result.fallbackReason };
+      : {
+          status: 'failed',
+          reason: result.fallbackReason,
+          ...(result.limit ? { limit: result.limit } : {}),
+        };
   }
 
   const content: BreakdownContent = {
@@ -172,22 +190,34 @@ async function breakDown(input: string): Promise<BreakdownOutcome> {
     stoppingPoint: result.stoppingPoint ?? null,
     steps: result.steps,
   };
-  const isOffline = result.source === 'offline';
+  const readyMadeReason = readyMadeReasonFor(result.source);
   const requestId = result.requestId ?? null;
 
   // Offline steps and the server's deterministic fallback are generic, so they are not worth
   // keeping in history.
-  if (isOffline || result.source === 'fallback') {
-    return { status: 'ready', content, saved: null, isOffline, requestId };
+  if (readyMadeReason) {
+    return { status: 'ready', content, saved: null, readyMadeReason, requestId };
   }
 
   // History is a convenience: a failed save must never stop the user from starting.
   try {
-    return { status: 'ready', content, saved: await save(content), isOffline, requestId };
+    return { status: 'ready', content, saved: await save(content), readyMadeReason, requestId };
   } catch (error) {
     console.warn('Failed to save task breakdown:', error);
-    return { status: 'ready', content, saved: null, isOffline, requestId };
+    return { status: 'ready', content, saved: null, readyMadeReason, requestId };
   }
+}
+
+/** General-purpose steps made on the phone, for when a plan of one's own is not available. */
+function readyMade(input: string): BreakdownContent {
+  const title = input.trim();
+  return {
+    title,
+    empathyBridge: null,
+    firstStepHook: null,
+    stoppingPoint: null,
+    steps: getOfflineFallbackSteps(title),
+  };
 }
 
 /**
@@ -203,6 +233,16 @@ async function recordProgress(id: string, completedStepCount: number): Promise<v
     .update({ completed_step_count: completedStepCount })
     .eq('id', id)
     .lt('completed_step_count', completedStepCount);
+  if (error) {
+    throw toRepositoryError(error);
+  }
+}
+
+/** Saves the plan as it now stands, after a step was replaced by smaller ones. */
+async function updateSteps(id: string, steps: BreakdownStep[]): Promise<void> {
+  const { error } = await table()
+    .update({ steps: toStepRows(steps) })
+    .eq('id', id);
   if (error) {
     throw toRepositoryError(error);
   }
@@ -230,7 +270,9 @@ export const taskRepository = {
   listRecent,
   listPage,
   breakDown,
+  readyMade,
   recordProgress,
+  updateSteps,
   markCompleted,
   remove,
 };

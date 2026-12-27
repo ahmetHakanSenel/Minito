@@ -202,7 +202,7 @@ describe('taskRepository.breakDown', () => {
 
     const outcome = await taskRepository.breakDown('Clean the kitchen');
 
-    expect(outcome).toMatchObject({ status: 'ready', saved: null, isOffline: true });
+    expect(outcome).toMatchObject({ status: 'ready', saved: null, readyMadeReason: 'unavailable' });
     expect(mockedFrom).not.toHaveBeenCalled();
   });
 
@@ -211,7 +211,7 @@ describe('taskRepository.breakDown', () => {
 
     const outcome = await taskRepository.breakDown('Clean the kitchen');
 
-    expect(outcome).toMatchObject({ status: 'ready', saved: null, isOffline: false });
+    expect(outcome).toMatchObject({ status: 'ready', saved: null, readyMadeReason: 'unavailable' });
     expect(mockedFrom).not.toHaveBeenCalled();
   });
 
@@ -231,7 +231,7 @@ describe('taskRepository.breakDown', () => {
 
     expect(outcome).toMatchObject({
       status: 'ready',
-      isOffline: false,
+      readyMadeReason: null,
       // Carried through so the finished session can be scored against this exact request.
       requestId: 'req-1',
       content: { title: 'Clean the kitchen', stoppingPoint: 'You can stop here.' },
@@ -277,6 +277,17 @@ describe('progress', () => {
     expect(builder.update).toHaveBeenCalledWith({ completed_step_count: 3 });
     expect(builder.eq).toHaveBeenCalledWith('id', 'task-1');
     expect(builder.lt).toHaveBeenCalledWith('completed_step_count', 3);
+  });
+
+  it('saves a changed plan in the shape the rows use', async () => {
+    const builder = mockQuery({ data: null, error: null });
+
+    await taskRepository.updateSteps('task-1', [cupStep]);
+
+    expect(builder.update).toHaveBeenCalledWith({
+      steps: [expect.objectContaining({ id: 'step-1', estimated_minutes: 2 })],
+    });
+    expect(builder.eq).toHaveBeenCalledWith('id', 'task-1');
   });
 
   it('records the first completion and ignores any repeat of it', async () => {

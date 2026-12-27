@@ -174,6 +174,37 @@ export function createProject(
   return { state: next, projectId };
 }
 
+/** Adds a task to the end of a live project. Unchanged state when there is nothing valid to add. */
+export function addTask(
+  state: PlannerState,
+  projectId: string,
+  title: string,
+  newId: () => string,
+  now: string
+): PlannerState {
+  const project = state.projects[projectId];
+  const clean = cleanTitle(title, TITLE_LIMITS.task);
+  if (!project || project.deletedAt || !clean) return state;
+
+  const positions = Object.values(state.tasks)
+    .filter((task) => task.projectId === projectId)
+    .map((task) => task.position);
+  return write(
+    state,
+    'task',
+    {
+      id: newId(),
+      projectId,
+      title: clean,
+      isCompleted: false,
+      position: Math.max(-1, ...positions) + 1,
+      clientUpdatedAt: now,
+      deletedAt: null,
+    },
+    true
+  );
+}
+
 export function setTaskCompleted(
   state: PlannerState,
   taskId: string,

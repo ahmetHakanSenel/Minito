@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useCaps } from '../../../lib/i18n/caps';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check } from 'lucide-react-native';
 import Animated, {
@@ -68,6 +69,7 @@ function ActiveDot() {
 
 export function BreakdownProgress() {
   const { t } = useTranslation();
+  const caps = useCaps();
   const [activeStage, setActiveStage] = useState(0);
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export function BreakdownProgress() {
       style={styles.container}
       accessibilityLiveRegion="polite"
     >
-      <Text style={styles.title}>{t('tasks.progress.title')}</Text>
+      <Text style={styles.title}>{caps(t('tasks.progress.title'))}</Text>
 
       {STAGES.map((stage, index) => {
         const isDone = index < activeStage;
@@ -130,7 +132,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.45)',
     fontSize: 11,
     fontWeight: '600',
-    textTransform: 'uppercase',
     letterSpacing: 1.5,
     marginBottom: 12,
   },

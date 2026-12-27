@@ -1,6 +1,9 @@
 import React from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { Linking, View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { getLocales } from 'expo-localization';
+import { Phone } from 'lucide-react-native';
+import { crisisLineFor } from '../safety/crisisLines';
 import { PanicKit as PanicKitType } from '../safety/emergencyService';
 
 interface PanicKitProps {
@@ -9,6 +12,7 @@ interface PanicKitProps {
 
 export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
   const { t } = useTranslation();
+  const line = crisisLineFor(getLocales()[0]?.regionCode);
 
   const headline = panicKit.headline || t('panic.headline');
   const description = t('panic.description', {
@@ -25,8 +29,27 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
         <Text className="text-textMuted text-base">{description}</Text>
       </View>
 
+      {line && (
+        <TouchableOpacity
+          onPress={() => {
+            // Opens the dialler with the number in it; the person decides whether to call.
+            Linking.openURL(`tel:${line.phone}`).catch(() => {});
+          }}
+          accessibilityRole="button"
+          className="bg-primary rounded-2xl p-5 mb-6 flex-row items-center"
+        >
+          <Phone size={24} color="#FFFFFF" strokeWidth={2} />
+          <View className="ml-4 flex-1">
+            <Text className="text-white text-lg font-bold">
+              {t('panic.callLine', { number: line.display })}
+            </Text>
+            <Text className="text-white text-sm">{line.name}</Text>
+          </View>
+        </TouchableOpacity>
+      )}
+
       {panicKit.steps.map((step, index) => (
-        <View key={step.id} className="bg-surface rounded-2xl p-5 mb-4 border border-gray-800">
+        <View key={step.id} className="bg-surface rounded-2xl p-5 mb-4 border border-white/10">
           <View className="flex-row items-start mb-3">
             <View className="bg-primary rounded-full w-8 h-8 items-center justify-center mr-3">
               <Text className="text-white font-bold text-sm">{index + 1}</Text>
@@ -47,7 +70,7 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
         </View>
       ))}
 
-      <View className="mt-4 p-4 bg-surface rounded-xl border border-gray-800">
+      <View className="mt-4 p-4 bg-surface rounded-xl border border-white/10">
         <Text className="text-textMuted text-sm text-center">{footer}</Text>
       </View>
     </ScrollView>

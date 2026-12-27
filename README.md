@@ -44,7 +44,7 @@ History, progress and the project planner sync across devices, and keep working 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/numbers-en-dark.svg">
-    <img src="docs/assets/numbers-en-light.svg" alt="Verified in CI: 374 automated tests across 3 suites, 20 of 60 parallel calls granted under a quota of 20, 25 threats modeled each tied to a test, zero lint warnings. Offline AI baseline over 20 tasks: 20 of 20 valid on the first try and language-matched, 6.5 s p95 model latency" width="100%">
+    <img src="docs/assets/numbers-en-light.svg" alt="Verified in CI: 582 automated tests across 3 suites, 20 of 60 parallel calls granted under a quota of 20, 31 threats modeled each tied to a test, zero lint warnings. Offline AI baseline over 20 tasks: 20 of 20 valid on the first try and language-matched, 4.0 s p95 model latency" width="100%">
   </picture>
 </p>
 
@@ -60,13 +60,13 @@ tested, and how it would be operated.
 
 | Claim | Evidence |
 | ----- | -------- |
-| **Concurrent requests cannot exceed the configured quota**, and cycling accounts does not reset it | [`014_atomic_rate_limits.sql`](supabase/migrations/014_atomic_rate_limits.sql). The database suite fires 60 parallel calls at a quota of 20 and gets exactly 20 grants |
+| **Concurrent requests cannot exceed the configured quota**, and cycling accounts does not reset it | [`019_layered_quotas.sql`](supabase/migrations/019_layered_quotas.sql) and [`quota.ts`](supabase/functions/break-task/quota.ts). The database suite fires 60 parallel calls at a quota of 20 and gets exactly 20 grants |
 | **The model is untrusted in both directions** | [`pipeline.ts`](supabase/functions/break-task/pipeline.ts): a data fence that tags cannot break, a zod contract, one repair, a deterministic fallback |
 | **Every request-path rule is tested without a network** | [`handler.ts`](supabase/functions/break-task/handler.ts) takes its side effects as dependencies; [`handler.test.ts`](supabase/functions/break-task/handler.test.ts) covers auth, ordering, fail-open and error paths |
 | **Offline-first sync that survives stale devices** | [`syncEngine.ts`](src/features/planner/syncEngine.ts) and [`016_planner_sync.sql`](supabase/migrations/016_planner_sync.sql): idempotent pushes, tombstones, a server-side guard against stale writes |
 | **RLS and grants are verified, not assumed** | Migrations run on real Postgres with Supabase's default grants reproduced ([`bootstrap.sql`](supabase/tests/bootstrap.sql)). Schema-wide checks fail on any table without RLS or any function without a pinned `search_path` |
 | **The system is operable** | [`RUNBOOK.md`](docs/RUNBOOK.md): SLOs, an error budget, log events, alert rules, playbooks, expand/contract deploys. The SQL behind it runs in CI |
-| **Security is reasoned about** | [`THREAT_MODEL.md`](docs/THREAT_MODEL.md): 25 threats, each mapped to its control and to the test that proves it, plus accepted risks with revisit triggers |
+| **Security is reasoned about** | [`THREAT_MODEL.md`](docs/THREAT_MODEL.md): 31 threats, each mapped to its control and to the test that proves it, plus accepted risks with revisit triggers |
 | **Prompt changes are judged by measurement** | [`scripts/eval.ts`](scripts/eval.ts) and a committed [baseline](docs/eval/README.md#baseline) |
 
 ---
@@ -100,11 +100,12 @@ tested, and how it would be operated.
 | Stage | What happens |
 | ----- | ------------ |
 | **Gatekeeping** | Readiness is checked first (`503`), so the anonymous health probe sees a misconfigured deployment. Then the JWT (`401`), then the body: read no further than 16 KB (`413`), and validated with the task trimmed before its length is checked (`400`) |
-| **Moderation and quota** | They run in parallel. Safety outranks quota. Only self-harm is answered with crisis support; anything else moderation flags is refused plainly. The user quota is checked before the IP quota, so a request refused for its account never spends a shared, partly caller-supplied IP budget. Both fail open, and every failure is logged |
+| **Moderation and quota** | They run in parallel. Safety outranks quota. Only self-harm is answered with crisis support; anything else moderation flags is refused plainly. A request has to fit the budgets of its account, its device, its network and the whole system; all are charged together or none is. Both fail open, and every failure is logged |
 | **Fence** | Every `<` and `>` in user text becomes `‹ ›`. Stripping tag names is not enough: removing them once can assemble a new tag (`</task_</task_input>input>`) |
 | **Generate** | Provider JSON mode, 9 s per call, and one retry on network errors or 5xx. A `429` is never retried |
 | **Validate and repair** | A zod contract: 3–7 steps, a first step that is `easy`, 1–10 minutes each. A failing reply gets exactly one repair. The issues are rewritten so they never quote model output into logs |
 | **Fallback** | A deterministic plan, validated at module load. A broken fallback fails the deploy, not a user |
+| **Stuck on a step** | The same path, with a contract of its own: the person says why they stopped, and that one step is replaced by 2–3 smaller ones. It has its own daily allowance, so asking for help never costs a plan |
 
 **Which language a plan comes back in.** The task decides: someone writing in English inside a
 Turkish app gets an English plan. When the task is too short to tell — "kargo", "taxes" — the
@@ -122,8 +123,8 @@ writes only to the caller's own row.
 
 **Offline evaluation.** A fixed set of 20 Turkish and English tasks runs through the real pipeline,
 so a prompt or model change is judged by measurement rather than by impression. The committed
-`gpt-4o-mini` baseline: 20/20 valid on the first try, 20/20 in the right language, model latency
-p50 3.5 s and p95 6.5 s, under one cent for the whole run. Twenty tasks is a smoke test, not a
+`gpt-6-luna` baseline: 20/20 valid on the first try, 20/20 in the right language, model latency
+p50 2.8 s and p95 4.0 s, under one cent for the whole run. Twenty tasks is a smoke test, not a
 benchmark — it is there to catch a regression, and it is small enough to say so.
 
 ---
@@ -201,13 +202,17 @@ analysis is in [`THREAT_MODEL.md`](docs/THREAT_MODEL.md).
 - **Authenticated AI only.**
   - Quotas are atomic, and they are not tied to accounts, so deleting and re-creating an account
     does not reset them.
+  - Guests can start without an account. They are real users with a real JWT, on tighter limits
+    that follow the device, so reinstalling the app does not start a new allowance.
 - **No text at rest where it is not needed.**
   - The request log keeps an HMAC of each task, never its text. The text itself is stored only
     where the person needs it back — their own history and planner — behind RLS that limits every
     row to its owner, and it goes with the account.
   - Logs carry ids, counts and durations.
-  - An IP is kept only as an HMAC inside a quota counter. Unused personal data (IP columns,
-    guest ids) was removed from the schema.
+  - An IP or a device id is kept only as an HMAC inside a quota counter, and the device id is
+    already hashed before it leaves the phone. Unused personal data was removed from the schema.
+  - Focus history and the unfinished session are stored per account on the device, so two people
+    sharing a phone do not see each other's.
 - **Authenticated, crash-safe session storage.**
   - XChaCha20-Poly1305 (AEAD) with a fresh key and nonce per write; the key stays in the
     Keychain or Keystore.
@@ -219,7 +224,7 @@ analysis is in [`THREAT_MODEL.md`](docs/THREAT_MODEL.md).
   - Each attempt uses a fresh 256-bit nonce. Apple receives only its SHA-256, and Supabase checks
     the raw value against the token, so a captured token cannot be replayed.
 - **Privacy rights.**
-  - Export covers the account, the history, the planner and the AI request log.
+  - Export covers the account, the history, the planner, the AI request log and the usage events.
   - Deleting the account removes the server data by cascade and the device copy too.
   - Telemetry expires after 90 days.
 
@@ -229,9 +234,9 @@ analysis is in [`THREAT_MODEL.md`](docs/THREAT_MODEL.md).
 
 | Suite | Tests | What it proves |
 | ----- | ----: | -------------- |
-| App (Jest) | 241 | The planner model, sync engine and scheduler; the API client's degradation per status; session storage that rejects tampering and survives crashes; the Apple nonce; the duration wheel, pickup detection and audio fade arithmetic; locale parity, including every static `t()` key |
-| Edge functions (Deno) | 97 | Request-path ordering and failure rules, the AI contract and repair, which language a plan comes back in, provider timeouts and retries, moderation fail-open, Auth outage handling, alert rules and notification transitions |
-| Database (Postgres) | 36 | Cross-user RLS, grants under Supabase's defaults, quota concurrency, cascades, planner sync guards, schema-wide invariants, the runbook's SQL |
+| App (Jest) | 391 | The planner model, sync engine and scheduler; the API client's degradation per status; session storage that rejects tampering and survives crashes; the Apple nonce; duration, desk clock, pickup detection and audio fade arithmetic; locale parity, including every static `t()` key |
+| Edge functions (Deno) | 132 | Request-path ordering and failure rules, the AI contract and repair, which language a plan comes back in, provider timeouts and retries, moderation fail-open, Auth outage handling, alert rules and notification transitions |
+| Database (Postgres) | 59 | Cross-user RLS, grants under Supabase's defaults, quota concurrency, cascades, planner sync guards, schema-wide invariants, the runbook's SQL |
 | Schema drift | | The committed TypeScript types equal what the migrations produce |
 | Secrets | | gitleaks over the full git history |
 
@@ -251,17 +256,21 @@ one made it fail:
 were written only after the AI call. Parallel requests could not see each other, and the rows
 cascaded away with the account. One `INSERT … ON CONFLICT DO UPDATE` removes the race, and a
 table with no link to users removes the reset. A fixed window can let twice the limit through at a
-boundary; for a budget guard, that is worth one row and one statement per caller.
+boundary; for a budget guard, that is worth one row per budget.
 
 **Why does the handler take its dependencies as an argument?** It makes the ordering rules
-testable: safety before quota, the user's quota before the IP's, readiness before auth. Those are
+testable: safety before quota, every budget or none, readiness before auth. Those are
 the rules that matter most and break most easily in a refactor.
 
-**Why is the user quota checked before the IP quota?** Each check spends a unit as it passes, so
-the first one is spent even when the second refuses. The IP bucket is shared by everyone behind
-an address, and the address is partly caller-supplied. Checked first, it could be emptied for free
-by an account that had already used up its own quota and kept naming someone else's address.
-Checked second, it is only ever spent by requests that will be served.
+**Why not simply limit by IP address?** Because an address is not a person. A family shares one
+behind its router, and a mobile operator puts many strangers behind one. The earlier limit of 40 an
+hour per address would have had neighbours locking each other out. The tight limits now sit on the
+account and the device, and the network budget is only a loose ceiling against scripts.
+
+**Why are all budgets charged together?** Checked one after the other, the first is spent even when
+the second refuses. A crowded network would then eat someone's daily allowance and give nothing
+back, and an account with nothing left could keep draining a budget it shares. One function locks
+every counter in a fixed order, so it cannot deadlock, and charges all of them or none.
 
 **Why do quota and moderation fail open?** A database hiccup should not lock out someone who is
 already struggling to start. Each failure is logged at a level that can page, and the provider's
@@ -284,11 +293,13 @@ alert that cries wolf teaches people to ignore alerts.
 **Why no always-on status indicator?** For this audience, a blinking status pill is noise. The app
 probes quietly and speaks only when something is down.
 
-**Why does the duration wheel not model its own momentum?** It used to: a spring settle, a
-hand-rolled fling target, an endless strip translated on the UI thread. Every platform gesture it
-reimplemented was one more thing to get subtly wrong on a device it had not been tuned on. It is
-now a snapping scroll view, which costs nothing visually and ages with the OS instead of against
-it.
+**Why is the duration wheel someone else's?** It was hand-made three times: a spring settle, a
+hand-rolled fling target, then a snapping scroll view with its own ideas about touches and echoes.
+Every platform gesture it reimplemented was one more thing to feel wrong on a real phone. It is now
+[`@quidone/react-native-wheel-picker`](https://github.com/quidone/react-native-wheel-picker), which
+leaves the movement to the platform's own scrolling. What stays here is what is Minito's: three
+wheels in one window, a tick you can feel, and Start using the number you were looking at even
+while the wheel still turns.
 
 </details>
 
@@ -326,7 +337,7 @@ The last three are deliberate. Each is recorded in the
 | App | Expo SDK 57, React Native 0.86, React 19.2, TypeScript 6 (strict), Expo Router 6, Reanimated 4, Skia, expo-audio |
 | Backend | Supabase Auth, Postgres (RLS, `pg_cron`, `pg_net`), Deno Edge Functions |
 | Security | XChaCha20-Poly1305 via `@noble/ciphers`, Keychain/Keystore via `expo-secure-store`, HMAC-SHA256, nonce-bound Apple sign-in |
-| AI | OpenAI `gpt-4o-mini` or Gemini, switchable by secret; OpenAI moderation |
+| AI | OpenAI `gpt-6-luna` or Gemini, switchable by secret; OpenAI moderation |
 | Quality | Jest, Deno test, `node:test` on Postgres, ESLint (zero warnings), Prettier |
 | Operations | Structured JSON logs, SQL SLIs and error budget, `ops-alerts`, Sentry (opaque ids only) |
 | CI | GitHub Actions: app, edge functions, database with type drift, gitleaks; Dependabot |
@@ -349,8 +360,9 @@ supabase/
   functions/ops-alerts/           SLO rules and notification transitions
   functions/delete-user/          right to erasure
   functions/export-user-data/     right of access
-  migrations/                     001–018
+  migrations/                     001–020
   tests/                          database suite and the Supabase bootstrap
+modules/exact-alarms/             Android: may this app ring to the second, and the page that allows it
 scripts/                          evaluation harness, brand and README artwork
 docs/                             RUNBOOK, THREAT_MODEL, ops SQL, evaluation set and baseline
 ```

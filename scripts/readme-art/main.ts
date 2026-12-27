@@ -1,5 +1,5 @@
 import { Resvg } from 'npm:@resvg/resvg-js@2.6.2';
-import { MARK_PATH, SPARK_PATH } from '../build-brand-assets.ts';
+import { MARK_BOUNDS, MARK_PATH, MARK_STROKE, STAR_PATH } from '../../src/components/brand/mark.ts';
 import {
   type Anchor,
   GlyphSheet,
@@ -148,11 +148,11 @@ const escapeXml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function mark(f: Figure, x: number, y: number, size: number) {
-  // The mark's outline spans 19.5–111 × 10–100.5 in its 120 grid.
-  const scale = size / 91.5;
-  f.add(`<g transform="translate(${r(x - 19.5 * scale)} ${r(y - 10 * scale)}) scale(${r(scale)})">
-  <path d="${MARK_PATH}" fill="none" stroke="${f.t.accent}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="${SPARK_PATH}" fill="${f.t.accent}"/>
+  const { left, top, bottom } = MARK_BOUNDS;
+  const scale = size / (bottom - top);
+  f.add(`<g transform="translate(${r(x - left * scale)} ${r(y - top * scale)}) scale(${r(scale)})">
+  <path d="${MARK_PATH}" fill="none" stroke="${f.t.accent}" stroke-width="${MARK_STROKE}" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${STAR_PATH}" fill="${f.t.accent}"/>
 </g>`);
 }
 

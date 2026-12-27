@@ -13,12 +13,17 @@ import { FloatingAudioButton } from '../src/components/audio';
 import { AuroraProvider } from '../src/lib/aurora';
 import { AudioProvider } from '../src/context';
 import { ProjectProvider } from '../src/context/ProjectContext';
+import { useRestoreRunningSession } from '../src/features/planner/useRestoreRunningSession';
+import { keepQuietInForeground } from '../src/lib/notifications/sessionEnd';
 import { initSentry } from '../src/lib/monitoring/sentry';
+import { setChimeEnabled } from '../src/lib/audio/chime';
 import { loadPreferences } from '../src/lib/storage/preferencesStore';
+import { useUsageReports } from '../src/lib/usage/useUsageReports';
 import { setHapticsEnabled } from '../src/lib/ui/haptics';
 import '../global.css';
 
 initSentry();
+keepQuietInForeground();
 
 // NativeWind's runtime registers a style handler for every React Native component it knows,
 // including the deprecated `SafeAreaView`, and merely reading that export prints a deprecation
@@ -33,6 +38,8 @@ SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const { session, isInitializing } = useAuth();
   const isSignedIn = session !== null;
+  useRestoreRunningSession(isSignedIn && !isInitializing);
+  useUsageReports(session?.user.id ?? null);
 
   useEffect(() => {
     if (!isInitializing) {
@@ -54,10 +61,12 @@ function RootNavigator() {
         <Stack.Screen name="success" />
         <Stack.Screen name="panic" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="planner" />
+        <Stack.Screen name="timer" options={{ gestureEnabled: false }} />
         <Stack.Screen name="sounds" />
         <Stack.Screen name="stats" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="privacy" />
+        <Stack.Screen name="account" />
         <Stack.Screen name="history" />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
@@ -74,9 +83,12 @@ export default function RootLayout() {
     if (Platform.OS === 'android') {
       NavigationBar.setStyle('light');
     }
-    // Until this resolves haptics stay on, which is also the default.
+    // Until this resolves both stay on, which is also the default.
     loadPreferences()
-      .then((preferences) => setHapticsEnabled(preferences.haptics))
+      .then((preferences) => {
+        setHapticsEnabled(preferences.haptics);
+        setChimeEnabled(preferences.chime);
+      })
       .catch(() => {});
   }, []);
 

@@ -1,7 +1,7 @@
 # Runbook
 
 How Minito's backend is expected to behave, how to tell when it does not, and what to do about
-it. The queries referenced as **Q1–Q7** live in [`ops/telemetry-queries.sql`](./ops/telemetry-queries.sql)
+it. The queries referenced as **Q1–Q10** live in [`ops/telemetry-queries.sql`](./ops/telemetry-queries.sql)
 and run in the Supabase SQL editor. CI runs every one of them against the current schema, so they
 stay valid as the schema changes.
 
@@ -41,7 +41,7 @@ How the targets were chosen:
 
 - **Availability, 99%.** The app degrades to offline steps, so an outage costs the quality of
   the plan, not the function. A tighter target would mostly measure the model provider's own SLA.
-- **Latency, 12 s.** The offline evaluation measured p95 model time at 6.5 s for one call. 12 s
+- **Latency, 12 s.** The offline evaluation measured p95 model time at 4.0 s for one call. 12 s
   leaves room for a retry, but not for a repair round-trip on top of a slow first call. That case
   is rare, and the 17 s budget still ends it inside the client's limit.
 - **Model response rate, 97%.** This counts where a plan came from, not how good it was: a
@@ -61,12 +61,13 @@ Every server log line is one JSON object with `level` and `event`. `break-task` 
 
 | Event | Level | Meaning | Action |
 | ----- | ----- | ------- | ------ |
-| `break_task.completed` | info / warn | A plan was returned. `warn` when `source` is `repaired` or `fallback` | Watch the warn ratio (Q1) |
+| `break_task.completed` | info / warn | A plan was returned, or, when `stuck_reason` is set, smaller steps for one step. `warn` when `source` is `repaired` or `fallback` | Watch the warn ratio (Q1) |
 | `break_task.ai_attempt_failed` | warn | One provider call failed or timed out | Expected occasionally. A burst means the playbook [Provider outage](#provider-outage) |
 | `break_task.ai_budget_exhausted` | warn | No time left for another attempt | Same as above |
 | `break_task.ai_down` | warn | The provider never answered; the user got `503` | [Provider outage](#provider-outage) |
-| `break_task.rate_limited` | warn | A quota refused a request (`scope`: `ip` or `user`) | [Quota pressure](#quota-pressure) |
+| `break_task.rate_limited` | warn; error for `system` | A budget refused a request. `scope` is `account`, `device`, `network` or `system`; `limit` names it | [Quota pressure](#quota-pressure) |
 | `break_task.quota_check_failed` | error | The quota check errored and the request was allowed | [Quota check failing](#quota-check-failing) |
+| `break_task.quota_refund_failed` | warn | A request produced no plan, and the person's allowance could not be given back | None, unless it repeats: then check the database |
 | `break_task.moderation_skipped` | warn | Moderation did not run (`reason`: `timeout`, `http_429`, ...) | [Moderation degraded](#moderation-degraded) |
 | `break_task.moderation_unconfigured` | error | No moderation key, and unmoderated serving is not allowed | Set `OPENAI_API_KEY` |
 | `break_task.provider_unconfigured` | error | `AI_PROVIDER` names no provider with a key | Fix the secrets |
@@ -92,6 +93,11 @@ live in [`rules.ts`](../supabase/functions/ops-alerts/rules.ts), and Deno tests 
 | `latency` | Under 90% of plans arrived within 12 s, last hour | 20 plans | Ticket |
 | `error_budget` | More failures than the 99% SLO allows, last 28 days | 100 requests | Ticket; freeze prompt and model changes |
 | `spend` | Today's tokens exceed 3 × the 7-day daily average | 50 000 tokens | Ticket |
+| `system_quota` | 80% of the daily system budget, or of the guests' share of it, is used | None | Page |
+| `provider_access` | OpenAI refuses the key, billing stopped it, or the model is not available | None | Page |
+
+`provider_access` asks OpenAI directly on every run, without generating anything, because the other
+rules need traffic. In October 2026 the key expired and nobody noticed for ten weeks.
 
 The minimum samples keep a quiet hour from paging anyone: at three requests, one failure reads
 as 67% availability.
@@ -150,8 +156,9 @@ To switch delivery off again, unset `ALERT_WEBHOOK_URL`. The schedule can stay i
 **Symptoms:** `ai_down` and `ai_attempt_failed` rise, and Q2 `available` drops.
 
 1. Check the provider's status page. Look at `error` in `ai_attempt_failed`: `TimeoutError` means
-   the provider is slow, `OpenAI API error: 5xx` means it is down, and `429` means our quota is
-   exhausted.
+   the provider is slow, `OpenAI API error: 5xx` means it is down, `401` means the key is wrong or
+   has expired, `404` means the model was retired, and `429` means a limit or the credit ran out.
+   A rejection that will not pass on its own is logged with `rejected: true`, at error level.
 2. Switch provider without a code change:
    `npx supabase secrets set AI_PROVIDER=gemini`, then redeploy `break-task` so every isolate
    picks it up. Moderation keeps running on the OpenAI key.
@@ -177,12 +184,22 @@ or `helpful_rate` falling in Q7.
 
 **Symptoms:** `rate_limited` rises.
 
-- Q6 splits it by scope. Many `ip` rows at the limit while the `user` count is flat means one
-  address is cycling accounts. That is the quota doing its job.
-- If real users are being refused, raise the limit in `RATE_LIMITS`
-  (`supabase/functions/break-task/handler.ts`) and deploy.
-- To lift one counter immediately, delete its row:
-  `DELETE FROM public.rate_limits WHERE identifier = 'user:<uuid>';`
+Every limit is defined in `RATE_LIMITS` (`supabase/functions/break-task/quota.ts`). Q6 repeats them
+and shows how many counters are full.
+
+| `scope` | What the user sees | What it means |
+| ------- | ------------------ | ------------- |
+| `account`, `device` | A dialog that says when plans open again and offers ready-made steps | Normal use of the allowance |
+| `network` | Offline steps | One address sent a great deal. If `guestDeviceDay` is flat, it is inventing devices |
+| `system` | Offline steps, **for everyone** | The daily ceiling on the bill was reached. Act today |
+
+- **`system` is reached.** Compare with Q1. If real use has grown, raise `systemDay` and
+  `guestSystemDay` and deploy. If it is abuse, turn off anonymous sign-ins in the Supabase dashboard
+  (Authentication → Providers): the app stops offering guest access without a new release, and
+  account holders are not affected.
+- **Real users are refused.** Raise the limit that Q6 names and deploy.
+- **To lift one counter now,** delete its row. An account's is keyed by user id:
+  `DELETE FROM public.rate_limits WHERE identifier = 'accountDay:<uuid>';`
 
 ### Quota check failing
 
@@ -192,7 +209,7 @@ The quota fails open, so while this lasts, spend is limited only by the provider
 limit.
 
 1. Check database health in the Supabase dashboard. `error` holds the PostgREST code:
-   `PGRST202` means `check_and_consume_quota` is missing, so migration 014 was not applied.
+   `PGRST202` means `consume_quotas` is missing, so migration 019 was not applied.
 2. If the outage continues, set a hard monthly spend limit on the provider account. That limit is
    the backstop for exactly this case.
 
@@ -222,11 +239,32 @@ previous commit and deploy again.
 **Migrations** only go forward. Before a migration that drops data (015 is one), take a backup or
 note the point-in-time-recovery timestamp.
 
+**Do not run `supabase db push` on the live project** while `supabase migration list --linked` shows
+an empty remote column. Earlier migrations were applied by hand, so the CLI believes none was, and
+would run all of them again. Apply a single file instead, inside `BEGIN; … COMMIT;`, with
+`npx supabase db query --linked -f <file>`.
+
+`ops-alerts` has its own secret instead of a JWT, so it must always be deployed with
+`--no-verify-jwt`.
+
 A migration that removes something the running function still uses must ship in three steps:
 
 1. **Expand.** Apply a migration that only adds (014 adds the quota table and function).
 2. **Deploy** the function that uses the new objects and stops using the old ones.
 3. **Contract.** Apply the migration that removes the old objects (015 drops the old columns).
+
+**Guest access** goes live in this order, and each step is safe to stop at:
+
+1. Apply migration 019. The running function does not use it yet.
+2. Deploy `break-task`, then `ops-alerts`. Until then guests would be held to the account limits,
+   and nobody would be told that the daily ceiling is near.
+3. Schedule `cleanup-stale-guests` (below).
+4. Turn on anonymous sign-ins (Authentication → Providers), and CAPTCHA protection with it. Email
+   sign-up is open to scripts in the same way, so the limits only bound the damage without it.
+5. Look at the anonymous sign-in rate limit (Authentication → Rate Limits). It starts at 30 an hour
+   per address, which a busy mobile network can reach.
+
+The app reads the setting from Auth, so the guest button appears by itself after step 4.
 
 After a deploy:
 
@@ -254,6 +292,8 @@ Retention and cleanup are plain SQL functions, scheduled with `pg_cron`:
 SELECT cron.schedule('cleanup-old-tasks', '0 3 * * *', 'SELECT public.cleanup_old_tasks();');
 SELECT cron.schedule('cleanup-rate-limits', '17 * * * *', 'SELECT public.cleanup_rate_limits();');
 SELECT cron.schedule('cleanup-planner-tombstones', '40 3 * * *', 'SELECT public.cleanup_planner_tombstones();');
+SELECT cron.schedule('cleanup-stale-guests', '30 3 * * *', 'SELECT public.cleanup_stale_guests();');
+SELECT cron.schedule('cleanup-usage-events', '50 3 * * *', 'SELECT public.cleanup_usage_events();');
 ```
 
 To confirm they are in place, and running:
@@ -277,7 +317,7 @@ the two drift apart; change them together.
 | ------ | -------- | ------- |
 | `HMAC_SECRET` | Yes | Key for every stored hash; the function refuses to start without it |
 | `OPENAI_API_KEY` | Unless `ALLOW_UNMODERATED=true` | Plan generation with OpenAI, and moderation whichever provider writes the plan |
-| `AI_PROVIDER`, `OPENAI_MODEL`, `GEMINI_API_KEY`, `GEMINI_MODEL` | No | Provider and model selection |
+| `AI_PROVIDER`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`, `GEMINI_API_KEY`, `GEMINI_MODEL` | No | Provider and model selection. Effort is `none` (default), `low`, `medium` or `high` |
 | `ALLOW_UNMODERATED` | No | `true` serves requests without moderation; otherwise a deployment without an OpenAI key answers `503 MOD_DOWN` |
 | `OPS_ALERTS_SECRET`, `ALERT_WEBHOOK_URL`, `ALERT_WEBHOOK_FORMAT` | No | [Alert delivery](#alert-delivery) |
 
@@ -288,6 +328,29 @@ Rotation:
 | `OPENAI_API_KEY` / `GEMINI_API_KEY` | Create a new key, `supabase secrets set`, redeploy, revoke the old key | None |
 | `HMAC_SECRET` | `supabase secrets set`, redeploy | Hashes of older rows no longer match new ones, so dedup and per-IP counters restart. Nothing else reads them |
 | Service role key | Roll it in the dashboard; the platform re-injects it | None for the functions |
+
+### Password reset e-mail
+
+The app asks for a code from the e-mail, not for a link, and hides the feature until
+`EXPO_PUBLIC_PASSWORD_RESET_ENABLED=true` is set in the build. Set it only after all of this:
+
+1. Custom SMTP is configured. The built-in sender is limited to two messages an hour and only
+   delivers to members of the project's team.
+2. The **Reset password** template shows `{{ .Token }}` and no link. The default template only has
+   a link, which this app cannot open.
+3. The code expires within an hour or less, and the per-address send limit is on.
+4. One reset has been done on a phone with a real mailbox: ask for a code, mistype it once, choose
+   a new password, and check that a second signed-in phone is signed out.
+
+### Crisis lines
+
+`src/safety/crisisLines.ts` holds one support line per region. Each was read on the organisation's
+own website on 26 December 2026: [988 (US)](https://988lifeline.org/),
+[9-8-8 (Canada)](https://988.ca/),
+[Samaritans (UK and Ireland)](https://www.samaritans.org/how-we-can-help/contact-samaritan/),
+[Lifeline (Australia)](https://www.lifeline.org.au/) and [1737 (New Zealand)](https://1737.org.nz/).
+Read them again before each store release and before adding a country. Find A Helpline is not
+linked: its terms do not allow references from a commercial app without permission.
 
 ### Planner sync problems
 
@@ -312,5 +375,6 @@ instead (`src/features/planner/__tests__`, and the planner block of `database.te
 - **Retention:** Once scheduled (see [Scheduled jobs](#scheduled-jobs)):
   - `cleanup_old_tasks()` deletes request telemetry older than 90 days.
   - `cleanup_planner_tombstones()` purges planner deletions after 30 days.
+  - `cleanup_stale_guests()` deletes guest accounts, with all their data, after 90 days without use.
 - **Planner:** It is part of the export. Deleting the account removes the server copy through the
   cascade, and the app removes the device copy.

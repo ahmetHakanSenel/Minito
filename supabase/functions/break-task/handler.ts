@@ -17,6 +17,22 @@ import {
   type TaskBreakdown,
 } from './pipeline.ts';
 import { createMeter, type ProviderAdapter, REQUEST_BUDGET_MS, withBudget } from './providers.ts';
+import {
+  bucketsFor,
+  deviceIdOf,
+  networkOf,
+  type QuotaBucket,
+  type QuotaDecision,
+  type QuotaScope,
+  refundable,
+  scopeOf,
+} from './quota.ts';
+import {
+  runUnstickPipeline,
+  StuckSchema,
+  UNSTICK_PROMPT_VERSION,
+  type Unstuck,
+} from './unstick.ts';
 
 /**
  * The break-task request handler. Every side effect (auth, quota, moderation, persistence, the
@@ -26,19 +42,11 @@ import { createMeter, type ProviderAdapter, REQUEST_BUDGET_MS, withBudget } from
  *   method guard → deployment readiness → JWT → body → moderation ∥ quota → pipeline → telemetry
  */
 
-// Budget guards, not authorization: the JWT decides who may call, these decide how often.
-export const RATE_LIMITS = {
-  perIp: { max: 40, windowSeconds: 3600 },
-  perUser: { max: 20, windowSeconds: 3600 },
-} as const;
-
-const MAX_DISPLAY_NAME_LENGTH = 30;
-
-// The body carries one task of at most a thousand characters and two short fields. Sixteen
+// The body carries one task of at most a thousand characters and a few short fields. Sixteen
 // kilobytes is room for the worst case several times over; anything larger is not a task.
 export const MAX_BODY_BYTES = 16 * 1024;
 
-const CORS = corsHeaders(['POST'], ['x-request-id']);
+const CORS = corsHeaders(['POST'], ['x-request-id', 'x-device-id']);
 
 export const RequestBodySchema = z.object({
   // trim() comes first on purpose: zod runs checks in order, so a whitespace-only task would
@@ -50,6 +58,9 @@ export const RequestBodySchema = z.object({
   // The language the app is running in. A hint, not an instruction: it decides only what the
   // task text leaves open. Optional, so an older client still works.
   language: z.enum(['tr', 'en']).optional(),
+  // Present when the person is inside a plan and has stopped at one step: the reply is then
+  // smaller steps for that one instead of a new plan.
+  stuck: StuckSchema.optional(),
 });
 
 export type FallbackReason =
@@ -58,6 +69,8 @@ export type FallbackReason =
 export type ResponseBody = {
   success: boolean;
   breakdown?: TaskBreakdown;
+  /** Answers `stuck`. Absent when the model could not deliver; the app then uses its own steps. */
+  unstuck?: Unstuck;
   meta?: { prompt_version: string; source: BreakdownSource; request_id: string };
   fallback_reason?: FallbackReason;
   /**
@@ -66,6 +79,11 @@ export type ResponseBody = {
    * that predates the field shows crisis support for every refusal, as all clients once did.
    */
   crisis?: boolean;
+  /**
+   * With RATE_DOWN: which kind of limit it was and when it opens again. Only `account` and
+   * `device` are about this person; the other two mean that others used the budget up.
+   */
+  limit?: { scope: QuotaScope; retry_after_seconds: number; is_guest: boolean };
   error?: string;
   token_usage?: number;
   latency_ms?: number;
@@ -93,7 +111,11 @@ export type TaskRecord = {
   steps?: TaskBreakdown['steps'];
 };
 
-export type AuthenticatedUser = { id: string; metadata: Record<string, unknown> };
+export type AuthenticatedUser = {
+  id: string;
+  /** Started without an account. A real user with a real JWT, on tighter limits. */
+  isGuest: boolean;
+};
 
 export type LogLevel = 'info' | 'warn' | 'error';
 
@@ -112,12 +134,10 @@ export type BreakTaskDeps = {
    * answer, which must not be mistaken for "signed out".
    */
   authenticate: (token: string) => Promise<AuthenticatedUser | null>;
-  /** One atomic check-and-consume. Resolves true when the request still fits the quota. */
-  consumeQuota: (
-    identifier: string,
-    maxRequests: number,
-    windowSeconds: number
-  ) => Promise<boolean>;
+  /** Atomic: either every budget has room and each is charged one unit, or none is charged. */
+  consumeQuotas: (buckets: QuotaBucket[]) => Promise<QuotaDecision>;
+  /** Gives one unit back to each budget. */
+  refundQuotas: (identifiers: string[]) => Promise<void>;
   /** Keyed hash (HMAC) used for everything that must be countable but not readable. */
   hash: (value: string) => Promise<string>;
   persistTask: (record: TaskRecord) => Promise<void>;
@@ -129,23 +149,6 @@ export type BreakTaskDeps = {
   newRequestId?: () => string;
 };
 
-// The name is user-controlled text headed into a prompt: keep it short, single-line and inert.
-export function sanitizeDisplayName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const cleaned = raw
-    .replace(/\p{Cc}/gu, '')
-    .replace(/["`\\{}<>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_DISPLAY_NAME_LENGTH);
-  return cleaned.length > 0 ? cleaned : null;
-}
-
-function displayNameOf(user: AuthenticatedUser): string | null {
-  const { display_name, full_name, name } = user.metadata;
-  return sanitizeDisplayName(display_name ?? full_name ?? name);
-}
-
 // The header is caller-controlled and only ever logged, so it is kept opaque and short.
 const SAFE_CLIENT_ID = /^[A-Za-z0-9._:-]{1,64}$/;
 
@@ -156,47 +159,59 @@ function clientRequestIdOf(req: Request, bodyId: string | undefined): string | n
 }
 
 /**
- * Checks the user quota, then the IP quota. Sequential, and in that order on purpose.
+ * Charges every budget the request has to fit, or none of them.
  *
- * Each check spends a unit as it passes, so whichever runs first is spent even when the second
- * refuses. The IP bucket is the one to protect: it is shared by everyone behind the same address,
- * and the address is partly caller-supplied (see `clientIp`). With the IP checked first, an
- * account that had already used up its own quota could keep naming someone else's address and
- * drain that bucket for free, since every one of those requests was turned away before reaching
- * the model. Checked second, the IP budget is only ever spent by requests that will be served.
+ * All or nothing matters in both directions. A person turned away by a crowded network keeps
+ * their own allowance for later, and an account that has used up its own cannot drain a budget it
+ * shares with others by sending requests that were never going to be served.
  *
- * A quota check that errors is skipped (fail open) and logged, because a database hiccup should
- * not lock every user out of a budget guard.
+ * A check that errors is skipped (fail open) and logged, because a database hiccup should not
+ * lock every user out of a budget guard.
  */
-async function withinQuota(
+async function chargeQuotas(
   deps: BreakTaskDeps,
-  userId: string,
-  ipHash: string | null,
+  buckets: QuotaBucket[],
   context: Record<string, unknown>
-): Promise<boolean> {
-  const scopes = [
-    { scope: 'user', identifier: `user:${userId}`, ...RATE_LIMITS.perUser },
-    ...(ipHash ? [{ scope: 'ip', identifier: `ip:${ipHash}`, ...RATE_LIMITS.perIp }] : []),
-  ];
-
-  for (const { scope, identifier, max, windowSeconds } of scopes) {
-    let granted: boolean;
-    try {
-      granted = await deps.consumeQuota(identifier, max, windowSeconds);
-    } catch (error) {
-      deps.log('error', 'break_task.quota_check_failed', {
-        ...context,
-        scope,
-        error: describeError(error),
-      });
-      continue;
-    }
-    if (!granted) {
-      deps.log('warn', 'break_task.rate_limited', { ...context, scope, limit: max });
-      return false;
-    }
+): Promise<QuotaDecision & { charged: boolean }> {
+  let decision: QuotaDecision;
+  try {
+    decision = await deps.consumeQuotas(buckets);
+  } catch (error) {
+    deps.log('error', 'break_task.quota_check_failed', {
+      ...context,
+      error: describeError(error),
+    });
+    return { granted: true, charged: false };
   }
-  return true;
+  if (!decision.granted) {
+    // The name of the limit only: the rest of the identifier is a user id or a hash.
+    const limit = decision.blockedBy.split(':')[0];
+    const scope = scopeOf(decision.blockedBy);
+    // Everyone is locked out when the system ceiling is reached, so that one is not routine.
+    deps.log(scope === 'system' ? 'error' : 'warn', 'break_task.rate_limited', {
+      ...context,
+      scope,
+      limit,
+      retry_after_seconds: decision.retryAfterSeconds,
+    });
+  }
+  return { ...decision, charged: decision.granted };
+}
+
+/** Best effort: a refund that fails costs someone one plan, which is what it was before. */
+async function refundPerson(
+  deps: BreakTaskDeps,
+  buckets: QuotaBucket[],
+  context: Record<string, unknown>
+): Promise<void> {
+  try {
+    await deps.refundQuotas(refundable(buckets));
+  } catch (error) {
+    deps.log('warn', 'break_task.quota_refund_failed', {
+      ...context,
+      error: describeError(error),
+    });
+  }
 }
 
 export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => Promise<Response> {
@@ -273,25 +288,35 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
         );
       }
 
+      const { stuck } = parsed.data;
       const context = {
         request_id: requestId,
         client_request_id: clientRequestIdOf(req, parsed.data.request_id),
+        ...(stuck ? { stuck_reason: stuck.reason } : {}),
       };
       const task = parsed.data.input.replace(/\s+/g, ' ');
+      const moderatedText = stuck ? `${task}\n${stuck.title}\n${stuck.instruction}` : task;
       const appLanguage = parsed.data.language ?? null;
       const ip = deps.clientIp(req);
-      // The domain prefix keeps IP hashes from ever colliding with input hashes.
-      const [inputHash, ipHash] = await Promise.all([
+      const deviceId = deviceIdOf(req.headers);
+      // The prefixes keep the hashes of different kinds of value from ever colliding.
+      const [inputHash, networkHash, deviceHash] = await Promise.all([
         deps.hash(task),
-        ip ? deps.hash(`ip:${ip}`) : Promise.resolve(null),
+        ip ? deps.hash(`ip:${networkOf(ip)}`) : Promise.resolve(null),
+        deviceId ? deps.hash(`device:${deviceId}`) : Promise.resolve(null),
       ]);
       const recordBase = { request_id: requestId, user_id: user.id, input_hash: inputHash };
 
+      const buckets = bucketsFor(
+        { userId: user.id, isGuest: user.isGuest, deviceHash, networkHash },
+        stuck ? 'unstick' : 'plan'
+      );
+
       // Independent gates, so they run together. The client renders crisis content in the
       // user's own locale from the reason code alone: never ship crisis copy from here.
-      const [moderation, allowed] = await Promise.all([
-        deps.moderator ? deps.moderator(task) : Promise.resolve(null),
-        withinQuota(deps, user.id, ipHash, context),
+      const [moderation, quota] = await Promise.all([
+        deps.moderator ? deps.moderator(moderatedText) : Promise.resolve(null),
+        chargeQuotas(deps, buckets, context),
       ]);
 
       if (moderation && !moderation.checked) {
@@ -308,6 +333,8 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
         // offering support to someone is a far smaller harm than withholding it.
         const crisis = moderation.selfHarm !== false;
         deps.log('info', 'break_task.content_flagged', { ...context, crisis });
+        // No plan, no charge.
+        if (quota.charged) deps.runInBackground(refundPerson(deps, buckets, context));
         deps.runInBackground(
           deps.persistTask({
             ...recordBase,
@@ -321,28 +348,39 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
         return reply({ success: false, fallback_reason: 'CONTENT_FLAGGED', crisis }, 200);
       }
 
-      if (!allowed) {
-        return reply(
+      if (!quota.granted) {
+        return jsonResponse(
           {
             success: false,
             fallback_reason: 'RATE_DOWN',
+            limit: {
+              scope: scopeOf(quota.blockedBy),
+              retry_after_seconds: quota.retryAfterSeconds,
+              is_guest: user.isGuest,
+            },
             error: 'Too many requests. Please try again later.',
-          },
-          429
+          } satisfies ResponseBody,
+          429,
+          { ...headers, 'Retry-After': String(quota.retryAfterSeconds) }
         );
       }
 
       const provider = deps.provider;
       const meter = createMeter();
-      const result = await runBreakdownPipeline(
-        withBudget(provider, startTime + REQUEST_BUDGET_MS, meter),
-        { task, displayName: displayNameOf(user), language: appLanguage }
-      );
+      const complete = withBudget(provider, startTime + REQUEST_BUDGET_MS, meter);
+      const unstick = stuck
+        ? await runUnstickPipeline(complete, { task, stuck, language: appLanguage })
+        : null;
+      const plan = stuck
+        ? null
+        : await runBreakdownPipeline(complete, { task, language: appLanguage });
+      const result = unstick ?? plan;
+      const promptVersion = stuck ? UNSTICK_PROMPT_VERSION : PROMPT_VERSION;
 
       // ai_latency_ms is model time only; latency_ms stays end-to-end, and the gap is our overhead.
       const telemetry = {
         ai_model: provider.model,
-        prompt_version: PROMPT_VERSION,
+        prompt_version: promptVersion,
         ai_latency_ms: meter.aiLatencyMs,
       };
 
@@ -354,6 +392,7 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
           ai_latency_ms: meter.aiLatencyMs,
           latency_ms: latencyMs,
         });
+        if (quota.charged) deps.runInBackground(refundPerson(deps, buckets, context));
         deps.runInBackground(
           deps.persistTask({
             ...recordBase,
@@ -373,7 +412,8 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
         );
       }
 
-      const { breakdown, source, tokens, finishReason, issues } = result;
+      const { source, tokens, finishReason, issues } = result;
+      const answer = unstick?.value ?? plan?.breakdown ?? null;
       const latencyMs = now() - startTime;
       // A fallback plan's language comes from our own heuristic, so comparing it with that same
       // heuristic would always agree. Only the model's own choice is worth scoring, and only
@@ -385,7 +425,7 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
       // says the right thing about its answer rather than whether the answer is right. The label
       // is used only when the text itself gives no evidence either way.
       const responseLanguage =
-        source === 'fallback' ? null : (languageOfPlan(breakdown) ?? breakdown.language);
+        source === 'fallback' || !answer ? null : (languageOfPlan(answer) ?? answer.language);
       const expectedLanguage = languageEvidence(task) ?? appLanguage;
       const languageMatch =
         responseLanguage === null || expectedLanguage === null
@@ -426,15 +466,16 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
           latency_ms: latencyMs,
           breakdown_source: source,
           fallback_reason: null,
-          steps: breakdown.steps,
+          steps: answer?.steps,
         })
       );
 
       return reply(
         {
           success: true,
-          breakdown,
-          meta: { prompt_version: PROMPT_VERSION, source, request_id: requestId },
+          ...(plan ? { breakdown: plan.breakdown } : {}),
+          ...(unstick?.value ? { unstuck: unstick.value } : {}),
+          meta: { prompt_version: promptVersion, source, request_id: requestId },
           token_usage: tokens.total,
           latency_ms: latencyMs,
         },

@@ -23,6 +23,7 @@ function harness(overrides: Partial<OpsAlertsDeps> = {}, current: Snapshot = fai
     webhookUrl: 'https://discord.test/webhook',
     webhookFormat: 'discord',
     snapshot: () => Promise.resolve(current),
+    checkAccess: null,
     loadState: () => Promise.resolve(state),
     saveState: (next) => {
       state = next;
@@ -112,4 +113,14 @@ Deno.test('the secret comparison is exact', () => {
   assertEquals(constantTimeEqual('abc', 'abd'), false);
   assertEquals(constantTimeEqual('abc', 'abcd'), false);
   assertEquals(constantTimeEqual('', 'a'), false);
+});
+
+Deno.test('a failed access check is logged and leaves the other rules working', async () => {
+  const { handler, events } = harness({
+    checkAccess: () => Promise.reject(new Error('network')),
+  });
+
+  const response = await handler(call());
+  assertEquals((await response.json()).firing, ['availability']);
+  assertEquals(events, ['ops_alerts.access_check_failed', 'ops_alerts.evaluated']);
 });

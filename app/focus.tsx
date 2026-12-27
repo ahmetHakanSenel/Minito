@@ -1,19 +1,20 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
+  ScrollView,
   StatusBar,
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
-// Gesture-aware, so the step timer's dial can take a vertical drag from the page.
-import { ScrollView } from 'react-native-gesture-handler';
+import { FittingScrollView } from '../src/components/layout/FittingScrollView';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useCaps } from '../src/lib/i18n/caps';
 import Animated, { FadeInDown, SlideOutRight, LinearTransition } from 'react-native-reanimated';
-import { ArrowRight, Sparkles } from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FocusCard, PremiumStepAnimation, ConfettiAnimation, InlineTimer } from '../src/components';
 import { STEP_CELEBRATION_MS } from '../src/components/PremiumStepAnimation';
@@ -22,10 +23,28 @@ import { normalizeSteps, type BreakdownStep } from '../src/lib/breakdownSteps';
 import { useAuroraContext } from '../src/lib/aurora';
 import { saveActiveSession, clearActiveSession } from '../src/lib/storage/activeSessionStore';
 import { recordFocusSession } from '../src/lib/stats/sessionStore';
+import { trackUsage } from '../src/lib/usage/usageEvents';
+import { unstickStep } from '../src/lib/api/unstickStep';
+import type { StuckReason } from '../src/lib/api/breakTask';
+import { replaceStep, shiftCompleted } from '../src/features/tasks/replaceStep';
+import { StuckHelp } from '../src/features/tasks/ui/StuckHelp';
 import { useTaskProgressSync } from '../src/features/tasks/controller/useTaskProgressSync';
+import { clearPlanReminder, dropReminderOfOtherPlan } from '../src/lib/reminders/planReminder';
 import { haptics } from '../src/lib/ui/haptics';
+import { goHome } from '../src/lib/ui/navigation';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
+
+/** A malformed param must degrade to the empty state, never crash the screen. */
+function parseSteps(param: string | undefined): BreakdownStep[] {
+  if (!param) return [];
+  try {
+    return normalizeSteps(JSON.parse(param));
+  } catch (error) {
+    console.warn('focus: failed to parse steps param', error);
+    return [];
+  }
+}
 
 /**
  * A time the step itself names — "wait 30 seconds", "read for 10 minutes". Only these get a
@@ -50,6 +69,7 @@ export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/
 
 export default function FocusModeScreen() {
   const { t } = useTranslation();
+  const caps = useCaps();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { setCompletionPulse } = useAuroraContext();
@@ -62,17 +82,17 @@ export default function FocusModeScreen() {
     requestId?: string;
     resumeStepIndex?: string;
     taskId?: string;
+    readyMadeReason?: string;
+    example?: string;
   }>();
-  // A malformed param must degrade to the empty state, never crash the screen.
-  const steps: BreakdownStep[] = useMemo(() => {
-    if (!params.steps) return [];
-    try {
-      return normalizeSteps(JSON.parse(params.steps));
-    } catch (error) {
-      console.warn('focus: failed to parse steps param', error);
-      return [];
-    }
-  }, [params.steps]);
+  // The route brings the plan once. From then on it belongs to this screen, because a step someone
+  // is stuck on is replaced by smaller ones.
+  const [steps, setSteps] = useState(() => parseSteps(params.steps));
+
+  const empathyBridge = params.empathyBridge || '';
+  const firstStepHook = params.firstStepHook || '';
+  const stoppingPoint = params.stoppingPoint || '';
+  const hasEmpathyScreen = Boolean(empathyBridge || firstStepHook);
 
   // Restoring a saved session skips the empathy intro and jumps to the step. Route params can
   // arrive from a link, so the index is held to the steps that exist: an index past the last
@@ -82,11 +102,14 @@ export default function FocusModeScreen() {
         Math.max(0, parseInt(params.resumeStepIndex, 10) || 0),
         Math.max(0, steps.length - 1)
       )
-    : -1;
+    : hasEmpathyScreen
+      ? -1
+      : 0;
   const [currentStepIndex, setCurrentStepIndex] = useState(initialStepIndex); // -1 = empathy/hook screen
-  const { syncProgress, markCompleted } = useTaskProgressSync(
+  const { syncProgress, syncSteps, markCompleted } = useTaskProgressSync(
     params.taskId,
-    Math.max(0, initialStepIndex)
+    Math.max(0, initialStepIndex),
+    params.resumeStepIndex ? steps : null
   );
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [showStepAnimation, setShowStepAnimation] = useState(false);
@@ -94,7 +117,11 @@ export default function FocusModeScreen() {
   const [timerCompletionLoop, setTimerCompletionLoop] = useState(false);
   // Asking for a timer is a decision about this step, not about the whole session.
   const [timerRequested, setTimerRequested] = useState(false);
+  // Why the current step looks the way it does, right after it replaced one that did not work.
+  const [stuckNote, setStuckNote] = useState<{ stepId: string; text: string } | null>(null);
+  const [isUnsticking, setIsUnsticking] = useState(false);
   const nextTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isMounted = useRef(true);
 
   // A timer's completion pulse belongs to the step that produced it. If the
   // user advances/goes back without pressing that timer's own stop control,
@@ -107,11 +134,27 @@ export default function FocusModeScreen() {
     setTimerRequested(false);
   }, [currentStepIndex]);
 
-  const empathyBridge = params.empathyBridge || '';
-  const firstStepHook = params.firstStepHook || '';
-  const stoppingPoint = params.stoppingPoint || '';
-  const hasEmpathyScreen = empathyBridge || firstStepHook;
   const totalSteps = steps.length;
+  const readyMadeReason =
+    params.readyMadeReason === 'unavailable' || params.readyMadeReason === 'noConsent'
+      ? params.readyMadeReason
+      : undefined;
+  const isExample = params.example === '1';
+  const stepSource = isExample ? 'example' : readyMadeReason ? 'ready_made' : 'plan';
+
+  // The start of a plan counts once, however often someone goes back to its first step. One that
+  // was past it when it opened had its start before.
+  const firstStep = useRef<'unseen' | 'seen' | 'done'>(initialStepIndex > 0 ? 'done' : 'unseen');
+  useEffect(() => {
+    if (currentStepIndex !== 0 || totalSteps === 0 || firstStep.current !== 'unseen') return;
+    firstStep.current = 'seen';
+    void trackUsage('first_step_seen', stepSource);
+  }, [currentStepIndex, stepSource, totalSteps]);
+  const countFirstStep = () => {
+    if (firstStep.current === 'done') return;
+    firstStep.current = 'done';
+    void trackUsage('first_step_done', stepSource);
+  };
 
   // Persist progress so an OS kill (user left to actually do the step —
   // the core use case) never loses the session
@@ -124,6 +167,8 @@ export default function FocusModeScreen() {
       firstStepHook,
       stoppingPoint,
       requestId: params.requestId,
+      readyMadeReason,
+      isExample,
       currentStepIndex: Math.max(0, currentStepIndex),
       completedSteps: [...completedSteps],
       taskId: params.taskId,
@@ -145,16 +190,18 @@ export default function FocusModeScreen() {
     return () => cancelAnimationFrame(rafId);
   }, [timerCompletionLoop, setCompletionPulse]);
 
+  // The home screen keeps one unfinished plan. With this one taking the place, a reminder that was
+  // set for another would bring someone back to the wrong thing.
+  useEffect(() => {
+    void dropReminderOfOtherPlan({ taskId: params.taskId, input: params.input || '' }).catch(
+      () => {}
+    );
+  }, [params.taskId, params.input]);
+
   useEffect(() => {
     // Haptic feedback on mount
     haptics.tap();
-
-    // If no empathy screen, start at step 0
-    if (!hasEmpathyScreen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- with no empathy screen, the first step is where the screen starts
-      setCurrentStepIndex(0);
-    }
-  }, [hasEmpathyScreen]);
+  }, []);
 
   const handleNext = () => {
     // From empathy screen (-1) to first step (0)
@@ -165,6 +212,7 @@ export default function FocusModeScreen() {
     }
 
     if (currentStepIndex < totalSteps - 1) {
+      countFirstStep();
       // Clear any existing next timeout
       if (nextTimeoutRef.current) {
         clearTimeout(nextTimeoutRef.current);
@@ -199,7 +247,31 @@ export default function FocusModeScreen() {
     }
   };
 
+  const handleStuck = async (reason: StuckReason) => {
+    const index = currentStepIndex;
+    setIsUnsticking(true);
+    const result = await unstickStep(params.input || '', steps[index], reason);
+    // The person may have left while it was being worked out.
+    if (!isMounted.current) return;
+    setIsUnsticking(false);
+
+    if (result.status === 'crisis') {
+      router.push('/panic');
+      return;
+    }
+    const changed = replaceStep(steps, index, result.steps);
+    setSteps(changed);
+    setCompletedSteps((previous) => shiftCompleted(previous, index, result.steps.length));
+    setStuckNote(result.note ? { stepId: changed[index].id, text: result.note } : null);
+    // The same position now holds another step, so what belonged to the old one goes.
+    setTimerRequested(false);
+    setTimerCompletionLoop(false);
+    syncSteps(changed);
+    haptics.success();
+  };
+
   const handleComplete = () => {
+    countFirstStep();
     setCompletedSteps((previous) => new Set(previous).add(currentStepIndex));
 
     // For final step: NO tick animation, only confetti
@@ -218,7 +290,9 @@ export default function FocusModeScreen() {
 
     // Session finished: there is nothing left to restore.
     void clearActiveSession().catch(() => {});
+    void clearPlanReminder().catch(() => {});
     markCompleted(totalSteps);
+    void trackUsage('plan_finished', stepSource);
 
     // Log the completed step-flow for the Insights screen
     void recordFocusSession({
@@ -237,6 +311,7 @@ export default function FocusModeScreen() {
           input: params.input || '',
           // Carried through so the finished session can be scored where it ends.
           ...(params.requestId ? { requestId: params.requestId } : {}),
+          ...(params.example ? { example: params.example } : {}),
         },
       });
     } catch (error) {
@@ -247,7 +322,9 @@ export default function FocusModeScreen() {
   // The ref holds a timer id, not a node: reading it at unmount is the point, because the
   // pending celebration is exactly what has to be cancelled.
   useEffect(() => {
+    isMounted.current = true;
     return () => {
+      isMounted.current = false;
       if (nextTimeoutRef.current) clearTimeout(nextTimeoutRef.current);
     };
   }, []);
@@ -261,7 +338,7 @@ export default function FocusModeScreen() {
             <Text style={styles.emptyText}>{t('home.noSteps')}</Text>
             {/* Without this the screen is a dead end: no steps, no header, nothing to press. */}
             <TouchableOpacity
-              onPress={() => router.replace('/')}
+              onPress={() => goHome(router)}
               accessibilityRole="button"
               activeOpacity={0.82}
               style={styles.emptyAction}
@@ -286,7 +363,7 @@ export default function FocusModeScreen() {
   const isCompleted = currentStepIndex >= 0 && completedSteps.has(currentStepIndex);
 
   const isFinalStep = currentStepIndex === totalSteps - 1;
-  const isAnimating = showStepAnimation || showConfetti;
+  const isBusy = showStepAnimation || showConfetti || isUnsticking;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -302,6 +379,13 @@ export default function FocusModeScreen() {
           completedCount={currentStepIndex + 1}
           totalSteps={totalSteps}
         />
+      )}
+      {/* Said once, where the plan begins. Generic steps passed off as a plan for this task read
+          as Minito not having understood it. */}
+      {readyMadeReason && currentStepIndex <= 0 && (
+        <View style={styles.readyMadeNotice}>
+          <Text style={styles.readyMadeText}>{t(`focus.readyMade.${readyMadeReason}`)}</Text>
+        </View>
       )}
       {/* NO ADS ALLOWED in Focus Mode - Core Law */}
       {isEmpathyScreen ? (
@@ -320,8 +404,7 @@ export default function FocusModeScreen() {
           >
             <View style={styles.empathyContainer}>
               <View style={styles.introKicker}>
-                <Sparkles size={15} color="#C4B5FD" strokeWidth={2} />
-                <Text style={styles.introKickerText}>{t('focus.startWith')}</Text>
+                <Text style={styles.introKickerText}>{caps(t('focus.introTitle'))}</Text>
               </View>
               {empathyBridge ? (
                 <View style={styles.empathyCard}>
@@ -331,21 +414,18 @@ export default function FocusModeScreen() {
 
               {firstStepHook ? (
                 <View style={styles.hookCard}>
-                  <Text style={styles.hookLabel}>{t('focus.next')}</Text>
+                  <Text style={styles.hookLabel}>{caps(t('focus.startWith'))}</Text>
                   <Text style={styles.hookText}>{firstStepHook}</Text>
                 </View>
               ) : null}
 
               <View style={styles.introHint}>
                 <Text style={styles.introHintText}>
-                  {t('focus.step', { current: 1, total: totalSteps })}
+                  {t('focus.introSteps', { total: totalSteps })}
                 </Text>
               </View>
 
-              <Animated.View
-                entering={FadeInDown.delay(300).springify()}
-                style={styles.readyButtonWrap}
-              >
+              <Animated.View entering={FadeInDown.duration(220)} style={styles.readyButtonWrap}>
                 {/* The same gradient every other primary action in the app uses: starting a
                     session, creating a project, confirming a dialog. This one was a flat block
                     of colour, which made the first thing a person presses the odd one out.
@@ -374,16 +454,13 @@ export default function FocusModeScreen() {
       ) : (
         /* Regular Step Card */
         <AnimatedView
-          key={currentStepIndex}
+          key={`${currentStepIndex}-${currentStep.id}`}
           entering={FadeInDown.duration(220)}
           exiting={SlideOutRight.duration(220)}
           layout={LinearTransition.duration(220)}
           style={styles.contentContainer}
         >
-          <ScrollView
-            contentContainerStyle={styles.stepScrollContent}
-            showsVerticalScrollIndicator={false}
-          >
+          <FittingScrollView contentContainerStyle={styles.stepScrollContent}>
             <View style={styles.stepWrapper}>
               <FocusCard
                 step={currentStep}
@@ -395,7 +472,11 @@ export default function FocusModeScreen() {
                 onComplete={currentStepIndex === totalSteps - 1 ? handleComplete : undefined}
                 isCompleted={isCompleted}
                 isFinalStep={isFinalStep}
-                disabled={isAnimating}
+                disabled={isBusy}
+                note={stuckNote?.stepId === currentStep.id ? stuckNote.text : undefined}
+                helpSlot={
+                  <StuckHelp disabled={showStepAnimation || showConfetti} onPick={handleStuck} />
+                }
                 timerCompletionLoop={timerCompletionLoop}
                 // Offered only where the step does not already carry a time of its own.
                 onToggleTimer={
@@ -413,7 +494,7 @@ export default function FocusModeScreen() {
                 }
               />
             </View>
-          </ScrollView>
+          </FittingScrollView>
         </AnimatedView>
       )}
     </SafeAreaView>
@@ -429,6 +510,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
     zIndex: 10,
+  },
+  readyMadeNotice: {
+    marginTop: 12,
+    marginHorizontal: 24,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    zIndex: 10,
+  },
+  readyMadeText: {
+    color: 'rgba(255, 255, 255, 0.75)',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   emptyContainer: {
     flex: 1,
@@ -485,7 +581,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.4,
-    textTransform: 'uppercase',
   },
   empathyCard: {
     padding: 22,
@@ -513,7 +608,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     marginBottom: 8,
-    textTransform: 'uppercase',
     letterSpacing: 1.2,
     textAlign: 'center',
   },

@@ -7,10 +7,11 @@ import { ArrowLeft, BarChart3 } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import {
-  FlowStateVisualizer,
-  FocusEqualizer,
-  SilentHeatmap,
-  EnergyFlowBars,
+  FocusCalendar,
+  FocusedTime,
+  FocusRhythm,
+  ProjectTime,
+  WeekProgressCard,
 } from '../src/components';
 import { useProjects } from '../src/context/ProjectContext';
 import { EmptyState } from '../src/components/feedback/EmptyState';
@@ -19,14 +20,20 @@ import {
   aggregateHourly,
   aggregateDaily,
   aggregateByProject,
-  computeFlowMetrics,
+  focusedThisWeek,
+  hasRhythm,
+  summarizeWeek,
   type FocusSessionRecord,
 } from '../src/lib/stats/sessionStore';
 import { haptics } from '../src/lib/ui/haptics';
+import { homeMenu } from '../src/lib/ui/homeMenu';
+import { goBack, goHome } from '../src/lib/ui/navigation';
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ANALYTICS SCREEN — computed from real recorded sessions only
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const MAX_PROJECTS = 5;
 
 export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/RouteErrorBoundary';
 
@@ -54,19 +61,22 @@ export default function AnalyticsScreen() {
 
   const hourlyData = useMemo(() => aggregateHourly(sessions), [sessions]);
   const activityData = useMemo(() => aggregateDaily(sessions), [sessions]);
-  const flowMetrics = useMemo(() => computeFlowMetrics(sessions), [sessions]);
+  const focusedSec = useMemo(() => focusedThisWeek(sessions), [sessions]);
+  const isRhythmKnown = useMemo(() => hasRhythm(sessions), [sessions]);
+  const week = useMemo(() => summarizeWeek(sessions), [sessions]);
 
-  const projectEnergies = useMemo(() => {
+  const projectTimes = useMemo(() => {
     const minutesByProject = aggregateByProject(sessions);
     return projects
       .map((p) => ({
         id: p.id,
-        name: p.title,
-        type: 'other' as const,
+        title: p.title,
+        color: p.color,
         focusMinutes: Math.round(minutesByProject.get(p.id) ?? 0),
       }))
       .filter((p) => p.focusMinutes > 0)
-      .sort((a, b) => b.focusMinutes - a.focusMinutes);
+      .sort((a, b) => b.focusMinutes - a.focusMinutes)
+      .slice(0, MAX_PROJECTS);
   }, [sessions, projects]);
 
   const hasTimedData = useMemo(
@@ -74,12 +84,14 @@ export default function AnalyticsScreen() {
     [sessions]
   );
 
+  const handleStart = () => {
+    homeMenu.close();
+    goHome(router);
+  };
+
   const handleBack = () => {
     haptics.tap();
-    router.replace({
-      pathname: '/',
-      params: { openDashboard: 'true' },
-    });
+    goBack(router);
   };
 
   return (
@@ -87,7 +99,7 @@ export default function AnalyticsScreen() {
       <StatusBar barStyle="light-content" />
 
       {/* Header */}
-      <Animated.View entering={FadeIn.duration(400)} style={styles.header}>
+      <Animated.View entering={FadeIn.duration(200)} style={styles.header}>
         <TouchableOpacity
           onPress={handleBack}
           style={styles.backButton}
@@ -106,43 +118,30 @@ export default function AnalyticsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero: Flow State Visualizer */}
-        <FlowStateVisualizer
-          focusQuality={flowMetrics.focusQuality}
-          distractionLevel={flowMetrics.distractionLevel}
-        />
+        {/* First, and for everyone: finishing a plan is what the app is for. */}
+        {week.activeDays > 0 && <WeekProgressCard week={week} />}
 
-        {hasTimedData ? (
+        {hasTimedData && (
           <>
-            {/* Divider */}
-            <View style={styles.sectionDivider} />
-
-            {/* Chronotype: Focus Equalizer */}
-            <FocusEqualizer hourlyData={hourlyData} />
-
-            {/* Divider */}
-            <View style={styles.sectionDivider} />
-
-            {/* Consistency: Silent Heatmap */}
-            <SilentHeatmap activityData={activityData} weeks={12} />
-
-            {projectEnergies.length > 0 && (
-              <>
-                {/* Divider */}
-                <View style={styles.sectionDivider} />
-
-                {/* Project Distribution: Energy Flow */}
-                <EnergyFlowBars projects={projectEnergies} maxProjects={5} />
-              </>
-            )}
+            {/* Everything from here on is measured in minutes, so it needs timed sessions. */}
+            {focusedSec > 0 && <FocusedTime seconds={focusedSec} />}
+            <FocusRhythm hourly={hourlyData} isKnown={isRhythmKnown} />
+            <FocusCalendar daily={activityData} />
+            {projectTimes.length > 0 && <ProjectTime projects={projectTimes} />}
           </>
-        ) : (
-          /* Honest empty state — no fabricated charts */
+        )}
+
+        {!hasTimedData && week.activeDays > 0 && (
+          <Text style={styles.timedHint}>{t('stats.timedHint')}</Text>
+        )}
+
+        {/* Honest empty state — no fabricated charts */}
+        {!hasTimedData && week.activeDays === 0 && (
           <EmptyState
             icon={BarChart3}
             title={t('stats.emptyTitle')}
             description={t('stats.emptyText')}
-            action={{ label: t('stats.emptyAction'), onPress: () => router.push('/planner') }}
+            action={{ label: t('stats.emptyAction'), onPress: handleStart }}
           />
         )}
 
@@ -183,9 +182,12 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
   },
-  sectionDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    marginVertical: 8,
+  timedHint: {
+    color: 'rgba(255, 255, 255, 0.6)',
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+    paddingHorizontal: 16,
+    marginTop: 8,
   },
 });

@@ -23,7 +23,18 @@ CREATE SCHEMA IF NOT EXISTS auth;
 
 CREATE TABLE IF NOT EXISTS auth.users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT
+  email TEXT,
+  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Column types as in Supabase Auth; refreshed_at really is a timestamp without a time zone, in UTC.
+CREATE TABLE IF NOT EXISTS auth.sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  refreshed_at TIMESTAMP
 );
 
 -- Same resolution order as Supabase: the single claim setting first, then the claims document.

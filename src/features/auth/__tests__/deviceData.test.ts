@@ -1,0 +1,39 @@
+import { deleteUserAccount, UserDataError } from '../../../lib/api/userData';
+import { clearAccountFiles } from '../../../lib/storage/accountStore';
+import { clearPlannerState } from '../../planner/plannerStorage';
+import { eraseGuest } from '../deviceData';
+
+jest.mock('../../../lib/api/userData', () => {
+  class UserDataError extends Error {
+    status: number;
+    constructor(message: string, status: number) {
+      super(message);
+      this.status = status;
+    }
+  }
+  return { UserDataError, deleteUserAccount: jest.fn(async () => {}) };
+});
+jest.mock('../../../lib/storage/accountStore', () => ({ clearAccountFiles: jest.fn() }));
+jest.mock('../../planner/plannerStorage', () => ({ clearPlannerState: jest.fn() }));
+
+const mockedDelete = jest.mocked(deleteUserAccount);
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('eraseGuest', () => {
+  it('keeps the device copy when the server could not delete the account', async () => {
+    for (const error of [new Error('offline'), new UserDataError('down', 503)]) {
+      mockedDelete.mockRejectedValueOnce(error);
+      await expect(eraseGuest('g')).rejects.toBe(error);
+    }
+    expect(clearPlannerState).not.toHaveBeenCalled();
+    expect(clearAccountFiles).not.toHaveBeenCalled();
+  });
+
+  it('can finish what an interrupted attempt began', async () => {
+    mockedDelete.mockRejectedValueOnce(new UserDataError('Unauthorized', 401));
+    await eraseGuest('g');
+    expect(clearPlannerState).toHaveBeenCalledWith('g');
+    expect(clearAccountFiles).toHaveBeenCalledWith('g');
+  });
+});

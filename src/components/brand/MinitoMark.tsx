@@ -1,67 +1,72 @@
 import React, { useId } from 'react';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import {
+  MARK_BOUNDS,
+  MARK_PATH,
+  MARK_STROKE,
+  STAR_GRADIENT,
+  STAR_PATH,
+  STAR_STROKE,
+  STEPS_GRADIENT,
+} from './mark';
 
-// Same geometry as scripts/build-brand-assets.ts, which renders the app icons from it.
-const MARK_PATH = 'M26 94 V64 A14 14 0 0 1 54 64 V94 M54 94 V48 A14 14 0 0 1 82 48 V94';
-const SPARK_PATH =
-  'M99 10 Q101.2 19.8 111 22 Q101.2 24.2 99 34 Q96.8 24.2 87 22 Q96.8 19.8 99 10 Z';
-// The mark's own bounds in the 120-unit design grid, squared and padded.
-const VIEW_BOX = '16 6 98 98';
+const { left, top, right, bottom } = MARK_BOUNDS;
+const SIDE = Math.max(right - left, bottom - top);
+// A square with the mark in its middle.
+const VIEW_BOX = `${(left + right - SIDE) / 2} ${(top + bottom - SIDE) / 2} ${SIDE} ${SIDE}`;
 
 type MinitoMarkProps = {
   size?: number;
-  /** A flat colour instead of the brand gradient, for monochrome surfaces. */
+  /** One flat colour for the whole mark, for monochrome surfaces. */
   color?: string;
 };
 
-/**
- * The Minito mark: a lowercase "m" whose second arch climbs higher than the first, with a spark
- * at the top. Small steps, going up.
- */
+/** The Minito mark. The drawing, and what it stands for, is in ./mark. */
 export function MinitoMark({ size = 64, color }: MinitoMarkProps) {
   // Gradient ids must be unique per instance; useId's colons are not valid in a url() reference.
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const strokeId = `minitoStroke${id}`;
-  const sparkId = `minitoSpark${id}`;
+  const gradients = [
+    { id: `minitoSteps${id}`, ...STEPS_GRADIENT },
+    { id: `minitoStar${id}`, ...STAR_GRADIENT },
+  ];
+  const [steps, star] = gradients.map((gradient) => color ?? `url(#${gradient.id})`);
 
   return (
     <Svg width={size} height={size} viewBox={VIEW_BOX} accessibilityRole="image">
       {color ? null : (
         <Defs>
-          <LinearGradient
-            id={strokeId}
-            x1="20"
-            y1="100"
-            x2="90"
-            y2="30"
-            gradientUnits="userSpaceOnUse"
-          >
-            <Stop offset="0" stopColor="#7C3AED" />
-            <Stop offset="0.55" stopColor="#A855F7" />
-            <Stop offset="1" stopColor="#E879F9" />
-          </LinearGradient>
-          <LinearGradient
-            id={sparkId}
-            x1="87"
-            y1="10"
-            x2="111"
-            y2="34"
-            gradientUnits="userSpaceOnUse"
-          >
-            <Stop offset="0" stopColor="#F5D0FE" />
-            <Stop offset="1" stopColor="#E879F9" />
-          </LinearGradient>
+          {gradients.map(({ id: gradientId, from, to, stops }) => (
+            <LinearGradient
+              key={gradientId}
+              id={gradientId}
+              x1={from[0]}
+              y1={from[1]}
+              x2={to[0]}
+              y2={to[1]}
+              gradientUnits="userSpaceOnUse"
+            >
+              {stops.map(([offset, stopColor]) => (
+                <Stop key={offset} offset={offset} stopColor={stopColor} />
+              ))}
+            </LinearGradient>
+          ))}
         </Defs>
       )}
       <Path
         d={MARK_PATH}
         fill="none"
-        stroke={color ?? `url(#${strokeId})`}
-        strokeWidth={13}
+        stroke={steps}
+        strokeWidth={MARK_STROKE}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path d={SPARK_PATH} fill={color ?? `url(#${sparkId})`} />
+      <Path
+        d={STAR_PATH}
+        fill={star}
+        stroke={star}
+        strokeWidth={STAR_STROKE}
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 }

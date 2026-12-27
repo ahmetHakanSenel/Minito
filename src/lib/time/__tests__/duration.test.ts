@@ -1,4 +1,11 @@
-import { formatCountdown, joinDuration, splitDuration, secondsLeft } from '../duration';
+import {
+  formatCountdown,
+  joinDuration,
+  splitDuration,
+  formatHour,
+  formatWallClock,
+  secondsLeft,
+} from '../duration';
 
 describe('duration helpers', () => {
   it('splits and joins without losing a second', () => {
@@ -42,5 +49,38 @@ describe('secondsLeft', () => {
   it('steps once per whole second', () => {
     expect(secondsLeft(END, END - 1000)).toBe(1);
     expect(secondsLeft(END, END - 1001)).toBe(2);
+  });
+});
+
+describe('formatWallClock', () => {
+  const at = (hours: number, minutes: number) => new Date(2026, 0, 5, hours, minutes);
+
+  it('keeps two digits on the 24-hour clock', () => {
+    expect(formatWallClock(at(9, 5))).toBe('09:05');
+    expect(formatWallClock(at(0, 0))).toBe('00:00');
+  });
+
+  // Midnight and noon are both 12 on this clock, never 0.
+  it('reads the way a 12-hour phone does', () => {
+    expect(formatWallClock(at(0, 7), false)).toBe('12:07 AM');
+    expect(formatWallClock(at(12, 0), false)).toBe('12:00 PM');
+    expect(formatWallClock(at(14, 35), false)).toBe('2:35 PM');
+  });
+});
+
+describe('formatHour', () => {
+  it('names an hour the way the phone tells the time', () => {
+    expect([0, 9, 12, 15].map((hour) => formatHour(hour))).toEqual([
+      '00:00',
+      '09:00',
+      '12:00',
+      '15:00',
+    ]);
+    expect([0, 9, 12, 15].map((hour) => formatHour(hour, false))).toEqual([
+      '12 AM',
+      '9 AM',
+      '12 PM',
+      '3 PM',
+    ]);
   });
 });

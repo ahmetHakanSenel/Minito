@@ -12,7 +12,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, CloudOff, Sparkles } from 'lucide-react-native';
+import { ArrowLeft, CloudOff, ListChecks } from 'lucide-react-native';
 import { EmptyState } from '../src/components/feedback/EmptyState';
 import { useTaskHistory } from '../src/features/tasks/controller/useTaskHistory';
 import { historyRoute } from '../src/features/tasks/focusLaunch';
@@ -21,6 +21,7 @@ import { TaskHistoryRow, useRelativeTime } from '../src/features/tasks/ui/TaskHi
 import type { TaskBreakdown } from '../src/repositories/taskRepository';
 import { useDialog } from '../src/components/feedback/Dialog';
 import { haptics } from '../src/lib/ui/haptics';
+import { goBack } from '../src/lib/ui/navigation';
 
 export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/RouteErrorBoundary';
 
@@ -92,7 +93,7 @@ export default function HistoryScreen() {
       );
     }
     return (
-      <EmptyState icon={Sparkles} title={t('tasks.emptyTitle')} description={t('tasks.empty')} />
+      <EmptyState icon={ListChecks} title={t('tasks.emptyTitle')} description={t('tasks.empty')} />
     );
   };
 
@@ -123,7 +124,7 @@ export default function HistoryScreen() {
         <TouchableOpacity
           onPress={() => {
             haptics.tap();
-            router.back();
+            goBack(router);
           }}
           style={styles.backButton}
           accessibilityRole="button"

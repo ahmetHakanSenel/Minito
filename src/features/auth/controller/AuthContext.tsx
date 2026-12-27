@@ -6,19 +6,26 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import type { Session, User } from '@supabase/supabase-js';
+import { clearPlanReminder } from '../../../lib/reminders/planReminder';
 import { authRepository, type SignUpResult } from '../../../repositories/authRepository';
 import { setMonitoringUser } from '../../../lib/monitoring/sentry';
+import { setStorageAccount } from '../../../lib/storage/accountStore';
 
 type SocialProviders = {
   google: boolean;
   apple: boolean;
+  /** The server decides this one, so it can be switched off without a new release. */
+  guest: boolean;
 };
 
 type AuthContextValue = {
   session: Session | null;
   user: User | null;
   displayName: string | null;
+  /** Signed in without an account: nothing can bring this user back once they leave. */
+  isGuest: boolean;
   isInitializing: boolean;
   isBackendAvailable: boolean;
   providers: SocialProviders;
@@ -26,6 +33,17 @@ type AuthContextValue = {
   signUpWithEmail: (email: string, password: string, displayName: string) => Promise<SignUpResult>;
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
+  signInAsGuest: () => Promise<void>;
+  upgradeGuestWithEmail: (
+    email: string,
+    password: string,
+    displayName: string
+  ) => Promise<SignUpResult>;
+  linkGoogle: () => Promise<void>;
+  linkApple: () => Promise<void>;
+  isPasswordResetAvailable: boolean;
+  requestPasswordReset: (email: string) => Promise<void>;
+  resetPassword: (email: string, code: string, newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateDisplayName: (displayName: string) => Promise<void>;
 };
@@ -42,12 +60,18 @@ function readDisplayName(user: User | null): string | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
-  const [providers, setProviders] = useState<SocialProviders>({ google: false, apple: false });
+  const [providers, setProviders] = useState<SocialProviders>({
+    google: false,
+    apple: false,
+    guest: false,
+  });
 
   // Supabase emits INITIAL_SESSION on subscribe, so the first callback marks restoration complete.
   useEffect(
     () =>
       authRepository.onSessionChange((nextSession) => {
+        // Before the state update: the screens it renders read their files straight away.
+        setStorageAccount(nextSession?.user.id ?? null);
         setSession(nextSession);
         setIsInitializing(false);
         setMonitoringUser(nextSession?.user.id ?? null);
@@ -55,20 +79,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  // The answers matter on the login and account screens, and one of them needs the network. A
+  // phone that was offline at launch would otherwise not offer guest sign-in until a restart, so
+  // they are asked for again after a sign-out and whenever the app comes back to the front.
+  const needsProviders = session === null || session.user.is_anonymous === true;
   useEffect(() => {
+    if (!needsProviders) return undefined;
     let active = true;
-    Promise.all([authRepository.isGoogleSignInAvailable(), authRepository.isAppleSignInAvailable()])
-      .then(([google, apple]) => {
-        if (active) {
-          setProviders({ google, apple });
-        }
-      })
-      // A provider that cannot be probed is simply not offered.
-      .catch(() => {});
+    const probe = () => {
+      Promise.all([
+        authRepository.isGoogleSignInAvailable(),
+        authRepository.isAppleSignInAvailable(),
+        authRepository.isGuestSignInAvailable(),
+      ])
+        .then(([google, apple, guest]) => {
+          if (active) {
+            setProviders({ google, apple, guest });
+          }
+        })
+        // A provider that cannot be probed is simply not offered.
+        .catch(() => {});
+    };
+    probe();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') probe();
+    });
     return () => {
       active = false;
+      subscription.remove();
     };
-  }, []);
+  }, [needsProviders]);
 
   const value = useMemo<AuthContextValue>(() => {
     const user = session?.user ?? null;
@@ -76,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user,
       displayName: readDisplayName(user),
+      isGuest: user?.is_anonymous === true,
       isInitializing,
       isBackendAvailable: authRepository.isBackendAvailable,
       providers,
@@ -83,7 +124,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUpWithEmail: authRepository.signUpWithEmail,
       signInWithGoogle: authRepository.signInWithGoogle,
       signInWithApple: authRepository.signInWithApple,
-      signOut: authRepository.signOut,
+      signInAsGuest: authRepository.signInAsGuest,
+      upgradeGuestWithEmail: authRepository.upgradeGuestWithEmail,
+      linkGoogle: authRepository.linkGoogle,
+      linkApple: authRepository.linkApple,
+      isPasswordResetAvailable: authRepository.isPasswordResetAvailable,
+      requestPasswordReset: authRepository.requestPasswordReset,
+      resetPassword: authRepository.resetPassword,
+      signOut: async () => {
+        // Its plan is out of reach once nobody is signed in.
+        await clearPlanReminder().catch(() => {});
+        await authRepository.signOut();
+      },
       updateDisplayName: authRepository.updateDisplayName,
     };
   }, [session, isInitializing, providers]);

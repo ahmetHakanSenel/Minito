@@ -31,10 +31,21 @@ async function authorizedRequest(name: string): Promise<{ url: string; token: st
   return { url, token: session.access_token };
 }
 
+/** `status` is what the server answered, when it answered at all. */
+export class UserDataError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = 'UserDataError';
+  }
+}
+
 // The server's own message is safe to show; it never carries internals.
 function toUserFacingError(error: unknown, fallbackMessage: string): Error {
   if (isAxiosError<{ error?: string }>(error) && error.response) {
-    return new Error(error.response.data?.error || fallbackMessage);
+    return new UserDataError(error.response.data?.error || fallbackMessage, error.response.status);
   }
   return error instanceof Error ? error : new Error(fallbackMessage);
 }

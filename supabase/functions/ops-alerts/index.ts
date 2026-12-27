@@ -1,5 +1,6 @@
 import { corsHeaders, describeError, jsonResponse, requireEnv } from '../_shared/http.ts';
 import { createAdminClient } from '../_shared/supabase.ts';
+import { checkOpenAiAccess, DEFAULT_OPENAI_MODEL } from '../break-task/providers.ts';
 import { createOpsAlertsHandler, type OpsAlertsDeps } from './handler.ts';
 import type { AlertState, Snapshot } from './rules.ts';
 
@@ -20,6 +21,10 @@ function log(level: 'info' | 'warn' | 'error', event: string, fields: Record<str
 function buildDeps(): OpsAlertsDeps {
   const admin = createAdminClient();
   const format = Deno.env.get('ALERT_WEBHOOK_FORMAT') === 'slack' ? 'slack' : 'discord';
+  const openaiKey = Deno.env.get('OPENAI_API_KEY');
+  // With another provider writing the plans, the OpenAI key still runs moderation.
+  const writesPlans = (Deno.env.get('AI_PROVIDER') || 'openai').toLowerCase() === 'openai';
+  const model = writesPlans ? Deno.env.get('OPENAI_MODEL') || DEFAULT_OPENAI_MODEL : null;
 
   return {
     secret: requireEnv('OPS_ALERTS_SECRET'),
@@ -30,6 +35,7 @@ function buildDeps(): OpsAlertsDeps {
       if (error) throw new Error(`${error.code}: ${error.message}`);
       return data as Snapshot;
     },
+    checkAccess: openaiKey ? () => checkOpenAiAccess(openaiKey, model) : null,
     loadState: async () => {
       const { data, error } = await admin.from('ops_alert_state').select('*');
       if (error) throw new Error(`${error.code}: ${error.message}`);

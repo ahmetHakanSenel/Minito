@@ -6,11 +6,16 @@
  * people to ignore alerts.
  */
 
+import type { ProviderAccess } from '../break-task/providers.ts';
+import { RATE_LIMITS } from '../break-task/quota.ts';
+
 export type Snapshot = {
   generated_at: string;
   last_hour: { eligible: number; answered: number; from_model: number; fast: number };
   budget_28d: { eligible: number; failed: number };
   spend: { tokens_today: number; tokens_daily_average: number };
+  /** Absent until migration 019 is applied. */
+  quota?: { system_used: number; guests_used: number };
 };
 
 export type Severity = 'page' | 'ticket';
@@ -28,7 +33,8 @@ const RUNBOOK = 'docs/RUNBOOK.md';
 
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 
-export function evaluate(snapshot: Snapshot): RuleResult[] {
+/** `access` is null when it could not be checked, which is not evidence of a problem. */
+export function evaluate(snapshot: Snapshot, access: ProviderAccess | null = null): RuleResult[] {
   const { last_hour: hour, budget_28d: budget, spend } = snapshot;
   const results: RuleResult[] = [];
 
@@ -78,6 +84,27 @@ export function evaluate(snapshot: Snapshot): RuleResult[] {
     firing: spend.tokens_today >= 50_000 && ratio > 3,
     detail: `${spend.tokens_today} tokens today, ${ratio.toFixed(1)}× the 7-day daily average`,
     runbook: `${RUNBOOK}#quota-pressure`,
+  });
+
+  // Fires before the ceiling, not at it: once it is reached, nobody gets a plan, and refused
+  // requests leave no telemetry for the other rules to notice.
+  const systemShare = (snapshot.quota?.system_used ?? 0) / RATE_LIMITS.systemDay.max;
+  const guestShare = (snapshot.quota?.guests_used ?? 0) / RATE_LIMITS.guestSystemDay.max;
+  results.push({
+    rule: 'system_quota',
+    severity: 'page',
+    firing: Math.max(systemShare, guestShare) >= 0.8,
+    detail: `${pct(systemShare)} of the daily system budget used, ${pct(guestShare)} of the guest share; threshold 80%`,
+    runbook: `${RUNBOOK}#quota-pressure`,
+  });
+
+  // The one rule that needs no traffic: every other rule stays silent while nobody is asking.
+  results.push({
+    rule: 'provider_access',
+    severity: 'page',
+    firing: access !== null && !access.ok,
+    detail: access?.reason ?? 'provider access was not checked',
+    runbook: `${RUNBOOK}#provider-outage`,
   });
 
   return results;

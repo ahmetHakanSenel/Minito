@@ -11,7 +11,7 @@ module.exports = {
     extend: {
       colors: {
         background: '#050510', // Deep Void (NOT pure black - reduces banding)
-        surface: '#1E1E1E', // Card/Ad Background
+        surface: '#15151F', // Card/Ad Background
         primary: '#8B5CF6', // Neon Purple - Action
         success: '#34D399', // Mint Green - Dopamine
         textMain: '#E5E5E5', // Off-White

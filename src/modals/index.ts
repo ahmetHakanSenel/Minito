@@ -1,5 +1,3 @@
 export { DashboardModal } from './DashboardModal';
-export { FocusMode } from './FocusMode';
-export { SessionCompletionModal } from './SessionCompletionModal';
+export type { MenuScreen } from './DashboardModal';
 export { SessionSetupModal } from './SessionSetupModal';
-export type { SessionConfig } from './SessionSetupModal';

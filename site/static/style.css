@@ -1,0 +1,384 @@
+/* Minito's own colours: assets/brand and tailwind.config.js. */
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-latin-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-latin-600.woff2') format('woff2');
+}
+/* ğ, ş, ı, İ: a separate small file, fetched only by pages that use them. */
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-latin-ext-400.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0;
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-latin-ext-600.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0;
+}
+
+:root {
+  --void: #050510;
+  --raised: #12101f;
+  --line: #2c2745;
+  --text: #ecebf2;
+  --muted: #aaa6bb;
+  --violet: #8b5cf6;
+  --violet-deep: #7c3aed;
+  --violet-text: #c4b1ff;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--void);
+  color: var(--text);
+  font:
+    400 1.0625rem/1.65 Inter,
+    system-ui,
+    sans-serif;
+}
+
+header,
+main,
+footer,
+.draft {
+  width: min(100% - 2.5rem, 64rem);
+  margin-inline: auto;
+}
+
+a {
+  color: var(--violet-text);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--violet-text);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip {
+  position: absolute;
+  left: -100rem;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 2;
+  background: var(--void);
+  padding: 0.5rem 1rem;
+}
+
+.draft {
+  margin-top: 1rem;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: #fde68a;
+  color: #3b2a00;
+  font-size: 0.9375rem;
+}
+mark {
+  background: #fde68a;
+  color: #3b2a00;
+  padding: 0 0.25em;
+  border-radius: 4px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1.25rem;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+.brand img {
+  border-radius: 10px;
+}
+.language {
+  padding: 0.6rem 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  text-wrap: balance;
+  font-weight: 600;
+}
+
+/* Landing */
+
+.hero {
+  display: grid;
+  gap: 3rem;
+  padding-block: 3rem 5rem;
+}
+.hero h1 {
+  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem);
+  letter-spacing: -0.025em;
+  margin: 0 0 1.25rem;
+}
+.hero h1 span {
+  display: block;
+}
+.hero p {
+  color: var(--muted);
+  font-size: 1.1875rem;
+  max-width: 34rem;
+  margin: 0 0 2rem;
+}
+.button {
+  display: inline-block;
+  padding: 0.9rem 1.6rem;
+  border-radius: 14px;
+  background: var(--violet-deep);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover {
+  background: #6d28d9;
+}
+
+/* Four tasks, one first step each. Radio buttons do the switching, so no script is needed. */
+.try {
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--raised);
+}
+.try legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0;
+  color: var(--muted);
+}
+.try input {
+  position: absolute;
+  opacity: 0;
+}
+.try label {
+  clear: both;
+  display: block;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.try label:hover {
+  border-color: var(--violet);
+}
+.try input:checked + label {
+  border-color: var(--violet);
+  background: #221a40;
+}
+.try input:focus-visible + label {
+  outline: 3px solid var(--violet-text);
+  outline-offset: 2px;
+}
+.first {
+  display: none;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.first strong {
+  display: block;
+  font-size: 1.625rem;
+  line-height: 1.25;
+  margin-bottom: 0.5rem;
+}
+.first span {
+  color: var(--muted);
+}
+#t1:checked ~ .f1,
+#t2:checked ~ .f2,
+#t3:checked ~ .f3,
+#t4:checked ~ .f4 {
+  display: block;
+}
+.try small {
+  display: block;
+  margin-top: 1.25rem;
+  color: var(--muted);
+}
+
+.section {
+  padding-block: 3.5rem;
+  border-top: 1px solid var(--line);
+}
+.section h2 {
+  font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.25rem);
+  letter-spacing: -0.015em;
+  margin: 0 0 1rem;
+}
+.section p {
+  color: var(--muted);
+  max-width: 40rem;
+}
+.with-screen {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+.with-screen img {
+  width: min(100%, 20rem);
+  height: auto;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+}
+.reasons {
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.reasons li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+.reasons b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (min-width: 52rem) {
+  .hero {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+  }
+  .with-screen {
+    grid-template-columns: 1fr 20rem;
+  }
+  .reasons li {
+    grid-template-columns: 16rem 1fr;
+  }
+}
+
+/* Policies */
+
+article {
+  max-width: 44rem;
+  padding-block: 2rem 4rem;
+}
+article h1 {
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem;
+}
+article h2 {
+  font-size: 1.375rem;
+  margin: 2.75rem 0 0.75rem;
+}
+article .meta {
+  color: var(--muted);
+}
+article .short {
+  margin: 2rem 0;
+  padding: 1.25rem 1.5rem;
+  border-radius: 16px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+}
+article .short ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+article li {
+  margin-bottom: 0.5rem;
+}
+.table {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 0.9875rem;
+}
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.75rem 1rem 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font-weight: 600;
+}
+/* On a phone a row reads as a short entry: what it is, then the rest beneath it. */
+@media (max-width: 40rem) {
+  table {
+    min-width: 0;
+  }
+  tr:first-child {
+    position: absolute;
+    left: -100rem;
+  }
+  tr {
+    display: block;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    display: block;
+    padding: 0;
+    border: 0;
+    color: var(--muted);
+  }
+  td:first-child {
+    margin-bottom: 0.35rem;
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+footer {
+  padding-block: 2rem 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+footer nav a {
+  padding: 0.5rem 0;
+}
+footer p {
+  max-width: 44rem;
+}

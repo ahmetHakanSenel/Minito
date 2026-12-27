@@ -27,6 +27,30 @@ Deno.test('a healthy snapshot fires nothing', () => {
   assertEquals(firingRules(snapshot()), []);
 });
 
+Deno.test('the daily ceiling pages someone before it is reached', () => {
+  assertEquals(firingRules(snapshot({ quota: { system_used: 7_900, guests_used: 3_900 } })), []);
+  for (const quota of [
+    { system_used: 8_000, guests_used: 0 },
+    { system_used: 4_000, guests_used: 4_000 },
+  ]) {
+    assertEquals(firingRules(snapshot({ quota })), ['system_quota']);
+  }
+});
+
+Deno.test('a refused key pages someone even when nobody is using the app', () => {
+  const idle = snapshot({ last_hour: { eligible: 0, answered: 0, from_model: 0, fast: 0 } });
+  const firing = (access: Parameters<typeof evaluate>[1]) =>
+    evaluate(idle, access)
+      .filter((result) => result.firing)
+      .map((result) => result.rule);
+
+  assertEquals(firing({ ok: false, reason: 'the OpenAI key was refused (401)' }), [
+    'provider_access',
+  ]);
+  assertEquals(firing({ ok: true, reason: 'accepted' }), []);
+  assertEquals(firing(null), []);
+});
+
 Deno.test('each rule fires on its own symptom', () => {
   assertEquals(
     firingRules(snapshot({ last_hour: { eligible: 100, answered: 90, from_model: 90, fast: 90 } })),
@@ -114,6 +138,8 @@ Deno.test('state is kept for every rule, firing or not', () => {
       ['latency', false],
       ['error_budget', false],
       ['spend', false],
+      ['system_quota', false],
+      ['provider_access', false],
     ]
   );
 });
