@@ -229,6 +229,7 @@ export default function FocusModeScreen() {
     haptics.tap();
   }, []);
 
+  const isAdvancing = useRef(false);
   const handleNext = () => {
     // From empathy screen (-1) to first step (0)
     if (currentStepIndex === -1) {
@@ -238,6 +239,9 @@ export default function FocusModeScreen() {
     }
 
     if (currentStepIndex < totalSteps - 1) {
+      // The button locks with the next drawing, which a busy phone can keep waiting.
+      if (isAdvancing.current) return;
+      isAdvancing.current = true;
       countFirstStep();
       // Clear any existing next timeout
       if (nextTimeoutRef.current) {
@@ -259,6 +263,7 @@ export default function FocusModeScreen() {
         nextTimeoutRef.current = setTimeout(() => {
           setShowStepAnimation(false);
           setCurrentStepIndex((index) => index + 1);
+          isAdvancing.current = false;
           haptics.selection();
           nextTimeoutRef.current = null;
         }, STEP_CELEBRATION_MS);
@@ -614,7 +619,8 @@ const styles = StyleSheet.create({
   emptyAction: {
     marginTop: 20,
     alignSelf: 'center',
-    paddingVertical: 12,
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 24,
     borderRadius: 16,
     backgroundColor: 'rgba(139, 92, 246, 0.9)',

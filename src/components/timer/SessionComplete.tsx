@@ -66,10 +66,7 @@ export function SessionComplete({
           <Animated.View entering={FadeIn.delay(120).duration(220)} style={styles.actions}>
             <TouchableOpacity
               style={[styles.button, styles.primary]}
-              onPress={() => {
-                haptics.success();
-                onTaskDone();
-              }}
+              onPress={onTaskDone}
               accessibilityRole="button"
             >
               <Text style={styles.buttonText}>{t('sessionComplete.taskDone')}</Text>

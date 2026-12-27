@@ -263,6 +263,9 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     plannedTotal > 0 ? Math.min(1, Math.max(0, (plannedTotal - remaining) / plannedTotal)) : 0;
   const isDone = phase === 'done';
   const canEdit = phase === 'ready' || phase === 'paused';
+  const canTakeAway = phase !== 'running' && remaining > 60;
+  // Also from zero, up to the most the dial can show.
+  const canAdd = phase !== 'running' && remaining < MAX_TIMER_SECONDS;
 
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressScale.value }] }));
   const alarmStyle = useAnimatedStyle(() => ({ opacity: alarmPulse.value }));
@@ -297,7 +300,7 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
         <TouchableOpacity
           onPress={reset}
           style={styles.resetButton}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={t('timer.reset')}
         >
@@ -388,9 +391,9 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
       ) : (
         <View style={styles.controls}>
           <TouchableOpacity
-            style={[styles.nudge, phase === 'running' && styles.disabled]}
+            style={[styles.nudge, !canTakeAway && styles.disabled]}
             onPress={() => nudge(-1)}
-            disabled={phase === 'running' || remaining <= 60}
+            disabled={!canTakeAway}
             accessibilityRole="button"
             accessibilityLabel={t('timer.decrease')}
           >
@@ -419,10 +422,9 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
           </AnimatedTouchable>
 
           <TouchableOpacity
-            style={[styles.nudge, phase === 'running' && styles.disabled]}
+            style={[styles.nudge, !canAdd && styles.disabled]}
             onPress={() => nudge(1)}
-            // Adding time is always possible, even from zero.
-            disabled={phase === 'running'}
+            disabled={!canAdd}
             accessibilityRole="button"
             accessibilityLabel={t('timer.increase')}
           >
@@ -541,8 +543,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   nudge: {
-    width: 46,
-    height: 46,
+    width: 48,
+    height: 48,
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
@@ -555,7 +557,7 @@ const styles = StyleSheet.create({
   },
   primary: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: 15,
     flexDirection: 'row',
     alignItems: 'center',

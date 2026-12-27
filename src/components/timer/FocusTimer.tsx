@@ -31,6 +31,7 @@ import { MIN_RECORDED_SEC } from '../../lib/focus/runningSession';
 import { formatCountdown, formatWallClock } from '../../lib/time/duration';
 import { useIs24Hour } from '../../lib/time/useIs24Hour';
 import { haptics } from '../../lib/ui/haptics';
+import { useAnnounce } from '../../lib/ui/useAnnounce';
 import { useCountdown, type CountdownStart } from './useCountdown';
 import { usePickups } from './usePickups';
 
@@ -266,7 +267,10 @@ export function FocusTimer({
   // with the clock stopped while it does.
   const askToLeave = useCallback(() => {
     haptics.tap();
-    if (total - remaining < MIN_RECORDED_SEC) {
+    // Less than nothing means the phone's clock was set back, which says nothing about how long
+    // the session has really run, so it is asked about like any other.
+    const elapsed = total - remaining;
+    if (elapsed >= 0 && elapsed < MIN_RECORDED_SEC) {
       endedRef.current = true;
       onCancel();
       return;
@@ -363,6 +367,7 @@ export function FocusTimer({
       : isNudging
         ? t('focusMode.gentleWarning')
         : null;
+  useAnnounce(message);
 
   const countdown = formatCountdown(remaining);
   const drift = driftAt((total - remaining) / 60);
@@ -399,7 +404,12 @@ export function FocusTimer({
       <RoundButton label={t('focusMode.end')} onPress={askToLeave}>
         <X size={20} color={INK} strokeWidth={1.8} />
       </RoundButton>
-      <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text
+        style={styles.title}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.3}
+        accessibilityLiveRegion={isLandscape ? 'polite' : 'none'}
+      >
         {/* On its side there is no room to spare: what is happening takes the title's place. */}
         {(isLandscape && message) || title}
       </Text>

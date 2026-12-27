@@ -49,7 +49,9 @@ export function recordFocusSession(
       endedAt,
     });
     // Cap file size; oldest records rotate out
-    await writeJson(key, sessions.slice(-MAX_RECORDS));
+    if (!(await writeJson(key, sessions.slice(-MAX_RECORDS)))) {
+      throw new Error('The focus session could not be written');
+    }
   });
   lastAppend = append.catch(() => {});
   return append;
