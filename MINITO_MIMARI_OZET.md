@@ -280,8 +280,8 @@ Ayrıntılı veri mantığı §12'de. Bu bölüm UI mantığını anlatıyor.
 - **"Öneri" butonu:** başlık doluysa aktif, **"DEMO" rozetli**.
   - Başlıkta geçen anahtar kelimeye göre (tez, spor ya da dil) yerel listeden öneri getirir. Eşleşme yoksa varsayılan liste gelir.
   - Altında "Bu bir demodur" notu var.
-- **Öneri listesi:** dokunulan öneri alt görevlere eklenir. Zaten eklenmiş öneri tik ikonu ve üstü çizili gösterilir, dokunulamaz.
-- **Alt görev satırı:** gönderince klavye açık kalır, çünkü art arda ekleme normal kullanım. Yeni satır görünür olacak kadar kaydırılır. Her satırda bir çöp ikonu var.
+- **Öneri listesi:** dokunulan öneri adımlara eklenir. Zaten eklenmiş öneri tik ikonu ve üstü çizili gösterilir, dokunulamaz.
+- **Adım satırı:** gönderince klavye açık kalır, çünkü art arda ekleme normal kullanım. Yeni satır görünür olacak kadar kaydırılır. Her satırda bir çöp ikonu var.
 - **"Oluştur":** gradyan buton, başlık yoksa pasif. Modal kapanırken tüm form sıfırlanır.
 
 **ProjectCard:**
@@ -1110,7 +1110,7 @@ Not: `focus-sessions` ve `active-session` dosyaları hesaba bağlı değil. Ayn�
 
   Böylece handler'lar callback dizisi yerine düz tek satır okunur.
 - **Kuyruk:** aynı anda tek diyalog görünür. İkinci istek beklemeye alınır, öncekinin yerine geçmez. Her istek tam olarak bir kez cevaplanır, çünkü her birinin arkasında bekleyen bir promise var.
-- Android geri tuşu "iptal" ile aynı cevabı verir.
+- Android geri tuşu `confirm` için "iptal" ile aynı cevabı verir. `ask` ikisini ayırır (`null`): izin sorularında geri tuşu yanıt sayılmaz, sonra yeniden sorulur.
 - Yıkıcı aksiyonlarda onay butonu kırmızı gradyandır ve uyarı titreşimi verir.
 - Kuyruktaki sonraki diyalog yeni bir diyalog olarak animasyonla girer, metin okurun gözü önünde değişmez (`key = id`).
 
