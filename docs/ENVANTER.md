@@ -1,6 +1,6 @@
 # Ekran envanteri
 
-Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M050 aynı gün koddan denetlendi, 21 satır düzeltildi: şimdi 28 K, 22 ✗ (bulgular 3. bölümde). Kalan 147 satır henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
+Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M075 aynı gün koddan denetlendi, 27 satır düzeltildi: şimdi 48 K, 27 ✗ (bulgular 3. bölümde). Kalan 122 satır henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
 
 | İşaret | Anlamı |
 |---|---|
@@ -126,41 +126,41 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 | M048 | 704 | PlannerScreen | TouchableOpacity `onPress` | Yeni proje | ✗ |
 | M049 | 722 | PlannerScreen | TouchableOpacity `onPress` | Geri | ✗ |
 | M050 | 760 | PlannerScreen | ProjectCard `onToggle` | (yazısız) | K |
-| M051 | 775 | PlannerScreen | AddProjectModal `onClose, onAdd, onCrisis` | (yazısız) | ☐ |
+| M051 | 775 | PlannerScreen | AddProjectModal `onClose, onAdd, onCrisis` | (yazısız) | K |
 
 ### app/privacy.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M052 | 54 | Button | AnimatedTouchableOpacity `onPress` | `title` | ☐ |
-| M053 | 93 | Choice | Switch `onValueChange` | `title` | ☐ |
-| M054 | 136 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | ☐ |
-| M055 | 154 | PrivacyScreen | pencere `dialog.alert` | Başarılı / Verilerin dışa aktarıldı ve paylaşıma hazır | ☐ |
-| M056 | 161 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | ☐ |
-| M057 | 166 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | ☐ |
-| M058 | 174 | PrivacyScreen | pencere `dialog.alert` | Hata / Hesap silinemedi | ☐ |
-| M059 | 178 | PrivacyScreen | pencere `dialog.confirm` | Hesabı Sil / Hesabını silmek istediğinden emin misin? Bu işlem geri alınamaz. Tüm verilerin kalıcı olarak silinecek. / Sil / İptal | ☐ |
-| M060 | 198 | PrivacyScreen | pencere `dialog.alert` | Başarılı / Hesabın silindi | ☐ |
-| M061 | 208 | PrivacyScreen | pencere `dialog.alert` | Hata / Hesap silinemedi | ☐ |
-| M062 | 219 | PrivacyScreen | TouchableOpacity `onPress` | Geri | ☐ |
-| M063 | 252 | PrivacyScreen | Choice `onChange` | Yapay zekâ ile kişisel plan / Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır. | ☐ |
-| M064 | 258 | PrivacyScreen | Choice `onChange` | Minito'yu geliştirmeye yardım et / Gerçekten işe yarayıp yaramadığını görmek için ilk adımı ya da bir odak oturumunu bitirmen gibi birkaç anı sayarız. Yazdıkların ve ne kadar odaklandığın bu sayıma hiç girmez. | ☐ |
-| M065 | 278 | PrivacyScreen | Button `onPress` | Verileri Dışa Aktar | ☐ |
-| M066 | 294 | PrivacyScreen | Button `onPress` | Hesabı Sil | ☐ |
-| M067 | 307 | PrivacyScreen | Button `onPress` | Çıkış Yap | ☐ |
+| M052 | 54 | Button | AnimatedTouchableOpacity `onPress` | `title` | K |
+| M053 | 93 | Choice | Switch `onValueChange` | `title` | K |
+| M054 | 136 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | K |
+| M055 | 154 | PrivacyScreen | pencere `dialog.alert` | Başarılı / Verilerin dışa aktarıldı ve paylaşıma hazır | K |
+| M056 | 161 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | K |
+| M057 | 166 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | K |
+| M058 | 174 | PrivacyScreen | pencere `dialog.alert` | Hata / Hesap silinemedi | K |
+| M059 | 178 | PrivacyScreen | pencere `dialog.confirm` | Hesabı Sil / Hesabını silmek istediğinden emin misin? Bu işlem geri alınamaz. Tüm verilerin kalıcı olarak silinecek. / Sil / İptal | K |
+| M060 | 198 | PrivacyScreen | pencere `dialog.alert` | Başarılı / Hesabın silindi | K |
+| M061 | 208 | PrivacyScreen | pencere `dialog.alert` | Hata / Hesap silinemedi | K |
+| M062 | 219 | PrivacyScreen | TouchableOpacity `onPress` | Geri | ✗ |
+| M063 | 252 | PrivacyScreen | Choice `onChange` | Yapay zekâ ile kişisel plan / Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır. | K |
+| M064 | 258 | PrivacyScreen | Choice `onChange` | Minito'yu geliştirmeye yardım et / Gerçekten işe yarayıp yaramadığını görmek için ilk adımı ya da bir odak oturumunu bitirmen gibi birkaç anı sayarız. Yazdıkların ve ne kadar odaklandığın bu sayıma hiç girmez. | ✗ |
+| M065 | 278 | PrivacyScreen | Button `onPress` | Verileri Dışa Aktar | K |
+| M066 | 294 | PrivacyScreen | Button `onPress` | Hesabı Sil | ✗ |
+| M067 | 307 | PrivacyScreen | Button `onPress` | Çıkış Yap | ✗ |
 
 ### app/settings.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M068 | 59 | SettingRow | TouchableOpacity `onPress` | (yazısız) | ☐ |
-| M069 | 110 | SettingsScreen | pencere `dialog.confirm` | İptal | ☐ |
-| M070 | 135 | SettingsScreen | TouchableOpacity `onPress` | Geri | ☐ |
-| M071 | 163 | SettingsScreen | TouchableOpacity `onPress` | (yazısız) | ☐ |
-| M072 | 189 | SettingsScreen | Switch `onValueChange` | Titreşim | ☐ |
-| M073 | 205 | SettingsScreen | Switch `onValueChange` | Bitiş sesi | ☐ |
-| M074 | 222 | SettingsScreen | Switch `onValueChange` | Süre bitince haber ver | ☐ |
-| M075 | 232 | SettingsScreen | SettingRow `onPress` | Tam vaktinde gelmesine izin ver | ☐ |
+| M068 | 59 | SettingRow | TouchableOpacity `onPress` | (yazısız) | K |
+| M069 | 110 | SettingsScreen | pencere `dialog.confirm` | İptal | K |
+| M070 | 135 | SettingsScreen | TouchableOpacity `onPress` | Geri | ✗ |
+| M071 | 163 | SettingsScreen | TouchableOpacity `onPress` | (yazısız) | K |
+| M072 | 189 | SettingsScreen | Switch `onValueChange` | Titreşim | K |
+| M073 | 205 | SettingsScreen | Switch `onValueChange` | Bitiş sesi | K |
+| M074 | 222 | SettingsScreen | Switch `onValueChange` | Süre bitince haber ver | K |
+| M075 | 232 | SettingsScreen | SettingRow `onPress` | Tam vaktinde gelmesine izin ver | K |
 | M076 | 242 | SettingsScreen | SettingRow `onPress` | Gizlilik ve veri | ☐ |
 | M077 | 248 | SettingsScreen | SettingRow `onPress` | Gizlilik politikası | ☐ |
 | M078 | 255 | SettingsScreen | SettingRow `onPress` | Kullanım koşulları | ☐ |
@@ -561,3 +561,27 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sır
 - **M030 (kısmen):** Satırlar ve "Tümünü gör" ekranı bir kez açıyor. "Tekrar dene" rolünü ve yüklendiğini söylüyor. Kalanı yukarıda.
 - **M034:** Yazılmaya başlanan giriş formu açık kalıyor.
 - **M035:** Çıkış düğmesi 48.
+
+### M051–M075 (27 Aralık 2026)
+
+Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sırasıyla:
+
+| No | Önem | Sorun | Yer |
+|---|---|---|---|
+| M066 | Düşük | Hesap silinirken "Çıkış Yap", "Verileri Dışa Aktar" ve "Geri" açık kalıyor. | `app/privacy.tsx:294` |
+| M064 | Düşük | Kapatma kaydedilemezse anahtar kapalı görünürken sayım sürüyor. | `preferencesStore.ts:55` |
+| M067 | Düşük | Çevrimdışı çıkış başarısız olunca kurulu hatırlatma yine de siliniyor. Aynı düğme burada "Çıkış Yap", Ayarlar'da "Çıkış yap". | `AuthContext.tsx:134` |
+| M062, M070 | Düşük | Geri düğmeleri 48'in altında (38,5 ve 44). | ilgili satırlar |
+
+- Üretimde bakılacak: temizlik işleri (`cron.schedule`, RUNBOOK) kurulu mu? Gizlilik notundaki süreler (sayaçlar için yaklaşık bir gün, istek kaydı için 90 gün) buna bağlı. `AI_PROVIDER` "gemini" ise metin OpenAI'ye değil Google'a gider; izin yazısı yalnızca OpenAI diyor.
+- Sonraki bölümde bakılacak: Ayarlar'daki satırlar `push` ile açılıyor, çift dokunuş ekranı iki kez açabilir. Ortak pencerenin düğmeleri 48'in altında (`Dialog.tsx`).
+- Cihazda bakılacak: hesap silindikten sonra pencere ile giriş ekranının sırası; ilk bildirim izninden sonra anahtarın açık kalması.
+
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+
+- **M061:** Silme yanıtı gelmezse hesabın gerçekten silinip silinmediği soruluyor; silindiyse iş tamamlanıyor. Çıkış yarım kaldıysa ya da silindiği doğrulanamadıysa ekran bunu söylüyor.
+- **M065:** Dışa aktarılan dosya hesapla birlikte, yoksa bir saatten eskiyse sonraki açılışta ya da dışa aktarmada siliniyor. Telefondaki odak geçmişi ve izin yanıtı da dosyada.
+- **M055, M060:** Paylaşımdan sonra "Başarılı" denmiyor. Koddaki İngilizce yedek yazılar kalktı.
+- **M063:** Seçim kaydedilemezse anahtar geçerli olan duruma dönüyor ve bunu söylüyor.
+- **M071:** Dokunma alanı yaklaşık 48; ekran okuyucu "Türkçe" ve "English" diyor.
+- **Gizlilik notu (satırı yok):** Plan isteklerinin kaydında hazırlanan adımların da durduğunu ve kaydın 90 güne kadar kaldığını söylüyor.
