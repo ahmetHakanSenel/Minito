@@ -1,6 +1,6 @@
 import React from 'react';
 import { StatusBar, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useNavigation, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
@@ -25,7 +25,7 @@ export default function AccountScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeArea className="flex-1 bg-background" edges={['top']}>
       <StatusBar barStyle="light-content" />
       <View className="flex-row items-center px-2 pt-2">
         <TouchableOpacity
@@ -46,6 +46,6 @@ export default function AccountScreen() {
         </Text>
         <Text className="text-textMuted text-base text-center mb-8">{t('account.subtitle')}</Text>
       </AuthForm>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

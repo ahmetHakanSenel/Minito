@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../layout/SafeArea';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { playChime } from '../../lib/audio/chime';
@@ -46,7 +46,7 @@ export function SessionComplete({
   return (
     <View style={styles.root}>
       {isFresh ? <ConfettiAnimation visible /> : null}
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <SafeArea style={styles.root} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Animated.View
             entering={ZoomIn.springify().damping(12).mass(0.8).stiffness(150)}
@@ -93,7 +93,7 @@ export function SessionComplete({
             </TouchableOpacity>
           </Animated.View>
         </ScrollView>
-      </SafeAreaView>
+      </SafeArea>
     </View>
   );
 }

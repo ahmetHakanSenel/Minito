@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Animated, { ZoomIn, FadeIn } from 'react-native-reanimated';
@@ -35,7 +35,7 @@ export default function SuccessScreen() {
   };
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={{ flex: 1, backgroundColor: 'transparent', zIndex: 10 }}
       edges={['top', 'bottom']}
     >
@@ -89,6 +89,6 @@ export default function SuccessScreen() {
           <BreakdownFeedback requestId={params.requestId} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

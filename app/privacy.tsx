@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Switch,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
@@ -61,7 +61,7 @@ const Button = ({
       }}
       onPress={onPress}
       disabled={disabled || loading}
-      className={`${bgColor} rounded-xl py-4 px-6 mb-4 ${disabled && !loading ? 'opacity-50' : ''}`}
+      className={`${bgColor} rounded-xl py-4 px-6 ${disabled && !loading ? 'opacity-50' : ''}`}
       style={buttonStyle}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -226,7 +226,7 @@ export default function PrivacyScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeArea className="flex-1 bg-background" edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       <View className="flex-row items-center px-2 pt-2">
@@ -337,6 +337,6 @@ export default function PrivacyScreen() {
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

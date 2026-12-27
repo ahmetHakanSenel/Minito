@@ -9,7 +9,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CloudOff, ListChecks } from 'lucide-react-native';
@@ -133,7 +134,7 @@ export default function HistoryScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
@@ -177,7 +178,7 @@ export default function HistoryScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

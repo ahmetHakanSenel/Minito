@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { FittingScrollView } from '../src/components/layout/FittingScrollView';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useCaps } from '../src/lib/i18n/caps';
@@ -366,7 +366,7 @@ export default function FocusModeScreen() {
 
   if (steps.length === 0) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <SafeArea style={styles.safeArea} edges={['top']}>
         <StatusBar barStyle="light-content" />
         <View style={styles.emptyContainer}>
           <View style={styles.emptyCard}>
@@ -382,7 +382,7 @@ export default function FocusModeScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
@@ -401,7 +401,7 @@ export default function FocusModeScreen() {
   const isBusy = showStepAnimation || showConfetti || isUnsticking;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
       {/* Confetti animation for final step only - triggers on Focus Screen */}
       {isFinalStep && <ConfettiAnimation visible={showConfetti} onComplete={openSuccess} />}
@@ -504,7 +504,8 @@ export default function FocusModeScreen() {
           key={`${currentStepIndex}-${currentStep.id}`}
           entering={FadeInDown.duration(220)}
           exiting={SlideOutRight.duration(220)}
-          layout={LinearTransition.duration(220)}
+          // Reanimated drops the new size, not only the movement, when motion is reduced.
+          layout={reducedMotion ? undefined : LinearTransition.duration(220)}
           style={styles.contentContainer}
         >
           <FittingScrollView contentContainerStyle={styles.stepScrollContent}>
@@ -551,7 +552,7 @@ export default function FocusModeScreen() {
         </AnimatedView>
       )}
       {Platform.OS === 'ios' && <FloatingAudioButton isInFocus />}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

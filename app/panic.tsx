@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StatusBar, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
@@ -50,7 +50,7 @@ export default function PanicScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
+    <SafeArea className="flex-1 bg-background" edges={['top', 'bottom']}>
       <StatusBar barStyle="light-content" />
       {/* iOS has no back button, and a screen nobody can leave is no help to someone in distress. */}
       <View className="flex-row justify-end px-2 pt-2">
@@ -65,6 +65,6 @@ export default function PanicScreen() {
       </View>
       {/* NO ADS ALLOWED in Panic Kit screen - Core Law */}
       <PanicKit panicKit={panicKit} />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
