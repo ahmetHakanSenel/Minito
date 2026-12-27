@@ -126,7 +126,7 @@
     "step": "Adım {{current}} / {{total}}",
     "completed": "✓ Tamamlandı",
     "next": "İleri",
-    "previous": "Geri",
+    "previous": "Önceki adım",
     "complete": "YAPTIM",
     "startWith": "Önce sadece şu",
     "introTitle": "Birlikte başlıyoruz",

@@ -37,6 +37,8 @@ interface InlineTimerProps {
   initialSeconds: number;
   onComplete?: () => void;
   onCompletionStateChange?: (isInCompletionLoop: boolean) => void;
+  /** True while there is a countdown to lose: running, or paused part way. */
+  onCountingChange?: (isCounting: boolean) => void;
 }
 
 type Phase = 'ready' | 'running' | 'paused' | 'editing' | 'done';
@@ -63,6 +65,7 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
   initialSeconds,
   onComplete,
   onCompletionStateChange,
+  onCountingChange,
 }) => {
   const { t } = useTranslation();
   const caps = useCaps();
@@ -124,6 +127,13 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
     const id = setInterval(tick, TICK_MS);
     return () => clearInterval(id);
   }, [phase]);
+
+  const isCounting = phase === 'running' || phase === 'paused';
+  useEffect(() => {
+    if (!isCounting) return;
+    onCountingChange?.(true);
+    return () => onCountingChange?.(false);
+  }, [isCounting, onCountingChange]);
 
   // A phone left on the desk would otherwise go dark after half a minute, and its alarm with it.
   useEffect(() => {

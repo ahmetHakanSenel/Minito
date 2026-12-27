@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 import ConfettiCannon from 'react-native-confetti-cannon';
+import { useReducedMotion } from 'react-native-reanimated';
 
 // Type for the confetti cannon ref (it's a class component with start/resume/stop methods)
 type ConfettiCannonRef = React.ComponentRef<typeof ConfettiCannon>;
@@ -20,12 +21,16 @@ interface ConfettiAnimationProps {
  * ConfettiAnimation - "Dopamine Finale" with dual confetti cannons
  * Two cannons positioned at bottom-left and bottom-right corners
  * Explode upward and outward creating a grand finale effect
+ *
+ * With reduced motion there is no confetti, and so no `onComplete`: a caller that waits for it has
+ * to go on by itself.
  */
 export const ConfettiAnimation: React.FC<ConfettiAnimationProps> = ({
   visible,
   onComplete,
   onAnimationStart,
 }) => {
+  const reducedMotion = useReducedMotion();
   const leftCannonRef = useRef<ConfettiCannonRef>(null);
   const rightCannonRef = useRef<ConfettiCannonRef>(null);
   const leftFinishedRef = useRef(false);
@@ -61,7 +66,7 @@ export const ConfettiAnimation: React.FC<ConfettiAnimationProps> = ({
     }
   }, [visible, onAnimationStart]);
 
-  if (!visible) return null;
+  if (!visible || reducedMotion) return null;
 
   return (
     <View style={styles.container} pointerEvents="none">

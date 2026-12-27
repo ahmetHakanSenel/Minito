@@ -126,7 +126,7 @@
     "step": "Step {{current}} of {{total}}",
     "completed": "✓ Completed",
     "next": "Next",
-    "previous": "Previous",
+    "previous": "Previous step",
     "complete": "DONE",
     "startWith": "First, just this",
     "introTitle": "We'll start together",
