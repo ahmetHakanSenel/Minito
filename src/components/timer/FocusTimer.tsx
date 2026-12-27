@@ -169,6 +169,7 @@ export function FocusTimer({
 
   const pickupsRef = useRef(0);
   const endedRef = useRef(false);
+  const wasPausedRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -270,9 +271,10 @@ export function FocusTimer({
       onCancel();
       return;
     }
+    if (!isLeaving) wasPausedRef.current = isPaused;
     if (!isPaused) pause();
     setLeaving(true);
-  }, [isPaused, onCancel, pause, remaining, total]);
+  }, [isLeaving, isPaused, onCancel, pause, remaining, total]);
 
   const stay = useCallback(() => {
     haptics.tap();
@@ -280,14 +282,24 @@ export function FocusTimer({
     resume();
   }, [resume]);
 
+  // Going back takes back the question and nothing else: a session paused before it stays paused.
+  const closeQuestion = useCallback(() => {
+    if (!wasPausedRef.current) {
+      stay();
+      return;
+    }
+    haptics.tap();
+    setLeaving(false);
+  }, [stay]);
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (isLeaving) stay();
+      if (isLeaving) closeQuestion();
       else askToLeave();
       return true;
     });
     return () => subscription.remove();
-  }, [askToLeave, isLeaving, stay]);
+  }, [askToLeave, closeQuestion, isLeaving]);
 
   // Deliberately silent. The phone is already in the reader's hand when this fires, so the words
   // are seen without a buzz, and a vibration at that moment lands as a telling-off.
