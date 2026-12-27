@@ -147,7 +147,7 @@
     "hideTimer": "Hide the timer",
     "readyMade": {
       "unavailable": "These are general, ready-made steps. Try again a little later for a plan of your own.",
-      "noConsent": "These are general, ready-made steps. For a plan of your own, allow AI under Privacy & Data."
+      "noConsent": "These are general, ready-made steps. For a plan of your own, allow AI under Privacy & data."
     }
   },
   "stuck": {
@@ -207,7 +207,7 @@
     "passwordPlaceholder": "Password",
     "signIn": "Sign In",
     "signUp": "Create Account",
-    "switchToSignUp": "Don't have an account? Sign up",
+    "switchToSignUp": "Don't have an account? Create one",
     "switchToSignIn": "Already have an account? Sign in",
     "or": "or",
     "continueWithApple": "Continue with Apple",
@@ -225,7 +225,7 @@
       "invalid_email": "Please enter a valid email address.",
       "rate_limited": "Too many attempts. Please wait a moment and try again.",
       "network": "Network error. Check your connection and try again.",
-      "provider_unavailable": "This sign-in method isn't available on this device.",
+      "provider_unavailable": "That didn't work this time. Try again, or use another way.",
       "unknown": "Something went wrong. Please try again.",
       "guest_unavailable": "Starting without an account isn't available right now. You can sign in or create an account.",
       "invalid_code": "That code is wrong or has expired. Check the latest email, or ask for a new code."
@@ -238,7 +238,7 @@
     "haveAccount": "I have an account"
   },
   "privacy": {
-    "title": "Privacy & Data",
+    "title": "Privacy & data",
     "subtitle": "Manage your data and account settings",
     "signedInAs": "Signed in as",
     "userId": "User ID",
@@ -248,20 +248,20 @@
     },
     "gdpr": "Your Rights (GDPR)",
     "exportData": {
-      "title": "Export Your Data",
+      "title": "Export your data",
       "description": "Download a copy of all your data stored in Minito: your plans, your projects, your focus history, the record of your plan requests and the moments counted.",
-      "button": "Export Data"
+      "button": "Export data"
     },
     "deleteAccount": {
-      "title": "Delete Account",
+      "title": "Delete account",
       "description": "Permanently delete your account and all associated data. This action cannot be undone.",
-      "button": "Delete Account",
-      "confirmTitle": "Delete Account",
+      "button": "Delete account",
+      "confirmTitle": "Delete account",
       "confirmMessage": "Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently deleted.",
       "success": "Your account has been deleted",
-      "stillSignedIn": "Your account and data have been deleted. The connection dropped before you were signed out; tap Sign Out once you are back online."
+      "stillSignedIn": "Your account and data have been deleted. The connection dropped before you were signed out; tap Sign out once you are back online."
     },
-    "signOut": "Sign Out",
+    "signOut": "Sign out",
     "privacyNotice": {
       "title": "Privacy First:",
       "text": "Your plans are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The record of plan requests never holds what you wrote. It keeps a scrambled code that cannot be turned back into text and the steps that were made, for up to 90 days, even if you delete the plan. To keep the daily plan limit fair, we also count requests by a scrambled device ID and network address; neither can be read back, and the counters are deleted within about a day."
@@ -289,7 +289,7 @@
     "callFailed": "This device couldn't open the call. You can call {{number}} from another phone."
   },
   "feedback": {
-    "question": "Were these steps the right size?",
+    "question": "Did these steps suit you?",
     "helpful": "Just right",
     "tooLarge": "Steps too big",
     "tooSmall": "Steps too small",
@@ -306,6 +306,9 @@
     "signOutFailed": "Failed to sign out",
     "exportFailed": "Failed to export data",
     "deleteFailed": "Failed to delete account",
+    "sessionNotSaved": "This session could not be added to your insights. Your phone may be out of space.",
+    "pageTitle": "Couldn't open the page",
+    "page": "You can open the address in a browser:\n{{url}}",
     "deleteUnconfirmed": "Couldn't confirm that your account was deleted. Check your connection and try again.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "cancelled": "Operation was cancelled"
@@ -344,19 +347,19 @@
   "dashboard": {
     "guest": "Guest",
     "welcome": "Hello",
-    "signOut": "Sign Out",
+    "signOut": "Sign out",
     "menu": "Menu",
     "coreFeatureTitle": "What are you putting off?",
     "coreFeatureSubtitle": "Write it down. Get one small first step."
   },
   "errorBoundary": {
     "title": "Something went wrong",
-    "message": "This screen hit an unexpected error. It has been reported, and trying again usually helps.",
+    "message": "This screen hit an unexpected error. Trying again usually helps.",
     "retry": "Try again"
   },
   "health": {
-    "backendDown": "Minito's server can't be reached right now. Check your connection; meanwhile tasks are split with offline steps.",
-    "aiDown": "The AI service isn't responding right now, so tasks are split with offline steps for the moment.",
+    "backendDown": "Minito's server can't be reached right now. Check your connection; meanwhile you can go on with ready-made steps.",
+    "aiDown": "The AI isn't responding right now. Meanwhile you can go on with ready-made steps.",
     "retry": "Try again"
   },
   "settings": {
@@ -383,12 +386,13 @@
     "version": "Minito v{{version}}"
   },
   "planner": {
+    "delete": "Delete project",
     "deleteTitle": "Delete this project?",
     "deleteMessage": "Delete “{{title}}” and its steps from all your devices?",
     "deleteHint": "Long press to delete",
     "emptyTitle": "No projects yet",
     "emptyText": "Group bigger goals into projects and Minito keeps the next step in view.",
-    "emptyAction": "Add a project",
+    "emptyAction": "New project",
     "suggest": "Ask Minito for steps",
     "suggesting": "Preparing steps…",
     "suggestNote": "Suggests first steps for your project. Uses one of your plans for the day.",
@@ -400,13 +404,13 @@
     "projectName": "Project name",
     "projectNamePlaceholder": "e.g. Graduation thesis",
     "color": "Color",
-    "suggestionsTitle": "Suggested tasks (tap to add):",
-    "subtasks": "Subtasks",
-    "subtaskPlaceholder": "Add a task…",
+    "suggestionsTitle": "Suggested steps (tap to add):",
+    "subtasks": "Steps",
+    "subtaskPlaceholder": "Add a step…",
     "create": "Create project",
     "nextStep": "Next step",
     "due": "Due {{date}}",
-    "addSubtask": "Add subtask",
+    "addSubtask": "Add step",
     "removeSubtask": "Remove {{title}}",
     "colors": {
       "purple": "Purple",
@@ -440,7 +444,7 @@
     "stepsProgress": "{{done}}/{{total}} steps",
     "completed": "Completed",
     "syncError": "Couldn't load your history.",
-    "retry": "Retry",
+    "retry": "Try again",
     "longPressHint": "Long press to delete",
     "deleteTitle": "Delete this plan?",
     "deleteMessage": "It will be removed from all your devices.",
@@ -453,9 +457,9 @@
       "daysAgo": "{{count}}d ago"
     },
     "seeAll": "See all",
-    "historyTitle": "Task history",
-    "historyUnavailable": "Your history could not be loaded right now. Your tasks are safe; try again in a moment.",
-    "loadMoreFailed": "Could not load older tasks.",
+    "historyTitle": "Plan history",
+    "historyUnavailable": "Your history could not be loaded right now. Your plans are safe; try again in a moment.",
+    "loadMoreFailed": "Could not load older plans.",
     "refreshFailed": "Couldn't refresh the list.",
     "failedTitle": "Couldn't make a plan",
     "failedMessage": "What you wrote is still here. You can try again, or put it another way.",
@@ -476,6 +480,7 @@
   },
   "audio": {
     "title": "Focus Sounds",
+    "playing": "Focus Sounds, playing: {{name}}",
     "tracks": {
       "deep_brown": {
         "name": "Deep brown",
@@ -506,8 +511,8 @@
         "description": "Calm music without words"
       }
     },
-    "playHint": "Plays this ambience",
-    "pauseHint": "Pauses this ambience",
+    "playHint": "Plays this sound",
+    "pauseHint": "Pauses this sound",
     "longPressHint": "Long press pauses or resumes the sound"
   },
   "stats": {
@@ -538,15 +543,15 @@
     "start": "Start",
     "focusSession": "FOCUS SESSION",
     "duration": "DURATION",
-    "ambience": "AMBIENCE",
+    "sound": "SOUND",
     "mute": "Mute",
-    "durationOption": "{{count}}m",
+    "durationOption": "{{count}} min",
     "minDuration": "Pick at least 10 seconds."
   },
   "sessionComplete": {
     "subtitle": "of focus on “{{task}}”",
     "undisturbed": "You never picked up your phone.",
-    "taskDone": "Task done",
+    "taskDone": "I finished it",
     "more": "5 more minutes",
     "later": "I’ll finish it later"
   },
@@ -671,9 +676,9 @@
   "aiConsent": {
     "title": "AI prepares your plan",
     "message": "To make steps for your task, what you write is sent to OpenAI. If you get stuck on a step, that step and the reason you pick are sent too. Your name and email address are not. Without your permission, Minito works with general, ready-made steps.",
-    "changeLater": "You can change this any time under Privacy & Data.",
+    "changeLater": "You can change this any time under Privacy & data.",
     "allow": "Allow",
-    "decline": "Ready-made steps",
+    "decline": "Use ready-made steps",
     "notNow": "Not now",
     "saveFailed": "Your choice couldn't be saved, so the earlier one still applies. Try again in a moment.",
     "setting": "Personal plans with AI"
