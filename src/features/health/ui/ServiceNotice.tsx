@@ -47,7 +47,7 @@ export function ServiceNotice({ snapshot, isChecking, onRetry }: ServiceNoticePr
           onRetry();
         }}
         disabled={isChecking}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: 15, bottom: 15, left: 14, right: 14 }}
         accessibilityRole="button"
       >
         <Text style={[styles.retry, isChecking && styles.retryBusy]}>{t('health.retry')}</Text>

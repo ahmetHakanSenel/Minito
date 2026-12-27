@@ -123,6 +123,26 @@ export function TaskHistoryList({
     return null;
   }
 
+  const renderRetry = (message: string) => (
+    <View className="flex-row items-center justify-between py-3" accessibilityLiveRegion="polite">
+      <Text className="text-textMuted text-sm flex-1 mr-3">{message}</Text>
+      <TouchableOpacity
+        onPress={() => void handleRetry()}
+        disabled={isRetrying}
+        hitSlop={16}
+        accessibilityRole="button"
+        accessibilityLabel={t('tasks.retry')}
+        accessibilityState={{ busy: isRetrying, disabled: isRetrying }}
+      >
+        {isRetrying ? (
+          <ActivityIndicator size="small" color="#A78BFA" />
+        ) : (
+          <Text className="text-primary text-sm font-semibold">{t('tasks.retry')}</Text>
+        )}
+      </TouchableOpacity>
+    </View>
+  );
+
   const renderBody = () => {
     if (items.length > 0) {
       return items.map((item, index) => (
@@ -145,25 +165,7 @@ export function TaskHistoryList({
       );
     }
     if (status === 'error') {
-      return (
-        <View className="flex-row items-center justify-between py-3">
-          <Text className="text-textMuted text-sm">{t('tasks.syncError')}</Text>
-          <TouchableOpacity
-            onPress={() => void handleRetry()}
-            disabled={isRetrying}
-            hitSlop={16}
-            accessibilityRole="button"
-            accessibilityLabel={t('tasks.retry')}
-            accessibilityState={{ busy: isRetrying, disabled: isRetrying }}
-          >
-            {isRetrying ? (
-              <ActivityIndicator size="small" color="#A78BFA" />
-            ) : (
-              <Text className="text-primary text-sm font-semibold">{t('tasks.retry')}</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      );
+      return renderRetry(t('tasks.syncError'));
     }
     return (
       <EmptyState
@@ -176,23 +178,25 @@ export function TaskHistoryList({
   };
 
   return (
-    <View className="px-4 mt-7">
-      <View className="flex-row items-center justify-between mb-1">
+    <View className="px-4 mt-4">
+      <View className="flex-row items-center justify-between min-h-[48px]">
         <Text className="text-textMuted text-[11px] font-semibold tracking-widest">
           {caps(t('tasks.recentTitle'))}
         </Text>
         {hasMore ? (
           <TouchableOpacity
             onPress={onSeeAll}
-            hitSlop={17}
+            hitSlop={{ left: 17, right: 17 }}
             accessibilityRole="link"
-            className="flex-row items-center"
+            className="flex-row items-center min-h-[48px]"
           >
             <Text className="text-primary text-xs font-semibold">{t('tasks.seeAll')}</Text>
             <ChevronRight size={14} color="#8B5CF6" strokeWidth={2.25} />
           </TouchableOpacity>
         ) : null}
       </View>
+      {/* The rows from the last good load stay, so what failed is said above them. */}
+      {status === 'error' && items.length > 0 ? renderRetry(t('tasks.refreshFailed')) : null}
       {renderBody()}
     </View>
   );

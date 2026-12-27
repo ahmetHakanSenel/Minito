@@ -54,7 +54,8 @@ export default function HistoryScreen() {
   const handleOpen = useCallback(
     (item: TaskBreakdown) => {
       haptics.selection();
-      router.push(historyRoute(item));
+      // Not push: two quick taps would open the screen twice.
+      router.navigate(historyRoute(item));
     },
     [router]
   );
@@ -193,8 +194,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },

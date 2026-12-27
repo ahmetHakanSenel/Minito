@@ -21,6 +21,23 @@ import { useOfferOnTime } from '../../settings/useEndAlert';
 type Due = { at: number; isToday: boolean };
 const dueAt = (at: number): Due => ({ at, isToday: isSameDay(at, Date.now()) });
 
+/** Goes to the phone's settings, and is done once the person is back. */
+async function visitSettings(): Promise<void> {
+  let stopListening = () => {};
+  const isBack = new Promise<void>((resolve) => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') resolve();
+    });
+    stopListening = () => subscription.remove();
+  });
+  try {
+    await Linking.openSettings();
+    await isBack;
+  } finally {
+    stopListening();
+  }
+}
+
 /** The reminder of the plan on the home screen: when it is due, and setting or removing it. */
 export function usePlanReminder(plan: ActiveSession | null) {
   const { t } = useTranslation();
@@ -38,9 +55,15 @@ export function usePlanReminder(plan: ActiveSession | null) {
       setAvailable(access !== 'unavailable');
       setDue(at !== null && at > Date.now() ? dueAt(at) : null);
     };
-    read().catch(() => {});
+    const refresh = () => void read().catch(() => {});
+    refresh();
+    // "Tomorrow" becomes "today", and what was due passes, while the app is in the background.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
     return () => {
       cancelled = true;
+      subscription.remove();
     };
   }, [plan]);
 
@@ -71,10 +94,11 @@ export function usePlanReminder(plan: ActiveSession | null) {
             confirmLabel: t('notifications.openSettings'),
             cancelLabel: t('common.cancel'),
           });
-          if (goThere) await Linking.openSettings();
-          return;
-        }
-        if (access !== 'granted' && !(await requestNotificationAccess())) {
+          if (!goThere) return;
+          await visitSettings();
+          // The time was already chosen. With notifications allowed there is nothing left to ask.
+          if ((await notificationAccess()) !== 'granted' || at <= Date.now()) return;
+        } else if (access !== 'granted' && !(await requestNotificationAccess())) {
           await dialog.alert({
             title: t('reminder.failedTitle'),
             message: t('reminder.needsAccess'),

@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { haptics } from '../../../lib/ui/haptics';
+import { useAnnounce } from '../../../lib/ui/useAnnounce';
 import { feedbackRepository, type FeedbackScore } from '../../../repositories/feedbackRepository';
 
 /**
@@ -27,6 +28,7 @@ type BreakdownFeedbackProps = {
 export function BreakdownFeedback({ requestId }: BreakdownFeedbackProps) {
   const { t } = useTranslation();
   const [answered, setAnswered] = useState(false);
+  useAnnounce(answered ? t('feedback.thanks') : null);
 
   // Offline plans and sessions resumed from history never had a request of their own.
   if (!requestId) return null;
@@ -45,7 +47,9 @@ export function BreakdownFeedback({ requestId }: BreakdownFeedbackProps) {
   return (
     <Animated.View entering={FadeIn.delay(1100).duration(400)} className="items-center px-6">
       {answered ? (
-        <Text className="text-textMuted text-sm">{t('feedback.thanks')}</Text>
+        <Text className="text-textMuted text-sm" accessibilityLiveRegion="polite">
+          {t('feedback.thanks')}
+        </Text>
       ) : (
         <>
           <Text className="text-textMuted text-sm mb-3">{t('feedback.question')}</Text>
@@ -56,7 +60,7 @@ export function BreakdownFeedback({ requestId }: BreakdownFeedbackProps) {
                 onPress={() => handlePick(option.score)}
                 accessibilityRole="button"
                 activeOpacity={0.7}
-                className="rounded-full border border-white/10 bg-white/5 px-4 py-2"
+                className="rounded-full border border-white/10 bg-white/5 px-4 min-h-[48px] justify-center"
               >
                 <Text className="text-textMuted text-xs">{t(option.labelKey)}</Text>
               </TouchableOpacity>

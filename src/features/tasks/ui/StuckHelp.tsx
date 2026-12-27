@@ -4,6 +4,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { STUCK_REASONS, type StuckReason } from '../../../lib/api/breakTask';
 import { haptics } from '../../../lib/ui/haptics';
+import { useAnnounce } from '../../../lib/ui/useAnnounce';
 
 type StuckHelpProps = {
   disabled?: boolean;
@@ -21,6 +22,7 @@ export function StuckHelp({ disabled = false, onPick }: StuckHelpProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
+  useAnnounce(isWorking ? t('stuck.working') : null);
 
   const handlePick = async (reason: StuckReason) => {
     haptics.press();
@@ -87,7 +89,7 @@ export function StuckHelp({ disabled = false, onPick }: StuckHelpProps) {
 
 const styles = StyleSheet.create({
   toggle: {
-    minHeight: 44,
+    minHeight: 48,
     marginTop: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -121,7 +123,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   working: {
-    minHeight: 44,
+    minHeight: 48,
     marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
