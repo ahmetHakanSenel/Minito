@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Platform,
   View,
   Text,
   ScrollView,
@@ -21,7 +22,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ArrowRight, X } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { FocusCard, PremiumStepAnimation, ConfettiAnimation, InlineTimer } from '../src/components';
+import {
+  FocusCard,
+  PremiumStepAnimation,
+  ConfettiAnimation,
+  FloatingAudioButton,
+  InlineTimer,
+} from '../src/components';
 import { STEP_CELEBRATION_MS } from '../src/components/PremiumStepAnimation';
 import { parseTimeFromStep } from '../src/lib/timeParser';
 import { normalizeSteps, type BreakdownStep } from '../src/lib/breakdownSteps';
@@ -538,6 +545,7 @@ export default function FocusModeScreen() {
           </FittingScrollView>
         </AnimatedView>
       )}
+      {Platform.OS === 'ios' && <FloatingAudioButton isInFocus />}
     </SafeAreaView>
   );
 }

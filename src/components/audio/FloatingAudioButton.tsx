@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Animated, Keyboard, StyleSheet, TouchableOpacity } from 'react-native';
+import { Animated, Keyboard, Platform, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { Headphones } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useAudioContext } from '../../context';
-import { isSoundShortcutVisible } from '../../lib/audio/shortcut';
+import { isShortcutReachable, isSoundShortcutVisible } from '../../lib/audio/shortcut';
 import { haptics } from '../../lib/ui/haptics';
 import { useHomeMenuOpen } from '../../lib/ui/homeMenu';
 import { useSessionSetup } from '../../lib/ui/sessionSetup';
@@ -20,12 +20,17 @@ const DOCKED_BAR_ROUTES = ['/planner'];
 const DOCKED_BAR_HEIGHT = 60;
 const SIZE = 52;
 
+type FloatingAudioButtonProps = {
+  /** The one drawn by the focus screen itself, which on iOS covers the one at the root. */
+  isInFocus?: boolean;
+};
+
 /**
  * The way to a sound from wherever someone is working. Silent, it is one of the app's own round
  * buttons; playing, it becomes the cover of the sound. A tap opens the list, a long press pauses
  * and resumes without opening anything.
  */
-export const FloatingAudioButton: React.FC = () => {
+export const FloatingAudioButton: React.FC<FloatingAudioButtonProps> = ({ isInFocus = false }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -40,6 +45,7 @@ export const FloatingAudioButton: React.FC = () => {
   const [heldOn, setHeldOn] = useState<string | null>(null);
 
   const isVisible =
+    isShortcutReachable(pathname, isInFocus, Platform.OS) &&
     (isSoundShortcutVisible(pathname, isPlaying) ||
       (heldOn === pathname && isSoundShortcutVisible(pathname, true))) &&
     !(isMenuOpen && pathname === '/') &&

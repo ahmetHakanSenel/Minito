@@ -1,4 +1,16 @@
-import { isSoundShortcutVisible } from '../shortcut';
+import { isShortcutReachable, isSoundShortcutVisible } from '../shortcut';
+
+describe('isShortcutReachable', () => {
+  it('leaves exactly one button to press on every screen', () => {
+    const [root, inFocus] = [false, true];
+    expect(isShortcutReachable('/focus', inFocus, 'ios')).toBe(true);
+    expect(isShortcutReachable('/focus', root, 'ios')).toBe(false);
+    expect(isShortcutReachable('/planner', root, 'ios')).toBe(true);
+    expect(isShortcutReachable('/planner', inFocus, 'ios')).toBe(false);
+    expect(isShortcutReachable('/focus', root, 'android')).toBe(true);
+    expect(isShortcutReachable('/focus', inFocus, 'android')).toBe(false);
+  });
+});
 
 describe('isSoundShortcutVisible', () => {
   it('waits only on the screens where someone works', () => {
