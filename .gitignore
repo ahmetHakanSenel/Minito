@@ -41,6 +41,9 @@ yarn-error.*
 /ios
 /android
 
+# Gradle output of the local native modules
+/modules/*/android/build/
+
 # Supabase: edge function secrets and CLI state are machine-local
 supabase/.env.functions
 supabase/.temp/
