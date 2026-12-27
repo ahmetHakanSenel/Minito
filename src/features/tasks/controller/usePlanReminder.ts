@@ -60,30 +60,50 @@ export function usePlanReminder(plan: ActiveSession | null) {
   const set = useCallback(
     async (at: number) => {
       if (!plan) return;
-      const access = await notificationAccess();
-      if (access === 'blocked') {
-        const goThere = await dialog.confirm({
-          title: t('notifications.blockedTitle'),
-          message: t('notifications.blockedText'),
-          confirmLabel: t('notifications.openSettings'),
-          cancelLabel: t('common.cancel'),
-        });
-        if (goThere) await Linking.openSettings();
+      // The sheet has closed by now, so a reminder that was not set has to be said: silence reads
+      // as a promise to remind.
+      try {
+        const access = await notificationAccess();
+        if (access === 'blocked') {
+          const goThere = await dialog.confirm({
+            title: t('notifications.blockedTitle'),
+            message: t('notifications.blockedText'),
+            confirmLabel: t('notifications.openSettings'),
+            cancelLabel: t('common.cancel'),
+          });
+          if (goThere) await Linking.openSettings();
+          return;
+        }
+        if (access !== 'granted' && !(await requestNotificationAccess())) {
+          await dialog.alert({
+            title: t('reminder.failedTitle'),
+            message: t('reminder.needsAccess'),
+          });
+          return;
+        }
+        await setPlanReminder(plan, at);
+      } catch {
+        await dialog.alert({ title: t('reminder.failedTitle'), message: t('reminder.tryAgain') });
         return;
       }
-      if (access !== 'granted' && !(await requestNotificationAccess())) return;
-      await setPlanReminder(plan, at);
       setDue(dueAt(at));
       void trackUsage('reminder_set');
-      await offerOnTime();
+      await offerOnTime().catch(() => {});
     },
     [dialog, offerOnTime, plan, t]
   );
 
   const remove = useCallback(async () => {
-    setDue(null);
-    await clearPlanReminder();
-  }, []);
+    try {
+      await clearPlanReminder();
+      setDue(null);
+    } catch {
+      await dialog.alert({
+        title: t('reminder.removeFailedTitle'),
+        message: t('reminder.tryAgain'),
+      });
+    }
+  }, [dialog, t]);
 
   return { isAvailable, due, set, remove };
 }

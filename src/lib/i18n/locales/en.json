@@ -22,9 +22,13 @@
     "resumeTitle": "Pick up where you left off",
     "resumeFallbackLabel": "Your task",
     "resumeDismiss": "Dismiss the unfinished session",
+    "dismissTitle": "Remove the unfinished plan?",
+    "dismissUnsaved": "This plan isn't in your history, so it can't be brought back.",
+    "dismissReminder": "The reminder you set goes with it.",
+    "dismissConfirm": "Remove",
     "backHome": "Back to home",
     "inputLabel": "What are you putting off?",
-    "charactersLeft": "{{count}} characters left"
+    "charactersLeft": "Characters left: {{count}}"
   },
   "examples": {
     "title": "Or start with one of these",
@@ -572,6 +576,10 @@
     "thisMorning": "This morning",
     "once": "One reminder, then nothing more.",
     "remove": "Remove the reminder",
+    "failedTitle": "Couldn't set the reminder",
+    "needsAccess": "I can only remind you if notifications are allowed.",
+    "removeFailedTitle": "Couldn't remove the reminder",
+    "tryAgain": "Something went wrong. Try again in a moment.",
     "pushTitle": "You asked me to remind you",
     "pushBody": "Your next small step is ready."
   },

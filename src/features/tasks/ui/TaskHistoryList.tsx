@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCaps } from '../../../lib/i18n/caps';
 import { CheckCircle2, ChevronRight, ListChecks } from 'lucide-react-native';
@@ -93,7 +93,7 @@ type TaskHistoryListProps = {
   hasMore: boolean;
   onOpen: (item: TaskBreakdown) => void;
   onDelete: (item: TaskBreakdown) => void;
-  onRetry: () => void;
+  onRetry: () => Promise<void>;
   onSeeAll: () => void;
 };
 
@@ -110,6 +110,13 @@ export function TaskHistoryList({
   const { t } = useTranslation();
   const caps = useCaps();
   const formatTime = useRelativeTime();
+  const [isRetrying, setRetrying] = useState(false);
+
+  const handleRetry = async () => {
+    setRetrying(true);
+    await onRetry();
+    setRetrying(false);
+  };
 
   // Without the backing table there is no history to show; the breakdown flow still works.
   if (status === 'unavailable') {
@@ -141,8 +148,19 @@ export function TaskHistoryList({
       return (
         <View className="flex-row items-center justify-between py-3">
           <Text className="text-textMuted text-sm">{t('tasks.syncError')}</Text>
-          <TouchableOpacity onPress={onRetry} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Text className="text-primary text-sm font-semibold">{t('tasks.retry')}</Text>
+          <TouchableOpacity
+            onPress={() => void handleRetry()}
+            disabled={isRetrying}
+            hitSlop={16}
+            accessibilityRole="button"
+            accessibilityLabel={t('tasks.retry')}
+            accessibilityState={{ busy: isRetrying, disabled: isRetrying }}
+          >
+            {isRetrying ? (
+              <ActivityIndicator size="small" color="#A78BFA" />
+            ) : (
+              <Text className="text-primary text-sm font-semibold">{t('tasks.retry')}</Text>
+            )}
           </TouchableOpacity>
         </View>
       );
@@ -166,7 +184,7 @@ export function TaskHistoryList({
         {hasMore ? (
           <TouchableOpacity
             onPress={onSeeAll}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            hitSlop={17}
             accessibilityRole="link"
             className="flex-row items-center"
           >

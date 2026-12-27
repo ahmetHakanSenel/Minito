@@ -80,6 +80,11 @@ export default function HomeScreen() {
   const [isReminderOpen, setIsReminderOpen] = useState(false);
   const is24Hour = useIs24Hour();
   const pathname = usePathname();
+  // Read when a plan arrives, which can be long after the press that asked for it.
+  const pathnameRef = useRef(pathname);
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
@@ -188,10 +193,27 @@ export default function HomeScreen() {
   });
   useEffect(() => onReminderPressed(() => openReminded()), []);
 
-  const handleDismissSession = () => {
+  // Asked only when something would be lost. A saved plan is still in the history, at the same step.
+  const handleDismissSession = async () => {
+    if (!resumableSession) return;
     haptics.tap();
+    const isLost = !resumableSession.taskId && !resumableSession.isExample;
+    const losses = [
+      isLost ? t('home.dismissUnsaved') : null,
+      reminder.due ? t('home.dismissReminder') : null,
+    ].filter(Boolean);
+    if (losses.length > 0) {
+      const confirmed = await dialog.confirm({
+        title: t('home.dismissTitle'),
+        message: losses.join(' '),
+        confirmLabel: t('home.dismissConfirm'),
+        cancelLabel: t('common.cancel'),
+        destructive: true,
+      });
+      if (!confirmed) return;
+    }
     void clearActiveSession().catch(() => {});
-    void reminder.remove().catch(() => {});
+    void reminder.remove();
     setResumableSession(null);
   };
 
@@ -219,6 +241,9 @@ export default function HomeScreen() {
     openFocus(readyMade(task), { readyMadeReason: 'unavailable' });
   };
 
+  // Someone who went on with another plan while this one was being made is left alone.
+  const isAtWork = () => pathnameRef.current === '/focus' || pathnameRef.current === '/timer';
+
   const handleBreakdownFailure = async (
     { reason, limit }: Extract<BreakdownOutcome, { status: 'failed' }>,
     task: string
@@ -231,6 +256,7 @@ export default function HomeScreen() {
     // A guest cannot sign back in, and ending their session here would end their data too. Trying
     // again would fail the same way, so they get steps they can start with.
     if (reason === FallbackReason.AUTH_EXPIRED && isGuest) {
+      if (isAtWork()) return;
       openFocus(readyMade(task), { readyMadeReason: 'unavailable' });
       return;
     }
@@ -248,9 +274,13 @@ export default function HomeScreen() {
     await dialog.alert({ title: t('tasks.failedTitle'), message: t('tasks.failedMessage') });
   };
 
+  // The button only locks once the request starts; until then the consent question is being looked up.
+  const isSubmitting = useRef(false);
+
   const handleBreakTask = async () => {
     const trimmed = input.trim();
-    if (!trimmed || isBreakingDown) return;
+    if (!trimmed || isBreakingDown || isSubmitting.current) return;
+    isSubmitting.current = true;
 
     Keyboard.dismiss();
     setIsOffline(false);
@@ -273,6 +303,11 @@ export default function HomeScreen() {
         await handleBreakdownFailure(outcome, trimmed);
         return;
       }
+      if (isAtWork()) {
+        // A saved plan waits at the top of the list; for any other the task stays written.
+        if (outcome.saved) setInput('');
+        return;
+      }
       haptics.success();
       // Steps for want of a connection are a stopgap: the task stays written, one tap from a plan
       // of its own.
@@ -285,12 +320,15 @@ export default function HomeScreen() {
     } catch (error) {
       console.error('Error breaking task:', error);
       setIsOffline(true);
+    } finally {
+      isSubmitting.current = false;
     }
   };
 
   const handleOpenBreakdown = (item: TaskBreakdown) => {
     haptics.selection();
-    router.push(historyRoute(item));
+    // Not push, here and below: two quick taps would open the screen twice.
+    router.navigate(historyRoute(item));
   };
 
   const handleDeleteBreakdown = (item: TaskBreakdown) => {
@@ -302,10 +340,9 @@ export default function HomeScreen() {
 
   const handleSeeAllHistory = () => {
     haptics.tap();
-    router.push('/history');
+    router.navigate('/history');
   };
 
-  // Not push: two quick taps would open the screen twice.
   const handleMenuNavigate = (screen: MenuScreen) => router.navigate(`/${screen}`);
 
   return (
@@ -434,7 +471,7 @@ export default function HomeScreen() {
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      onPress={handleDismissSession}
+                      onPress={() => void handleDismissSession()}
                       style={styles.resumeDismiss}
                       accessibilityRole="button"
                       accessibilityLabel={t('home.resumeDismiss')}
@@ -507,8 +544,8 @@ export default function HomeScreen() {
       <ReminderSheet
         visible={isReminderOpen}
         isSet={reminder.due !== null}
-        onPick={(at) => void reminder.set(at).catch(() => {})}
-        onRemove={() => void reminder.remove().catch(() => {})}
+        onPick={(at) => void reminder.set(at)}
+        onRemove={() => void reminder.remove()}
         onClose={() => setIsReminderOpen(false)}
       />
 
@@ -553,10 +590,10 @@ const styles = StyleSheet.create({
   },
   resumeDismiss: {
     position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 44,
-    height: 44,
+    top: 2,
+    right: 2,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

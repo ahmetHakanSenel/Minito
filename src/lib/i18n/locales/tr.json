@@ -22,6 +22,10 @@
     "resumeTitle": "Kaldığın yerden devam et",
     "resumeFallbackLabel": "Görevin",
     "resumeDismiss": "Yarım kalan oturumu kapat",
+    "dismissTitle": "Yarım kalan plan kaldırılsın mı?",
+    "dismissUnsaved": "Bu plan görev geçmişinde yok; kaldırırsan geri getiremezsin.",
+    "dismissReminder": "Kurduğun hatırlatma da kaldırılır.",
+    "dismissConfirm": "Kaldır",
     "backHome": "Ana ekrana dön",
     "inputLabel": "Neyi erteliyorsun?",
     "charactersLeft": "{{count}} karakter kaldı"
@@ -572,6 +576,10 @@
     "thisMorning": "Bu sabah",
     "once": "Bir kez hatırlatır, sonra susar.",
     "remove": "Hatırlatmayı kaldır",
+    "failedTitle": "Hatırlatma kurulamadı",
+    "needsAccess": "Hatırlatabilmem için bildirimlere izin vermen gerekiyor.",
+    "removeFailedTitle": "Hatırlatma kaldırılamadı",
+    "tryAgain": "Bir şeyler ters gitti. Birazdan yeniden dene.",
     "pushTitle": "Hatırlatmamı istemiştin",
     "pushBody": "Sıradaki küçük adımın hazır."
   },
