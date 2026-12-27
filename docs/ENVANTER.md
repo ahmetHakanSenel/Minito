@@ -1,6 +1,6 @@
 # Ekran envanteri
 
-Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M025 aynı gün koddan denetlendi (4 K, 21 ✗); 9 satır aynı gün düzeltildi (şimdi 13 K, 12 ✗; bulgular 3. bölümde), kalanı henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
+Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M050 aynı gün koddan denetlendi, 21 satır düzeltildi: şimdi 28 K, 22 ✗ (bulgular 3. bölümde). Kalan 147 satır henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
 
 | İşaret | Anlamı |
 |---|---|
@@ -86,46 +86,46 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 | M023 | 366 | HomeScreen | ServiceNotice `onRetry` | (yazısız) | ✗ |
 | M024 | 374 | HomeScreen | DisplayNameEditor `onSave, onClose` | (yazısız) | ✗ |
 | M025 | 404 | HomeScreen | TouchableOpacity `onPress` | Kaldığın yerden devam et / Görevin / Adım {{current}} / {{total}} | K |
-| M026 | 421 | HomeScreen | TouchableOpacity `onPress` | Yarım kalan oturumu kapat | ☐ |
-| M027 | 430 | HomeScreen | TouchableOpacity `onPress` | `reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow'` / Sonra hatırlat | ☐ |
-| M028 | 458 | HomeScreen | TaskInput `onChangeText, onSubmit` | (yazısız) | ☐ |
-| M029 | 474 | HomeScreen | ExampleTasks `onStart` | (yazısız) | ☐ |
-| M030 | 477 | HomeScreen | TaskHistoryList `onOpen, onDelete, onRetry, onSeeAll` | (yazısız) | ☐ |
-| M031 | 492 | HomeScreen | ReminderSheet `onPick, onRemove, onClose` | (yazısız) | ☐ |
-| M032 | 501 | HomeScreen | DashboardModal `onNavigate` | (yazısız) | ☐ |
+| M026 | 421 | HomeScreen | TouchableOpacity `onPress` | Yarım kalan oturumu kapat | K |
+| M027 | 430 | HomeScreen | TouchableOpacity `onPress` | `reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow'` / Sonra hatırlat | ✗ |
+| M028 | 458 | HomeScreen | TaskInput `onChangeText, onSubmit` | (yazısız) | K |
+| M029 | 474 | HomeScreen | ExampleTasks `onStart` | (yazısız) | K |
+| M030 | 477 | HomeScreen | TaskHistoryList `onOpen, onDelete, onRetry, onSeeAll` | (yazısız) | ✗ |
+| M031 | 492 | HomeScreen | ReminderSheet `onPick, onRemove, onClose` | (yazısız) | K |
+| M032 | 501 | HomeScreen | DashboardModal `onNavigate` | (yazısız) | K |
 
 ### app/login.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M033 | 21 | LoginScreen | PasswordResetForm `onClose` | (yazısız) | ☐ |
-| M034 | 29 | LoginScreen | AuthForm `onForgotPassword` | En zoru başlamak / Minito'ya hoş geldin / Bir iş yaz. Küçük bir ilk adım al. | ☐ |
+| M033 | 21 | LoginScreen | PasswordResetForm `onClose` | (yazısız) | ✗ |
+| M034 | 29 | LoginScreen | AuthForm `onForgotPassword` | En zoru başlamak / Minito'ya hoş geldin / Bir iş yaz. Küçük bir ilk adım al. | K |
 
 ### app/panic.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M035 | 57 | PanicScreen | TouchableOpacity `onPress` | Kapat | ☐ |
+| M035 | 57 | PanicScreen | TouchableOpacity `onPress` | Kapat | K |
 
 ### app/planner.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M036 | 183 | AddProjectModal | Modal `onRequestClose` | Yeni proje / Kapat / Proje adı | ☐ |
-| M037 | 202 | AddProjectModal | TouchableOpacity `onPress` | Kapat | ☐ |
-| M038 | 226 | AddProjectModal | TextInput `onChangeText` | Örn: Bitirme tezi | ☐ |
-| M039 | 244 | AddProjectModal | TouchableOpacity `onPress` | `PROJECT_COLOR_NAMES[color]` | ☐ |
-| M040 | 264 | AddProjectModal | TouchableOpacity `onPress` | Adımlar hazırlanıyor… / Minito'dan adım iste | ☐ |
-| M041 | 283 | AddProjectModal | TouchableOpacity `onPress` | Şimdi değil | ☐ |
-| M042 | 290 | AddProjectModal | TouchableOpacity `onPress` | İzin ver | ☐ |
-| M043 | 307 | AddProjectModal | TouchableOpacity `onPress` | `task` | ☐ |
-| M044 | 344 | AddProjectModal | TextInput `onChangeText, onSubmitEditing` | Yeni görev ekle… | ☐ |
-| M045 | 357 | AddProjectModal | TouchableOpacity `onPress` | Alt görev ekle | ☐ |
-| M046 | 378 | AddProjectModal | TouchableOpacity `onPress` | {{title}} görevini kaldır | ☐ |
-| M047 | 394 | AddProjectModal | TouchableOpacity `onPress` | Proje oluştur | ☐ |
-| M048 | 704 | PlannerScreen | TouchableOpacity `onPress` | Yeni proje | ☐ |
-| M049 | 722 | PlannerScreen | TouchableOpacity `onPress` | Geri | ☐ |
-| M050 | 760 | PlannerScreen | ProjectCard `onToggle` | (yazısız) | ☐ |
+| M036 | 183 | AddProjectModal | Modal `onRequestClose` | Yeni proje / Kapat / Proje adı | K |
+| M037 | 202 | AddProjectModal | TouchableOpacity `onPress` | Kapat | K |
+| M038 | 226 | AddProjectModal | TextInput `onChangeText` | Örn: Bitirme tezi | ✗ |
+| M039 | 244 | AddProjectModal | TouchableOpacity `onPress` | `PROJECT_COLOR_NAMES[color]` | ✗ |
+| M040 | 264 | AddProjectModal | TouchableOpacity `onPress` | Adımlar hazırlanıyor… / Minito'dan adım iste | K |
+| M041 | 283 | AddProjectModal | TouchableOpacity `onPress` | Şimdi değil | K |
+| M042 | 290 | AddProjectModal | TouchableOpacity `onPress` | İzin ver | K |
+| M043 | 307 | AddProjectModal | TouchableOpacity `onPress` | `task` | ✗ |
+| M044 | 344 | AddProjectModal | TextInput `onChangeText, onSubmitEditing` | Yeni görev ekle… | K |
+| M045 | 357 | AddProjectModal | TouchableOpacity `onPress` | Alt görev ekle | ✗ |
+| M046 | 378 | AddProjectModal | TouchableOpacity `onPress` | {{title}} görevini kaldır | ✗ |
+| M047 | 394 | AddProjectModal | TouchableOpacity `onPress` | Proje oluştur | K |
+| M048 | 704 | PlannerScreen | TouchableOpacity `onPress` | Yeni proje | ✗ |
+| M049 | 722 | PlannerScreen | TouchableOpacity `onPress` | Geri | ✗ |
+| M050 | 760 | PlannerScreen | ProjectCard `onToggle` | (yazısız) | K |
 | M051 | 775 | PlannerScreen | AddProjectModal `onClose, onAdd, onCrisis` | (yazısız) | ☐ |
 
 ### app/privacy.tsx
@@ -531,3 +531,33 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sır
 - **M015:** Yazılan iş silinmiyor.
 - **M017:** Yazı ne yapılacağını söylüyor. Oturumu yenilenemeyen misafir hazır adımlarla başlıyor.
 - **M003:** Ekrandan çıkılmışsa uygulama bir daha geri gitmiyor.
+
+### M026–M050 (27 Aralık 2026)
+
+Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sırasıyla:
+
+| No | Önem | Sorun | Yer |
+|---|---|---|---|
+| M033 | Düşük | Şifre sıfırlamadan dönünce yazılan e-posta siliniyor. Özellik şu an kapalı; açılmadan düzeltilmeli. | `app/login.tsx:17` |
+| M043 | Düşük | Aynı şeye "görev", "alt görev" ve "adım" deniyor. Öneri satırı yaklaşık 36. | `app/planner.tsx:303` |
+| M048 | Düşük | Gri yazı devre dışı gibi duruyor, kontrastı 4,5'in altında. Yükseklik yaklaşık 44. | `app/planner.tsx:703` |
+| M038 | Düşük | Proje adı kutusunun ekran okuyucu etiketi yok; klavyedeki "ileri" bir yere götürmüyor. | `app/planner.tsx:226` |
+| M030 | Düşük | Ekranda görev varken yenileme başarısız olursa ana ekran bunu söylemiyor. | `TaskHistoryList.tsx:144` |
+| M027, M039, M045, M046, M049 | Düşük | Dokunma alanı 48'in altında (32–46). | ilgili satırlar |
+
+- Listede satırı olmayan öğe: `app/planner.tsx:753`, boş ekrandaki "Proje ekle". Aynı işe "Proje ekle", "Yeni proje" ve "Proje oluştur" deniyor.
+- M101 denetlenirken bakılacak: arama açılamazsa panik ekranı hiçbir şey söylemiyor (`PanicKit.tsx:36`).
+- iOS'ta denenecek: yeni proje penceresinde kriz algılanınca panik ekranı açılıyor mu? Pencere kapanırken açılmaya çalışıyor (`app/planner.tsx:162`).
+
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+
+- **M050:** Kartı yalnızca üst kısmı açıp kapatıyor; içindeki düğmeler ayrı. Yazılan alt görev kart kapansa da duruyor.
+- **M036, M037:** Pencere kapanınca yazılanlar ve gelen öneriler korunuyor, yeniden açılınca kaldığı yerden sürüyor. Hazırlanmakta olan öneri ise kapatınca düşüyor.
+- **M044, M047:** Kutuda kalan alt görev de projeye ekleniyor. Kutunun ekran okuyucu etiketi var.
+- **M041, M042:** "Şimdi değil" kaydedilmiyor, sonra yeniden sorulabiliyor. Düğmeler 48.
+- **M028:** Odak ya da sayaç ekranındaki kişinin üstüne yeni plan açılmıyor; plan listede bekliyor, kaydedilemediyse yazı kutuda kalıyor. Çift dokunuş iki plan istemiyor. EN'de tekil sayı düzgün.
+- **M031:** Hatırlatma kurulamaz ya da kaldırılamazsa nedeni söyleniyor. "Kaldır" 48.
+- **M026:** Geri getirilemeyecek bir plan ya da kurulu hatırlatma varsa önce soruyor. Alan 48.
+- **M030 (kısmen):** Satırlar ve "Tümünü gör" ekranı bir kez açıyor. "Tekrar dene" rolünü ve yüklendiğini söylüyor. Kalanı yukarıda.
+- **M034:** Yazılmaya başlanan giriş formu açık kalıyor.
+- **M035:** Çıkış düğmesi 48.
