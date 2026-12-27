@@ -531,18 +531,21 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.5)',
-    marginBottom: 10,
+    marginBottom: 2,
   },
   taskItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
   },
   taskCheckbox: {
     marginRight: 10,
   },
+  // The title starts a session, so the whole height of the row belongs to it.
   taskTextContainer: {
     flex: 1,
+    minHeight: 48,
+    paddingVertical: 6,
+    justifyContent: 'center',
   },
   taskText: {
     fontSize: 14,
@@ -571,6 +574,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginTop: 6,
   },
   addTaskInput: {
     flex: 1,
