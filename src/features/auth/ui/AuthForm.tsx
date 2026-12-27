@@ -116,6 +116,9 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
   // Starting needs one button. The form is for those who already have an account, and for the case
   // where starting without one did not work: what went wrong is said inside it.
   const [wantsAccount, setWantsAccount] = useState(false);
+  // Whether guests are let in is only known once the server answers. A form someone has started on
+  // by then stays open.
+  const keepFormOpen = () => setWantsAccount(true);
   const isFormOpen = !offersGuest || wantsAccount || errorCode !== null || !isBackendAvailable;
 
   // `task` resolves to false when there is still something left for the person to do.
@@ -272,6 +275,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
                 accessibilityLabel={t('login.namePlaceholder')}
                 value={displayName}
                 onChangeText={setDisplayName}
+                onFocus={keepFormOpen}
                 maxLength={DISPLAY_NAME_MAX_LENGTH}
                 autoCapitalize="words"
                 autoComplete="name"
@@ -290,6 +294,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               accessibilityLabel={t('login.emailPlaceholder')}
               value={email}
               onChangeText={setEmail}
+              onFocus={keepFormOpen}
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="email"
@@ -308,6 +313,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               accessibilityLabel={t('login.passwordPlaceholder')}
               value={password}
               onChangeText={setPassword}
+              onFocus={keepFormOpen}
               secureTextEntry
               autoCapitalize="none"
               autoComplete={isSignUp ? 'new-password' : 'current-password'}

@@ -56,7 +56,7 @@ export default function PanicScreen() {
       <View className="flex-row justify-end px-2 pt-2">
         <TouchableOpacity
           onPress={close}
-          className="w-11 h-11 items-center justify-center"
+          className="w-[48px] h-[48px] items-center justify-center"
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
         >
