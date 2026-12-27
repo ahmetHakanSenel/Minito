@@ -209,7 +209,7 @@ export default function HomeScreen() {
       cancelLabel: t('common.cancel'),
     });
     if (!accepted) return;
-    setInput('');
+    // The task stays written, as it does without a connection: a plan of its own can still come.
     openFocus(readyMade(task), { readyMadeReason: 'unavailable' });
   };
 
@@ -222,19 +222,24 @@ export default function HomeScreen() {
       setIsOffline(true);
       return;
     }
+    // A guest cannot sign back in, and ending their session here would end their data too. Trying
+    // again would fail the same way, so they get steps they can start with.
+    if (reason === FallbackReason.AUTH_EXPIRED && isGuest) {
+      openFocus(readyMade(task), { readyMadeReason: 'unavailable' });
+      return;
+    }
     haptics.error();
     if (reason === FallbackReason.RATE_DOWN) {
       await offerReadyMadeSteps(task, limit);
       return;
     }
-    // A guest has no way to sign back in, so ending their session here would end their data too.
-    if (reason === FallbackReason.AUTH_EXPIRED && !isGuest) {
+    if (reason === FallbackReason.AUTH_EXPIRED) {
       await dialog.alert({ title: t('common.error'), message: t('errors.sessionExpired') });
       // The root guard sends a signed-out user to the login screen.
       void signOut().catch(() => {});
       return;
     }
-    await dialog.alert({ title: t('common.error'), message: t('errors.unknown') });
+    await dialog.alert({ title: t('tasks.failedTitle'), message: t('tasks.failedMessage') });
   };
 
   const handleBreakTask = async () => {

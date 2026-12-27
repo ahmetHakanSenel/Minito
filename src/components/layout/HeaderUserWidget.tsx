@@ -1,5 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { LayoutGrid } from 'lucide-react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { haptics } from '../../lib/ui/haptics';
@@ -12,6 +13,7 @@ interface HeaderUserWidgetProps {
 }
 
 export const HeaderUserWidget: React.FC<HeaderUserWidgetProps> = ({ onPress }) => {
+  const { t } = useTranslation();
   const scale = useSharedValue(1);
 
   const handlePressIn = () => {
@@ -38,6 +40,9 @@ export const HeaderUserWidget: React.FC<HeaderUserWidgetProps> = ({ onPress }) =
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       activeOpacity={1}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={t('dashboard.menu')}
     >
       <LayoutGrid size={20} color="#FFFFFF" strokeWidth={2} />
     </AnimatedTouchableOpacity>

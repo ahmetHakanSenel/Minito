@@ -297,7 +297,6 @@
   },
   "errors": {
     "network": "Network error occurred",
-    "unknown": "An unknown error occurred",
     "signInFailed": "Failed to sign in",
     "signOutFailed": "Failed to sign out",
     "exportFailed": "Failed to export data",
@@ -340,6 +339,7 @@
     "guest": "Guest",
     "welcome": "Hello",
     "signOut": "Sign Out",
+    "menu": "Menu",
     "coreFeatureTitle": "What are you putting off?",
     "coreFeatureSubtitle": "Write it down. Get one small first step."
   },

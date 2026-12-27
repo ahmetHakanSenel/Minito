@@ -1,7 +1,7 @@
 import React from 'react';
 import { StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
 import { useDialog } from '../src/components/feedback/Dialog';
@@ -15,10 +15,12 @@ export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/
 export default function AccountScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const navigation = useNavigation();
   const dialog = useDialog();
 
   const handleDone = () => {
-    goBack(router);
+    // Signing up takes a moment. Someone who has already left stays where they went.
+    if (navigation.isFocused()) goBack(router);
     void dialog.alert({ title: t('account.doneTitle'), message: t('account.doneMessage') });
   };
 

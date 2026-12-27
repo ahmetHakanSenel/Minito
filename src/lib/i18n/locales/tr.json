@@ -297,7 +297,6 @@
   },
   "errors": {
     "network": "Ağ hatası oluştu",
-    "unknown": "Bilinmeyen bir hata oluştu",
     "signInFailed": "Giriş yapılamadı",
     "signOutFailed": "Çıkış yapılamadı",
     "exportFailed": "Veri dışa aktarılamadı",
@@ -340,6 +339,7 @@
     "guest": "Misafir",
     "welcome": "Merhaba",
     "signOut": "Çıkış Yap",
+    "menu": "Menü",
     "coreFeatureTitle": "Neyi erteliyorsun?",
     "coreFeatureSubtitle": "Yaz, sana küçük bir ilk adım çıkaralım."
   },
