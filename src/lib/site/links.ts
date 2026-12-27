@@ -21,9 +21,13 @@ export function siteUrl(
   return `${origin}${paths[page]}`;
 }
 
-/** Opens a page in the phone's browser. Does nothing when the phone has no browser to open it. */
-export function openSitePage(url: string): void {
-  Linking.openURL(url).catch((error: unknown) => {
+/** Opens a page in the phone's browser. False when the phone has nothing to open it with. */
+export async function openSitePage(url: string): Promise<boolean> {
+  try {
+    await Linking.openURL(url);
+    return true;
+  } catch (error) {
     console.warn('Could not open the website:', error);
-  });
+    return false;
+  }
 }

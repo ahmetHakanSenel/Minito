@@ -32,6 +32,7 @@ import { useLeaveAccount } from '../src/features/auth/controller/useLeaveAccount
 import { SUPPORTED_LANGUAGES } from '../src/lib/i18n';
 import { useChangeLanguage } from '../src/lib/i18n/I18nProvider';
 import { useDialog } from '../src/components/feedback/Dialog';
+import { useOpenSitePage } from '../src/components/feedback/useOpenSitePage';
 import { haptics } from '../src/lib/ui/haptics';
 import { goBack } from '../src/lib/ui/navigation';
 import { useHapticsPreference } from '../src/features/settings/useHapticsPreference';
@@ -39,7 +40,7 @@ import { useEndAlert } from '../src/features/settings/useEndAlert';
 import { useChimePreference } from '../src/features/settings/useChimePreference';
 import { useProjects } from '../src/context/ProjectContext';
 import { getFocusSessions, rewriteFocusSessions } from '../src/lib/stats/sessionStore';
-import { openSitePage, siteUrl, type SitePage } from '../src/lib/site/links';
+import { siteUrl, type SitePage } from '../src/lib/site/links';
 import { buildDemoSessions, isDemoSession } from '../src/lib/stats/demoSessions';
 
 const LANGUAGE_LABELS: Record<string, string> = {
@@ -63,7 +64,7 @@ type SettingRowProps = {
 function SettingRow({ icon, label, onPress, danger = false }: SettingRowProps) {
   return (
     <TouchableOpacity
-      style={styles.settingItem}
+      style={[styles.settingItem, !onPress && styles.settingItemOff]}
       onPress={() => {
         haptics.tap();
         onPress?.();
@@ -93,11 +94,12 @@ export default function SettingsScreen() {
   const { enabled: hapticsEnabled, setEnabled: setHapticsEnabled } = useHapticsPreference();
   const { enabled: chimeEnabled, setEnabled: setChimeEnabled } = useChimePreference();
   const endAlert = useEndAlert();
+  const openSitePage = useOpenSitePage();
   const { projects } = useProjects();
   const currentLanguage = (i18n.language || 'en').split('-')[0];
   const openOn = (page: SitePage) => {
     const url = siteUrl(page, currentLanguage);
-    return url ? () => openSitePage(url) : undefined;
+    return url ? () => void openSitePage(url) : undefined;
   };
   const openPolicy = openOn('privacy');
   const openTerms = openOn('terms');
@@ -236,7 +238,7 @@ export default function SettingsScreen() {
               />
             </View>
           ) : null}
-          {endAlert.enabled && !endAlert.isOnTime ? (
+          {endAlert.isAllowed && !endAlert.isOnTime ? (
             <SettingRow
               icon={<AlarmClock size={20} color="#FFFFFF" strokeWidth={2} />}
               label={t('settings.onTime')}
@@ -250,7 +252,7 @@ export default function SettingsScreen() {
           <SettingRow
             icon={<Shield size={20} color="#FFFFFF" strokeWidth={2} />}
             label={t('settings.privacy')}
-            onPress={() => router.push('/privacy')}
+            onPress={() => router.navigate('/privacy')}
           />
           {openPolicy && (
             <SettingRow
@@ -281,7 +283,7 @@ export default function SettingsScreen() {
             <SettingRow
               icon={<UserPlus size={20} color="#FFFFFF" strokeWidth={2} />}
               label={t('account.create')}
-              onPress={() => router.push('/account')}
+              onPress={() => router.navigate('/account')}
             />
           )}
           <SettingRow
@@ -321,8 +323,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -358,6 +360,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  settingItemOff: {
+    opacity: 0.5,
   },
   settingIcon: {
     width: 40,
