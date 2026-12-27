@@ -137,18 +137,24 @@ export default function HomeScreen() {
     setIsNamePromptDismissed(true);
   };
 
+  // Push, because a plan can arrive after the person has opened another one: navigate would hand the
+  // new plan's id to the screen already open, and the progress of one would be saved to the other.
   const openFocus = (content: BreakdownContent, options?: FocusLaunchOptions) => {
-    // Not push: two quick taps would open the screen twice.
+    router.push(focusRoute(content, options));
+  };
+
+  // For a tap on this screen, where two quick ones would otherwise open the plan twice.
+  const openFocusOnce = (content: BreakdownContent, options?: FocusLaunchOptions) => {
     router.navigate(focusRoute(content, options));
   };
 
   const handleStartExample = (content: BreakdownContent) => {
     haptics.press();
-    openFocus(content, { isExample: true });
+    openFocusOnce(content, { isExample: true });
   };
 
   const resume = (session: ActiveSession) => {
-    openFocus(
+    openFocusOnce(
       {
         title: session.input,
         steps: session.steps,
