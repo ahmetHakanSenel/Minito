@@ -44,7 +44,7 @@ History, progress and the project planner sync across devices, and keep working 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/numbers-en-dark.svg">
-    <img src="docs/assets/numbers-en-light.svg" alt="Verified in CI: 614 automated tests across 3 suites, 20 of 60 parallel calls granted under a quota of 20, 31 threats modeled each tied to a test, zero lint warnings. Offline AI baseline over 20 tasks: 20 of 20 valid on the first try and language-matched, 4.0 s p95 model latency" width="100%">
+    <img src="docs/assets/numbers-en-light.svg" alt="Verified in CI: 616 automated tests across 3 suites, 20 of 60 parallel calls granted under a quota of 20, 31 threats modeled each tied to a test, zero lint warnings. Offline AI baseline over 20 tasks: 20 of 20 valid on the first try and language-matched, 4.0 s p95 model latency" width="100%">
   </picture>
 </p>
 
@@ -100,7 +100,7 @@ tested, and how it would be operated.
 | Stage | What happens |
 | ----- | ------------ |
 | **Gatekeeping** | Readiness is checked first (`503`), so the anonymous health probe sees a misconfigured deployment. Then the JWT (`401`), then the body: read no further than 16 KB (`413`), and validated with the task trimmed before its length is checked (`400`) |
-| **Moderation and quota** | They run in parallel. Safety outranks quota. Only self-harm is answered with crisis support; anything else moderation flags is refused plainly. A request has to fit the budgets of its account, its device, its network and the whole system; all are charged together or none is. Both fail open, and every failure is logged |
+| **Moderation and quota** | Quota is charged first, and every request that will be served is moderated. Safety still outranks quota: a refused request is moderated too, within a small budget of its own. Only self-harm is answered with crisis support; anything else moderation flags is refused plainly. A request has to fit the budgets of its account, its device, its network and the whole system; all are charged together or none is. Both fail open, and every failure is logged |
 | **Fence** | Every `<` and `>` in user text becomes `‹ ›`. Stripping tag names is not enough: removing them once can assemble a new tag (`</task_</task_input>input>`) |
 | **Generate** | Provider JSON mode, 9 s per call, and one retry on network errors or 5xx. A `429` is never retried |
 | **Validate and repair** | A zod contract: 3–7 steps, a first step that is `easy`, 1–10 minutes each. A failing reply gets exactly one repair. The issues are rewritten so they never quote model output into logs |
@@ -235,7 +235,7 @@ analysis is in [`THREAT_MODEL.md`](docs/THREAT_MODEL.md).
 | Suite | Tests | What it proves |
 | ----- | ----: | -------------- |
 | App (Jest) | 423 | The planner model, sync engine and scheduler; the API client's degradation per status; session storage that rejects tampering and survives crashes; the Apple nonce; duration, desk clock, pickup detection and audio fade arithmetic; locale parity, including every static `t()` key |
-| Edge functions (Deno) | 132 | Request-path ordering and failure rules, the AI contract and repair, which language a plan comes back in, provider timeouts and retries, moderation fail-open, Auth outage handling, alert rules and notification transitions |
+| Edge functions (Deno) | 134 | Request-path ordering and failure rules, the AI contract and repair, which language a plan comes back in, provider timeouts and retries, moderation fail-open, Auth outage handling, alert rules and notification transitions |
 | Database (Postgres) | 59 | Cross-user RLS, grants under Supabase's defaults, quota concurrency, cascades, planner sync guards, schema-wide invariants, the runbook's SQL |
 | Schema drift | | The committed TypeScript types equal what the migrations produce |
 | Secrets | | gitleaks over the full git history |

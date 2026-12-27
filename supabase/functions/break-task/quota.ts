@@ -44,6 +44,14 @@ export const RATE_LIMITS = {
   guestNetworkDay: { max: 500, windowSeconds: DAY },
   /** Clients that name no device, with or without an account. The app nearly always does. */
   unknownDeviceNetworkHour: { max: 10, windowSeconds: HOUR },
+  /**
+   * Safety checks for requests that will not get a plan. Someone out of plans who writes that they
+   * want to hurt themselves must still be answered with support, so those requests are checked
+   * too. Without a limit one account could use up the moderation service for everyone, and what
+   * people write would then go unchecked.
+   */
+  refusedCheckHour: { max: 20, windowSeconds: HOUR },
+  refusedCheckNetworkHour: { max: 200, windowSeconds: HOUR },
   /** Ceilings on the bill. Guests reach theirs first, which keeps the rest for account holders. */
   systemDay: { max: 10_000, windowSeconds: DAY },
   guestSystemDay: { max: 5_000, windowSeconds: DAY },
@@ -89,6 +97,8 @@ const SCOPES: Record<LimitName, QuotaScope> = {
   networkDay: 'network',
   guestNetworkDay: 'network',
   unknownDeviceNetworkHour: 'network',
+  refusedCheckHour: 'account',
+  refusedCheckNetworkHour: 'network',
   systemDay: 'system',
   guestSystemDay: 'system',
 };
@@ -145,6 +155,12 @@ export function bucketsFor(subject: QuotaSubject, purpose: QuotaPurpose = 'plan'
   buckets.push(bucket('systemDay', 'all'));
   if (isGuest) buckets.push(bucket('guestSystemDay', 'all'));
   return buckets;
+}
+
+/** The budgets for checking the text of a request that `bucketsFor` has already refused. */
+export function refusedCheckBuckets({ userId, networkHash }: QuotaSubject): QuotaBucket[] {
+  const own = bucket('refusedCheckHour', userId);
+  return networkHash ? [own, bucket('refusedCheckNetworkHour', networkHash)] : [own];
 }
 
 /** The scope behind a refused budget. An identifier we did not issue counts as the system's. */

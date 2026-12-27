@@ -13,7 +13,7 @@ import {
 import type { ModerationVerdict } from './moderation.ts';
 import { PROMPT_VERSION } from './pipeline.ts';
 import type { ProviderAdapter } from './providers.ts';
-import type { QuotaBucket } from './quota.ts';
+import { type QuotaBucket, RATE_LIMITS } from './quota.ts';
 import { UNSTICK_PROMPT_VERSION } from './unstick.ts';
 
 const TASK = 'Clean the kitchen before my parents arrive';
@@ -304,6 +304,48 @@ Deno.test(
     assert(!seen.includes('203.0.113.7'));
   }
 );
+
+Deno.test('an account out of plans cannot use up the moderation service', async () => {
+  // Counts like the real function: nothing is charged unless every budget has room.
+  const used = new Map<string, number>();
+  const h = harness({
+    consumeQuotas: (buckets) => {
+      const full = buckets.find(({ identifier, max }) => (used.get(identifier) ?? 0) >= max);
+      if (full) {
+        return Promise.resolve({
+          granted: false,
+          blockedBy: full.identifier,
+          retryAfterSeconds: 900,
+        });
+      }
+      for (const { identifier } of buckets) used.set(identifier, (used.get(identifier) ?? 0) + 1);
+      return Promise.resolve({ granted: true });
+    },
+  });
+  const ask = () => call(h, post({ input: TASK }, { 'x-device-id': 'a1'.repeat(32) }));
+  const served = RATE_LIMITS.accountHour.max;
+  const checked = RATE_LIMITS.refusedCheckHour.max;
+
+  const statuses: number[] = [];
+  for (let n = 0; n < served + checked + 10; n++) {
+    statuses.push((await ask()).status);
+  }
+
+  assertEquals(statuses.filter((status) => status === 200).length, served);
+  assertEquals(h.moderatedInputs.length, served + checked);
+  // Still told that plans are out, not that the check is.
+  const last = await ask();
+  assertEquals(last.status, 429);
+  assertEquals(last.body.limit.scope, 'account');
+});
+
+Deno.test('a request that will be served is always checked first', async () => {
+  const h = harness({}, { exhausted: 'refusedCheckHour' });
+  const { status } = await call(h, post({ input: TASK }));
+
+  assertEquals(status, 200);
+  assertEquals(h.moderatedInputs, [TASK]);
+});
 
 Deno.test('a failing quota check fails open and is logged as an error', async () => {
   const h = harness({}, { quotaError: true });

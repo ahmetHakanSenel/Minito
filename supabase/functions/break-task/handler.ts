@@ -25,6 +25,7 @@ import {
   type QuotaDecision,
   type QuotaScope,
   refundable,
+  refusedCheckBuckets,
   scopeOf,
 } from './quota.ts';
 import {
@@ -307,17 +308,18 @@ export function createBreakTaskHandler(deps: BreakTaskDeps): (req: Request) => P
       ]);
       const recordBase = { request_id: requestId, user_id: user.id, input_hash: inputHash };
 
-      const buckets = bucketsFor(
-        { userId: user.id, isGuest: user.isGuest, deviceHash, networkHash },
-        stuck ? 'unstick' : 'plan'
-      );
+      const subject = { userId: user.id, isGuest: user.isGuest, deviceHash, networkHash };
+      const buckets = bucketsFor(subject, stuck ? 'unstick' : 'plan');
 
-      // Independent gates, so they run together. The client renders crisis content in the
-      // user's own locale from the reason code alone: never ship crisis copy from here.
-      const [moderation, quota] = await Promise.all([
-        deps.moderator ? deps.moderator(moderatedText) : Promise.resolve(null),
-        chargeQuotas(deps, buckets, context),
-      ]);
+      // One after the other, although it costs a database round trip: run together, a refused
+      // account could call the moderation service without limit. A request that will be served is
+      // always checked; a refused one is checked while its own small budget lasts. The client
+      // renders crisis content in the user's own locale from the reason code alone: never ship
+      // crisis copy from here.
+      const quota = await chargeQuotas(deps, buckets, context);
+      const mayCheck =
+        quota.granted || (await chargeQuotas(deps, refusedCheckBuckets(subject), context)).granted;
+      const moderation = deps.moderator && mayCheck ? await deps.moderator(moderatedText) : null;
 
       if (moderation && !moderation.checked) {
         deps.log('warn', 'break_task.moderation_skipped', {

@@ -1142,7 +1142,8 @@ Tüm yan etkiler `BreakTaskDeps` üzerinden enjekte edilir. Sıralama kuralları
 4. Body                yalnız auth'tan sonra okunur;  > 16 KB → 413
                        zod: önce trim, sonra 1..1000 karakter;  request_id uuid?;  language tr|en?  → 400
 5. Hazırlık            boşluklar sıkıştırılır;  HMAC(görev), HMAC("ip:"+ip) paralel hesaplanır
-6. Moderasyon ∥ kota   paralel çalışır
+6. Kota, sonra moderasyon
+     hizmet verilecek her istek denetlenir;  reddedilen istek ayrı bir payla (hesap 20/sa, ağ 200/sa)
      kota sırası: önce kullanıcı (20/sa), SONRA IP (40/sa)
      → IP kovası yalnızca hizmet verilecek isteklerce harcanır
      kota hatası → fail-open + error log

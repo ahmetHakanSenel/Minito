@@ -35,7 +35,9 @@ POST ─► method guard ─► readiness ─► JWT ─► body ─┬─► mo
    `503`: a `401` would tell every client to sign out.
 3. **Body.** `input` is trimmed, then checked for 1–1000 characters, in that order, so a
    whitespace-only task never reaches the model.
-4. **Moderation and quota** run in parallel.
+4. **Quota, then moderation.** Every request that will be served is moderated.
+   - A refused request is moderated too, within a small budget of its own, so that someone in
+     crisis gets support even without a plan left.
    - Every budget is charged in one call, or none is. See [Limits](#limits).
    - A flagged input wins over an exhausted quota.
    - Both fail open, and every failure is logged.

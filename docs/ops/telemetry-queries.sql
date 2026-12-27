@@ -140,6 +140,8 @@ WITH limits (scope, max_requests, time_window) AS (
     ('networkDay', 1000, INTERVAL '1 day'),
     ('guestNetworkDay', 500, INTERVAL '1 day'),
     ('unknownDeviceNetworkHour', 10, INTERVAL '1 hour'),
+    ('refusedCheckHour', 20, INTERVAL '1 hour'),
+    ('refusedCheckNetworkHour', 200, INTERVAL '1 hour'),
     ('systemDay', 10000, INTERVAL '1 day'),
     ('guestSystemDay', 5000, INTERVAL '1 day')
 )
