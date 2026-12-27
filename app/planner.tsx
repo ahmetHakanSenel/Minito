@@ -98,17 +98,22 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
   };
 
+  // What was typed stays for the next time the sheet opens: a back press is easily a mistake, and
+  // the suggestions in it cost one of the day's plans.
   const handleClose = () => {
-    setTitle('');
-    setSelectedColor(PROJECT_COLORS[0]);
     suggestionRequest.current += 1;
     setIsGenerating(false);
     setSuggestionProblem(null);
     setIsAskingConsent(false);
+    onClose();
+  };
+
+  const startOver = () => {
+    setTitle('');
+    setSelectedColor(PROJECT_COLORS[0]);
     setSuggestedTasks([]);
     setManualTasks([]);
     setNewTaskText('');
-    onClose();
   };
 
   const handleAdd = () => {
@@ -117,8 +122,10 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
       onAdd(
         title.trim(),
         selectedColor,
-        manualTasks.map((task) => task.title)
+        // A subtask still in the box counts: nobody means to leave behind what they just typed.
+        [...manualTasks.map((task) => task.title), newTaskText.trim()].filter(Boolean)
       );
+      startOver();
       handleClose();
     }
   };
@@ -160,6 +167,7 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
       return;
     }
     if (result.status === 'crisis') {
+      startOver();
       handleClose();
       onCrisis();
       return;
@@ -175,8 +183,10 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
   const handleConsent = async (isAllowed: boolean) => {
     haptics.tap();
     setIsAskingConsent(false);
-    await saveAiConsent(isAllowed ? 'granted' : 'declined');
-    if (isAllowed) await handleSuggestSubtasks();
+    // "Not now" is not a no. Saved as one, it would also end the question on the home screen.
+    if (!isAllowed) return;
+    await saveAiConsent('granted');
+    await handleSuggestSubtasks();
   };
 
   return (
@@ -346,6 +356,7 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
                   value={newTaskText}
                   onChangeText={setNewTaskText}
                   placeholder={t('planner.subtaskPlaceholder')}
+                  accessibilityLabel={t('planner.addSubtask')}
                   placeholderTextColor="rgba(255,255,255,0.3)"
                   onSubmitEditing={handleAddManualTask}
                   // Stays open for the next one: adding several subtasks in a row is the
@@ -524,7 +535,7 @@ const modalStyles = StyleSheet.create({
     marginBottom: 16,
   },
   consentButton: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 20,
     borderRadius: 12,

@@ -23,7 +23,6 @@ import { PRESS_SPRING } from '../../lib/ui/motion';
 import { sessionSetup } from '../../lib/ui/sessionSetup';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 // ============================================================================
 // ANIMATED PROGRESS BAR COMPONENT
@@ -187,16 +186,21 @@ const NextStepPreview: React.FC<NextStepPreviewProps> = ({ task, onStartFocus })
 // ADD TASK ROW
 // ============================================================================
 
-const AddTaskRow: React.FC<{ onAdd: (title: string) => void }> = ({ onAdd }) => {
+interface AddTaskRowProps {
+  title: string;
+  onChangeTitle: (title: string) => void;
+  onAdd: (title: string) => void;
+}
+
+const AddTaskRow: React.FC<AddTaskRowProps> = ({ title, onChangeTitle, onAdd }) => {
   const { t } = useTranslation();
-  const [title, setTitle] = useState('');
   const canAdd = title.trim().length > 0;
 
   const submit = () => {
     if (!canAdd) return;
     haptics.tap();
     onAdd(title);
-    setTitle('');
+    onChangeTitle('');
   };
 
   return (
@@ -204,7 +208,7 @@ const AddTaskRow: React.FC<{ onAdd: (title: string) => void }> = ({ onAdd }) => 
       <TextInput
         style={styles.addTaskInput}
         value={title}
-        onChangeText={setTitle}
+        onChangeText={onChangeTitle}
         placeholder={t('planner.subtaskPlaceholder')}
         placeholderTextColor="rgba(255,255,255,0.4)"
         accessibilityLabel={t('planner.addSubtask')}
@@ -242,6 +246,8 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
   const { t } = useTranslation();
   const dialog = useDialog();
   const { addTask, toggleTask, getNextStep, deleteProject } = useProjects();
+  // Held here, not in the row: closing the card takes the row away, not what was typed in it.
+  const [draftTask, setDraftTask] = useState('');
   const scale = useSharedValue(1);
   const chevronRotation = useSharedValue(0);
 
@@ -320,36 +326,39 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
       style={styles.item}
     >
       {/* Project Card */}
-      <AnimatedTouchableOpacity
-        style={[styles.projectCard, cardAnimatedStyle]}
-        onPress={handlePress}
-        onLongPress={() => void handleLongPress()}
-        accessibilityRole="button"
-        accessibilityLabel={project.title}
-        accessibilityState={{ expanded: isExpanded }}
-        accessibilityHint={t('planner.deleteHint')}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={1}
-      >
-        {/* Header */}
-        <View style={styles.cardHeader}>
-          <View style={styles.cardTitleRow}>
-            <View style={[styles.colorIndicator, { backgroundColor: project.color }]} />
-            <Text style={styles.projectTitle} numberOfLines={2} ellipsizeMode="tail">
-              {project.title}
-            </Text>
+      <AnimatedView style={[styles.projectCard, cardAnimatedStyle]}>
+        {/* Only the top opens and closes the card. As one button around everything, it closed on
+            any tap that missed a control inside, and hid those controls from VoiceOver. */}
+        <TouchableOpacity
+          style={styles.cardTop}
+          onPress={handlePress}
+          onLongPress={() => void handleLongPress()}
+          accessibilityRole="button"
+          accessibilityLabel={project.title}
+          accessibilityState={{ expanded: isExpanded }}
+          accessibilityHint={t('planner.deleteHint')}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          activeOpacity={1}
+        >
+          <View style={styles.cardHeader}>
+            <View style={styles.cardTitleRow}>
+              <View style={[styles.colorIndicator, { backgroundColor: project.color }]} />
+              <Text style={styles.projectTitle} numberOfLines={2} ellipsizeMode="tail">
+                {project.title}
+              </Text>
+            </View>
+            <Animated.View style={chevronAnimatedStyle}>
+              <ChevronDown size={20} color="rgba(255,255,255,0.5)" />
+            </Animated.View>
           </View>
-          <Animated.View style={chevronAnimatedStyle}>
-            <ChevronDown size={20} color="rgba(255,255,255,0.5)" />
-          </Animated.View>
-        </View>
 
-        {/* Progress Bar - Animated */}
-        <View style={styles.progressContainer}>
-          <AnimatedProgressBar progress={project.progress} color={project.color} />
-          <Text style={styles.progressText}>{project.progress}%</Text>
-        </View>
+          {/* Progress Bar - Animated */}
+          <View style={styles.progressContainer}>
+            <AnimatedProgressBar progress={project.progress} color={project.color} />
+            <Text style={styles.progressText}>{project.progress}%</Text>
+          </View>
+        </TouchableOpacity>
 
         {/* Next Step (Collapsed) or All Tasks (Expanded) */}
         {!isExpanded && nextStep && (
@@ -376,7 +385,11 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
               />
             ))}
 
-            <AddTaskRow onAdd={(title) => addTask(project.id, title)} />
+            <AddTaskRow
+              title={draftTask}
+              onChangeTitle={setDraftTask}
+              onAdd={(title) => addTask(project.id, title)}
+            />
 
             {/* Due Date in expanded view */}
             {formattedDueDate && (
@@ -385,7 +398,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
               </Text>
             )}
 
-            {/* Long-pressing the card deletes it too, but nothing on screen said so. */}
+            {/* Long-pressing the top of the card deletes it too, but nothing on screen said so. */}
             <TouchableOpacity
               style={styles.deleteButton}
               onPress={() => void handleLongPress()}
@@ -398,7 +411,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
             </TouchableOpacity>
           </AnimatedView>
         )}
-      </AnimatedTouchableOpacity>
+      </AnimatedView>
     </AnimatedView>
   );
 };
@@ -417,6 +430,13 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  // Reaches the card's edges, over its padding, so there is no dead rim around the title.
+  cardTop: {
+    marginTop: -16,
+    marginHorizontal: -16,
+    paddingTop: 16,
+    paddingHorizontal: 16,
   },
   cardHeader: {
     flexDirection: 'row',
