@@ -52,17 +52,19 @@ export function BreakdownFeedback({ requestId }: BreakdownFeedbackProps) {
         </Text>
       ) : (
         <>
-          <Text className="text-textMuted text-sm mb-3">{t('feedback.question')}</Text>
-          <View className="flex-row flex-wrap justify-center gap-2">
+          <Text className="text-textMuted text-sm text-center mb-3">{t('feedback.question')}</Text>
+          <View className="flex-row flex-wrap justify-center gap-2 w-full max-w-[320px]">
             {OPTIONS.map((option) => (
               <TouchableOpacity
                 key={option.score}
                 onPress={() => handlePick(option.score)}
                 accessibilityRole="button"
                 activeOpacity={0.7}
-                className="rounded-full border border-white/10 bg-white/5 px-4 min-h-[48px] justify-center"
+                className="rounded-full border border-white/10 bg-white/5 px-3 py-2 min-h-[48px] w-[48%] items-center justify-center"
               >
-                <Text className="text-textMuted text-xs">{t(option.labelKey)}</Text>
+                <Text className="text-textMuted text-sm text-center self-stretch">
+                  {t(option.labelKey)}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>

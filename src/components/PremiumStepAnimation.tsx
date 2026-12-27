@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   },
   scrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(5, 5, 16, 0.62)',
+    backgroundColor: 'rgba(5, 5, 16, 0.88)',
   },
   group: {
     alignItems: 'center',

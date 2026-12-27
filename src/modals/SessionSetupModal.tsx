@@ -255,7 +255,10 @@ export function SessionSetupModal() {
                     accessibilityRole="button"
                     accessibilityState={{ selected: isActive }}
                   >
-                    <Text style={[styles.presetText, isActive && styles.presetTextActive]}>
+                    <Text
+                      style={[styles.presetText, isActive && styles.presetTextActive]}
+                      maxFontSizeMultiplier={1.6}
+                    >
                       {t('session.durationOption', { count: minutes })}
                     </Text>
                   </TouchableOpacity>
@@ -434,6 +437,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(139, 92, 246, 0.5)',
   },
   presetText: {
+    textAlign: 'center',
     fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.6)',
