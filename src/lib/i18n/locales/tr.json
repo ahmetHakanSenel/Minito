@@ -131,7 +131,7 @@
     "completed": "✓ Tamamlandı",
     "next": "İleri",
     "previous": "Önceki adım",
-    "complete": "YAPTIM",
+    "complete": "Yaptım",
     "startWith": "Önce sadece şu",
     "introTitle": "Birlikte başlıyoruz",
     "introSteps": "Sonrası {{total}} küçük adım",
@@ -205,13 +205,13 @@
     "namePlaceholder": "Sana nasıl hitap edelim?",
     "emailPlaceholder": "E-posta",
     "passwordPlaceholder": "Şifre",
-    "signIn": "Giriş Yap",
-    "signUp": "Hesap Oluştur",
+    "signIn": "Giriş yap",
+    "signUp": "Hesap oluştur",
     "switchToSignUp": "Hesabın yok mu? Hesap oluştur",
     "switchToSignIn": "Zaten hesabın var mı? Giriş yap",
     "or": "veya",
-    "continueWithApple": "Apple ile Devam Et",
-    "continueWithGoogle": "Google ile Devam Et",
+    "continueWithApple": "Apple ile devam et",
+    "continueWithGoogle": "Google ile devam et",
     "checkEmail": "E-postanı onaylamak için gelen kutunu kontrol et, sonra giriş yap.",
     "backendUnavailable": "Minito şu an sunucusuna ulaşamıyor, bu yüzden giriş yapılamıyor. Biraz sonra tekrar dene.",
     "errors": {
@@ -263,7 +263,7 @@
     },
     "signOut": "Çıkış yap",
     "privacyNotice": {
-      "title": "Gizlilik Öncelikli:",
+      "title": "Gizlilik öncelikli:",
       "text": "Planların, her cihazdan devam edebilmen için hesabına kaydedilir. Onları yalnızca sen görebilirsin, basılı tutarak istediğini silebilirsin ve hesabını sildiğinde hepsi kaldırılır. Plan isteklerinin kaydında yazdığın metin değil, metne geri çevrilemeyen karışık bir kod ve hazırlanan adımlar durur; planı silsen de bu kayıt 90 güne kadar kalır. Günlük plan sınırı adil kalsın diye istekleri, okunamaz hale getirilmiş cihaz kimliği ve ağ adresine göre de sayarız; bunlardan geri dönüp cihazına ulaşılamaz ve sayaçlar yaklaşık bir gün içinde silinir."
     }
   },
@@ -291,21 +291,21 @@
   "feedback": {
     "question": "Adımlar sana uygun muydu?",
     "helpful": "Tam kıvamında",
-    "tooLarge": "Adımlar fazla büyük",
-    "tooSmall": "Adımlar fazla küçük",
+    "tooLarge": "Fazla büyük",
+    "tooSmall": "Fazla küçük",
     "wrongTone": "Üslup tutmadı",
     "thanks": "Not aldım, teşekkürler."
   },
   "offline": {
     "banner": "Minito'ya şu an ulaşılamıyor. Birazdan tekrar dene.",
-    "title": "Çevrimdışı Mod"
+    "title": "Çevrimdışı mod"
   },
   "errors": {
     "network": "Ağ hatası oluştu",
     "signInFailed": "Giriş yapılamadı",
-    "signOutFailed": "Çıkış yapılamadı",
-    "exportFailed": "Veri dışa aktarılamadı",
-    "deleteFailed": "Hesap silinemedi",
+    "signOutFailed": "Çıkış yapılamadı. Birazdan tekrar dene.",
+    "exportFailed": "Verilerin dışa aktarılamadı. Birazdan tekrar dene.",
+    "deleteFailed": "Silme tamamlanamadı. Birazdan tekrar dene.",
     "sessionNotSaved": "Bu oturum içgörülerine kaydedilemedi. Telefonunda yer kalmamış olabilir.",
     "pageTitle": "Sayfa açılamadı",
     "page": "Adresi bir tarayıcıda açabilirsin:\n{{url}}",
@@ -393,6 +393,8 @@
     "emptyTitle": "Henüz proje yok",
     "emptyText": "Büyük hedeflerini projelere ayır; Minito sıradaki adımı hep önünde tutsun.",
     "emptyAction": "Yeni proje",
+    "unsyncedTitle": "Projelerin henüz gelmedi",
+    "unsyncedText": "Başka cihazlarındaki projeler, bağlantı kurulunca burada görünür.",
     "suggest": "Minito'dan adım iste",
     "suggesting": "Adımlar hazırlanıyor…",
     "suggestNote": "Projen için ilk adımları önerir. Günlük plan hakkından birini kullanır.",
@@ -479,8 +481,8 @@
     }
   },
   "audio": {
-    "title": "Odak Sesleri",
-    "playing": "Odak Sesleri, çalıyor: {{name}}",
+    "title": "Odak sesleri",
+    "playing": "Odak sesleri, çalıyor: {{name}}",
     "tracks": {
       "deep_brown": {
         "name": "Derin kahverengi",
@@ -678,7 +680,7 @@
     "message": "Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır.",
     "changeLater": "Seçimini Gizlilik ve veri ekranından istediğin zaman değiştirebilirsin.",
     "allow": "İzin ver",
-    "decline": "Hazır adımlarla devam et",
+    "decline": "Hazır adımlarla başla",
     "notNow": "Şimdi değil",
     "saveFailed": "Seçimin kaydedilemedi, önceki seçimin geçerli. Birazdan tekrar dene.",
     "setting": "Yapay zekâ ile kişisel plan"

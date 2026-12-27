@@ -16,7 +16,7 @@
     "title": "Welcome to Minito",
     "subtitle": "Break down your tasks into manageable steps",
     "inputPlaceholder": "e.g. Clean my room",
-    "breakButton": "Minitize It!",
+    "breakButton": "Minitize it!",
     "breaking": "Minitizing...",
     "noSteps": "No steps available. Please go back and try again.",
     "resumeTitle": "Pick up where you left off",
@@ -131,11 +131,11 @@
     "completed": "✓ Completed",
     "next": "Next",
     "previous": "Previous step",
-    "complete": "DONE",
+    "complete": "Done",
     "startWith": "First, just this",
     "introTitle": "We'll start together",
     "introSteps": "Then {{total}} small steps",
-    "ready": "I'm Ready",
+    "ready": "I'm ready",
     "stoppingPoint": "Permission to stop",
     "difficulty": {
       "easy": "Easy",
@@ -195,7 +195,7 @@
     ],
     "subtitle_one": "“{{title}}”, in one small step",
     "subtitle_other": "“{{title}}”, in {{count}} small steps",
-    "breakAnother": "Minitize Another",
+    "breakAnother": "Minitize another",
     "writeOwn": "Now write down yours"
   },
   "login": {
@@ -205,8 +205,8 @@
     "namePlaceholder": "What should we call you?",
     "emailPlaceholder": "Email",
     "passwordPlaceholder": "Password",
-    "signIn": "Sign In",
-    "signUp": "Create Account",
+    "signIn": "Sign in",
+    "signUp": "Create account",
     "switchToSignUp": "Don't have an account? Create one",
     "switchToSignIn": "Already have an account? Sign in",
     "or": "or",
@@ -246,7 +246,7 @@
       "title": "Help improve Minito",
       "text": "Minito counts a few moments, such as finishing a first step or a focus session, to see whether it really helps. What you write and how long you focus are never part of it."
     },
-    "gdpr": "Your Rights (GDPR)",
+    "gdpr": "Your rights (GDPR)",
     "exportData": {
       "title": "Export your data",
       "description": "Download a copy of all your data stored in Minito: your plans, your projects, your focus history, the record of your plan requests and the moments counted.",
@@ -263,7 +263,7 @@
     },
     "signOut": "Sign out",
     "privacyNotice": {
-      "title": "Privacy First:",
+      "title": "Privacy first:",
       "text": "Your plans are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The record of plan requests never holds what you wrote. It keeps a scrambled code that cannot be turned back into text and the steps that were made, for up to 90 days, even if you delete the plan. To keep the daily plan limit fair, we also count requests by a scrambled device ID and network address; neither can be read back, and the counters are deleted within about a day."
     }
   },
@@ -291,21 +291,21 @@
   "feedback": {
     "question": "Did these steps suit you?",
     "helpful": "Just right",
-    "tooLarge": "Steps too big",
-    "tooSmall": "Steps too small",
+    "tooLarge": "Too big",
+    "tooSmall": "Too small",
     "wrongTone": "Tone was off",
     "thanks": "Noted. Thank you."
   },
   "offline": {
     "banner": "Minito can't be reached right now. Try again in a moment.",
-    "title": "Offline Mode"
+    "title": "Offline mode"
   },
   "errors": {
     "network": "Network error occurred",
     "signInFailed": "Failed to sign in",
-    "signOutFailed": "Failed to sign out",
-    "exportFailed": "Failed to export data",
-    "deleteFailed": "Failed to delete account",
+    "signOutFailed": "Could not sign you out. Try again in a moment.",
+    "exportFailed": "Your data could not be exported. Try again in a moment.",
+    "deleteFailed": "Deleting did not finish. Try again in a moment.",
     "sessionNotSaved": "This session could not be added to your insights. Your phone may be out of space.",
     "pageTitle": "Couldn't open the page",
     "page": "You can open the address in a browser:\n{{url}}",
@@ -393,6 +393,8 @@
     "emptyTitle": "No projects yet",
     "emptyText": "Group bigger goals into projects and Minito keeps the next step in view.",
     "emptyAction": "New project",
+    "unsyncedTitle": "Your projects aren't here yet",
+    "unsyncedText": "Projects from your other devices appear here once Minito connects.",
     "suggest": "Ask Minito for steps",
     "suggesting": "Preparing steps…",
     "suggestNote": "Suggests first steps for your project. Uses one of your plans for the day.",
@@ -479,8 +481,8 @@
     }
   },
   "audio": {
-    "title": "Focus Sounds",
-    "playing": "Focus Sounds, playing: {{name}}",
+    "title": "Focus sounds",
+    "playing": "Focus sounds, playing: {{name}}",
     "tracks": {
       "deep_brown": {
         "name": "Deep brown",
@@ -544,7 +546,7 @@
     "focusSession": "FOCUS SESSION",
     "duration": "DURATION",
     "sound": "SOUND",
-    "mute": "Mute",
+    "mute": "No sound",
     "durationOption": "{{count}} min",
     "minDuration": "Pick at least 10 seconds."
   },
