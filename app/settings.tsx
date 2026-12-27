@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -148,7 +149,9 @@ export default function SettingsScreen() {
         >
           <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('settings.title')}</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          {t('settings.title')}
+        </Text>
         <View style={styles.backButton} />
       </View>
 
@@ -157,7 +160,9 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.sectionTitle}>{caps(t('settings.preferences'))}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {caps(t('settings.preferences'))}
+        </Text>
         <View style={styles.section}>
           <View style={styles.settingItem}>
             <View style={styles.settingIcon}>
@@ -180,7 +185,11 @@ export default function SettingsScreen() {
                     accessibilityLabel={LANGUAGE_NAMES[language] ?? language}
                     accessibilityState={{ selected: isActive }}
                   >
-                    <Text style={[styles.segmentText, isActive && styles.segmentTextActive]}>
+                    {/* Bigger than this it leaves too little room for the word beside it. */}
+                    <Text
+                      style={[styles.segmentText, isActive && styles.segmentTextActive]}
+                      maxFontSizeMultiplier={1.3}
+                    >
                       {LANGUAGE_LABELS[language] ?? language}
                     </Text>
                   </TouchableOpacity>
@@ -247,7 +256,9 @@ export default function SettingsScreen() {
           ) : null}
         </View>
 
-        <Text style={styles.sectionTitle}>{caps(t('settings.support'))}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {caps(t('settings.support'))}
+        </Text>
         <View style={styles.section}>
           <SettingRow
             icon={<Shield size={20} color="#FFFFFF" strokeWidth={2} />}
@@ -277,7 +288,9 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        <Text style={styles.sectionTitle}>{caps(t('settings.account'))}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {caps(t('settings.account'))}
+        </Text>
         <View style={styles.section}>
           {isGuest && (
             <SettingRow
@@ -287,7 +300,13 @@ export default function SettingsScreen() {
             />
           )}
           <SettingRow
-            icon={<LogOut size={20} color="#EF4444" strokeWidth={2} />}
+            icon={
+              isLeaving ? (
+                <ActivityIndicator size="small" color="#EF4444" />
+              ) : (
+                <LogOut size={20} color="#EF4444" strokeWidth={2} />
+              )
+            }
             label={t('settings.signOut')}
             onPress={isLeaving ? undefined : () => void leave()}
             danger

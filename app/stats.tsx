@@ -108,7 +108,9 @@ export default function AnalyticsScreen() {
         >
           <ArrowLeft size={24} color="#FFFFFF" strokeWidth={1.8} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('stats.title')}</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          {t('stats.title')}
+        </Text>
         <View style={styles.backButton} />
       </Animated.View>
 

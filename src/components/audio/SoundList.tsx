@@ -48,12 +48,10 @@ export function SoundList({ onScreen = true }: SoundListProps) {
               onScreen={onScreen}
             />
             <View style={styles.text}>
-              <Text style={styles.name} numberOfLines={1}>
+              <Text style={styles.name} numberOfLines={2}>
                 {t(`audio.tracks.${track.id}.name`)}
               </Text>
-              <Text style={styles.description} numberOfLines={1}>
-                {t(`audio.tracks.${track.id}.description`)}
-              </Text>
+              <Text style={styles.description}>{t(`audio.tracks.${track.id}.description`)}</Text>
             </View>
             <Glyph size={18} color={glyphColor} fill={glyphColor} strokeWidth={1.5} />
           </TouchableOpacity>

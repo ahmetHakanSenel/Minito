@@ -41,7 +41,10 @@ export default function AccountScreen() {
         </TouchableOpacity>
       </View>
       <AuthForm purpose="upgrade" onDone={handleDone}>
-        <Text className="text-textMain text-3xl font-bold text-center mb-2">
+        <Text
+          className="text-textMain text-3xl font-bold text-center mb-2"
+          accessibilityRole="header"
+        >
           {t('account.title')}
         </Text>
         <Text className="text-textMuted text-base text-center mb-8">{t('account.subtitle')}</Text>

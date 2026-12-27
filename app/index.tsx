@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, useRouter, useFocusEffect } from 'expo-router';
@@ -57,13 +58,18 @@ import {
 } from '../src/lib/storage/activeSessionStore';
 import { loadPreferences, updatePreferences } from '../src/lib/storage/preferencesStore';
 
+// Room for "Add your name" on two lines, at the phone's normal text size.
+const NAME_MIN_WIDTH = 72;
+
 export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/RouteErrorBoundary';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const caps = useCaps();
+  const { fontScale } = useWindowDimensions();
   const dialog = useDialog();
-  const { displayName, isGuest, signOut, updateDisplayName } = useAuth();
+  const { user, displayName, isGuest, signOut, updateDisplayName } = useAuth();
+  const userId = user?.id ?? null;
   const askAiConsent = useAiConsent();
   const { items, hasMore, historyStatus, isBreakingDown, refresh, breakDown, readyMade, remove } =
     useTaskBreakdowns();
@@ -80,9 +86,9 @@ export default function HomeScreen() {
   const [isNamePromptDismissed, setIsNamePromptDismissed] = useState(true);
   useEffect(() => {
     loadPreferences()
-      .then(({ nameDeclined }) => setIsNamePromptDismissed(nameDeclined))
+      .then(({ nameDeclinedBy }) => setIsNamePromptDismissed(nameDeclinedBy === userId))
       .catch(() => {});
-  }, []);
+  }, [userId]);
   const [resumableSession, setResumableSession] = useState<ActiveSession | null>(null);
   const reminder = usePlanReminder(resumableSession);
   const [isReminderOpen, setIsReminderOpen] = useState(false);
@@ -141,7 +147,7 @@ export default function HomeScreen() {
     Keyboard.dismiss();
     setIsEditingName(false);
     setIsNamePromptDismissed(true);
-    if (!displayName) void updatePreferences({ nameDeclined: true });
+    if (!displayName) void updatePreferences({ nameDeclinedBy: userId });
   };
 
   const saveDisplayName = async (name: string) => {
@@ -192,13 +198,22 @@ export default function HomeScreen() {
     resume(resumableSession);
   };
 
+  // Someone who went on with another plan is left alone.
+  const isAtWork = () => pathnameRef.current === '/focus' || pathnameRef.current === '/timer';
+
   // Pressing the reminder, or the notice that a step's time is up, goes straight to the step.
-  // Someone already working is left alone.
   const openAnnounced = useEffectEvent((kind: 'reminder' | 'step') => {
     if (kind === 'reminder') void trackUsage('reminder_opened');
-    if (pathname === '/focus' || pathname === '/timer') return;
+    if (isAtWork()) return;
     loadActiveSession()
-      .then((session) => session && resume(session))
+      .then((session) => {
+        // Asked again: a timed session may have been brought back in the meantime.
+        if (!session || isAtWork()) return;
+        // Left open under the plan, these would swallow its first back press.
+        setIsReminderOpen(false);
+        homeMenu.close();
+        resume(session);
+      })
       .catch(() => {});
   });
   useEffect(() => onPlanNotificationPressed((kind) => openAnnounced(kind)), []);
@@ -250,9 +265,6 @@ export default function HomeScreen() {
     // The task stays written, as it does without a connection: a plan of its own can still come.
     openFocus(readyMade(task), { readyMadeReason: 'unavailable' });
   };
-
-  // Someone who went on with another plan while this one was being made is left alone.
-  const isAtWork = () => pathnameRef.current === '/focus' || pathnameRef.current === '/timer';
 
   const handleBreakdownFailure = async (
     { reason, limit }: Extract<BreakdownOutcome, { status: 'failed' }>,
@@ -382,8 +394,13 @@ export default function HomeScreen() {
             onContentSizeChange={keyboardScroll.onContentSizeChange}
             scrollEventThrottle={16}
           >
-            <View className="flex-row items-center justify-between mb-6">
-              <View className="flex-1 mr-4">
+            <View className="flex-row flex-wrap items-center justify-between gap-y-2 mb-6">
+              {/* In large text the two sides do not fit on one line: the buttons go below rather
+                than leaving the words here a letter's width. */}
+              <View
+                className="flex-1 mr-4"
+                style={{ minWidth: isGuest && hasPlans ? NAME_MIN_WIDTH * fontScale : 0 }}
+              >
                 {displayName ? (
                   <>
                     <Text className="text-textMuted text-sm">{t('dashboard.welcome')}</Text>
@@ -413,7 +430,7 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                 ) : null}
               </View>
-              <View className="flex-row items-center gap-3">
+              <View className="flex-row items-center gap-3 ml-auto">
                 {/* A guest who loses this phone loses their plans, so they are offered the way to
                   keep them, once there are any. */}
                 {isGuest && hasPlans ? (
@@ -466,7 +483,7 @@ export default function HomeScreen() {
 
               <View className="rounded-3xl bg-white/5 border border-white/10 py-6">
                 <View className="px-4 mb-5">
-                  <Text className="text-textMain text-lg font-semibold">
+                  <Text className="text-textMain text-lg font-semibold" accessibilityRole="header">
                     {t('dashboard.coreFeatureTitle')}
                   </Text>
                   <Text className="text-textMuted text-sm mt-1">

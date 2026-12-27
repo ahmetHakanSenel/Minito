@@ -234,7 +234,7 @@ export function SessionSetupModal() {
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.taskTitle} numberOfLines={2}>
+          <Text style={styles.taskTitle} numberOfLines={2} accessibilityRole="header">
             {task?.title}
           </Text>
 

@@ -85,19 +85,22 @@ const Choice = ({
 }: {
   title: string;
   text: string;
-  value: boolean;
+  /** Null until it has been read: a switch that shows off and then jumps on says two things. */
+  value: boolean | null;
   onChange: (value: boolean) => void;
 }) => (
   <View className="bg-surface rounded-2xl p-6 mb-6">
     <View className="flex-row items-center justify-between mb-2">
       <Text className="text-textMain text-base font-medium flex-1 mr-4">{title}</Text>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
-        thumbColor="#FFFFFF"
-        accessibilityLabel={title}
-      />
+      {value === null ? null : (
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
+          thumbColor="#FFFFFF"
+          accessibilityLabel={title}
+        />
+      )}
     </View>
     <Text className="text-textMuted text-sm">{text}</Text>
   </View>
@@ -113,7 +116,7 @@ export default function PrivacyScreen() {
   const { leave, isLeaving } = useLeaveAccount();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [isAiAllowed, setIsAiAllowed] = useState(false);
+  const [isAiAllowed, setIsAiAllowed] = useState<boolean | null>(null);
   const [isUsageReported, setIsUsageReported] = useState(getPreferences().usageReports);
 
   // One way out at a time: the account may be gone before the other has begun.
@@ -244,8 +247,11 @@ export default function PrivacyScreen() {
       </View>
 
       <ScrollView className="flex-1">
-        <View className="flex-1 px-6 pb-8 pt-2">
-          <Text className="text-textMain text-3xl font-bold mb-2">{t('privacy.title')}</Text>
+        {/* Room to scroll the last lines clear of the sound button. */}
+        <View className="flex-1 px-6 pb-[100px] pt-2">
+          <Text className="text-textMain text-3xl font-bold mb-2" accessibilityRole="header">
+            {t('privacy.title')}
+          </Text>
           <Text className="text-textMuted text-base mb-8">{t('privacy.subtitle')}</Text>
 
           {/* User Info */}
@@ -280,7 +286,9 @@ export default function PrivacyScreen() {
 
           {/* GDPR Section */}
           <View className="mb-8">
-            <Text className="text-textMain text-xl font-semibold mb-4">{t('privacy.gdpr')}</Text>
+            <Text className="text-textMain text-xl font-semibold mb-4" accessibilityRole="header">
+              {t('privacy.gdpr')}
+            </Text>
 
             <View className="bg-surface rounded-2xl p-6 mb-4">
               <Text className="text-textMain text-base font-medium mb-2">
@@ -310,7 +318,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.deleteAccount.button')}
                 variant="danger"
                 loading={deleting}
-                disabled={!user || isGoing}
+                disabled={!user || isGoing || exporting}
               />
             </View>
           </View>
@@ -323,7 +331,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.signOut')}
                 variant="secondary"
                 loading={isLeaving}
-                disabled={isGoing}
+                disabled={isGoing || exporting}
               />
             </View>
           )}

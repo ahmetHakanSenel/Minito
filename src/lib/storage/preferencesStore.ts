@@ -13,8 +13,11 @@ export type Preferences = {
   endAlert: boolean | null;
   /** Whether delivering it to the second has been brought up. That is done once. */
   onTimeOffered: boolean;
-  /** "Not now" to a name. The home screen keeps a way to add one, so it is asked once. */
-  nameDeclined: boolean;
+  /**
+   * Who said "not now" to a name. The home screen keeps a way to add one, so it is asked once, but
+   * the next person to use this phone has not answered yet.
+   */
+  nameDeclinedBy: string | null;
   /** The length of the last focus session, offered again: most people settle on one of their own. */
   sessionSeconds: number;
   /** Whether the moments in usageEvents.ts are reported. */
@@ -28,7 +31,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   chime: true,
   endAlert: null,
   onTimeOffered: false,
-  nameDeclined: false,
+  nameDeclinedBy: null,
   sessionSeconds: 25 * 60,
   usageReports: true,
 };

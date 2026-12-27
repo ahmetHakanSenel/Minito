@@ -218,11 +218,14 @@ export default function FocusModeScreen() {
 
   // The home screen keeps one unfinished plan. With this one taking the place, a reminder that was
   // set for another would bring someone back to the wrong thing.
+  // Without steps there is no plan here to take it.
+  const hasPlan = steps.length > 0;
   useEffect(() => {
+    if (!hasPlan) return;
     void dropReminderOfOtherPlan({ taskId: params.taskId, input: params.input || '' }).catch(
       () => {}
     );
-  }, [params.taskId, params.input]);
+  }, [hasPlan, params.taskId, params.input]);
 
   useEffect(() => {
     // Haptic feedback on mount
