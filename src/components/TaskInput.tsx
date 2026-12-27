@@ -107,6 +107,8 @@ export const TaskInput: React.FC<TaskInputProps> = ({
             style={{
               color: '#E5E5E5',
               minHeight: 120,
+              // A line of its own for the counter below, which a full last line would run into.
+              paddingBottom: value.length >= COUNTER_VISIBLE_AT ? 30 : 14,
               textAlignVertical: 'top',
               borderWidth: 1,
               borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -136,6 +138,8 @@ export const TaskInput: React.FC<TaskInputProps> = ({
         onPress={handleSubmit}
         disabled={!value.trim() || isLoading}
         accessibilityRole="button"
+        // Without a label Android goes on calling it "busy" after it is done.
+        accessibilityLabel={isLoading ? t('home.breaking') : t('home.breakButton')}
         accessibilityState={{ disabled: !value.trim() || isLoading, busy: isLoading }}
         className={`mt-4 rounded-2xl py-4 px-6 items-center justify-center ${
           value.trim() && !isLoading ? 'bg-primary' : 'bg-white/10 opacity-50'

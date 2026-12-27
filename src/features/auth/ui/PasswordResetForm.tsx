@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../../../components/layout/SafeArea';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
 import { haptics } from '../../../lib/ui/haptics';
@@ -140,7 +140,7 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
   useAnnounce(errorMessage);
 
   return (
-    <SafeAreaView className="flex-1" edges={['top']}>
+    <SafeArea className="flex-1" edges={['top']}>
       <View className="flex-row items-center px-2 pt-2">
         <TouchableOpacity
           onPress={goBack}
@@ -157,6 +157,7 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
           ref={scrollRef}
           onScroll={keyboardScroll.onScroll}
           onLayout={keyboardScroll.onLayout}
+          onContentSizeChange={keyboardScroll.onContentSizeChange}
           scrollEventThrottle={16}
           contentContainerStyle={{
             flexGrow: 1,
@@ -271,6 +272,12 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
                 disabled={isBusy || secondsLeft > 0}
                 className="mt-2 min-h-[48px] items-center justify-center"
                 accessibilityRole="button"
+                // Without a label Android goes on calling it "busy" after it is done.
+                accessibilityLabel={
+                  secondsLeft > 0
+                    ? t('passwordReset.resendIn', { seconds: secondsLeft })
+                    : t('passwordReset.resend')
+                }
                 accessibilityState={{ busy: pending === 'send' }}
               >
                 {pending === 'send' ? (
@@ -287,6 +294,6 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

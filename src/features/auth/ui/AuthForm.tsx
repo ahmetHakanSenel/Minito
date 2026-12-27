@@ -213,6 +213,7 @@ export function AuthForm({
         ref={scrollRef}
         onScroll={keyboardScroll.onScroll}
         onLayout={keyboardScroll.onLayout}
+        onContentSizeChange={keyboardScroll.onContentSizeChange}
         scrollEventThrottle={16}
         contentContainerStyle={{
           flexGrow: 1,
