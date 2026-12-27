@@ -20,7 +20,7 @@ import * as Sharing from 'expo-sharing';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { loadAiConsent, saveAiConsent } from '../src/lib/storage/aiConsentStore';
 import { writeExport } from '../src/lib/storage/exportFile';
-import { getPreferences } from '../src/lib/storage/preferencesStore';
+import { getPreferences, loadPreferences } from '../src/lib/storage/preferencesStore';
 import { getFocusSessions } from '../src/lib/stats/sessionStore';
 import { setUsageReports } from '../src/lib/usage/usageEvents';
 import { useDialog } from '../src/components/feedback/Dialog';
@@ -61,7 +61,7 @@ const Button = ({
       }}
       onPress={onPress}
       disabled={disabled || loading}
-      className={`${bgColor} rounded-xl py-4 px-6 mb-4`}
+      className={`${bgColor} rounded-xl py-4 px-6 mb-4 ${disabled && !loading ? 'opacity-50' : ''}`}
       style={buttonStyle}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -116,6 +116,9 @@ export default function PrivacyScreen() {
   const [isAiAllowed, setIsAiAllowed] = useState(false);
   const [isUsageReported, setIsUsageReported] = useState(getPreferences().usageReports);
 
+  // One way out at a time: the account may be gone before the other has begun.
+  const isGoing = deleting || isLeaving;
+
   useEffect(() => {
     void loadAiConsent().then((answer) => setIsAiAllowed(answer === 'granted'));
   }, []);
@@ -129,10 +132,13 @@ export default function PrivacyScreen() {
     await dialog.alert({ title: t('common.error'), message: t('aiConsent.saveFailed') });
   };
 
-  const handleUsageReports = (isOn: boolean) => {
+  const handleUsageReports = async (isOn: boolean) => {
     haptics.tap();
     setIsUsageReported(isOn);
-    void setUsageReports(isOn).catch(() => {});
+    if (await setUsageReports(isOn).catch(() => false)) return;
+    // As above: the switch shows what holds.
+    setIsUsageReported((await loadPreferences()).usageReports);
+    await dialog.alert({ title: t('common.error'), message: t('aiConsent.saveFailed') });
   };
 
   const handleExportData = async () => {
@@ -229,7 +235,7 @@ export default function PrivacyScreen() {
             haptics.tap();
             goBack(router);
           }}
-          className="w-11 h-11 items-center justify-center"
+          className="w-[48px] h-[48px] items-center justify-center"
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
         >
@@ -267,7 +273,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.usage.title')}
                 text={t('privacy.usage.text')}
                 value={isUsageReported}
-                onChange={handleUsageReports}
+                onChange={(isOn) => void handleUsageReports(isOn)}
               />
             </>
           )}
@@ -288,7 +294,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.exportData.button')}
                 variant="secondary"
                 loading={exporting}
-                disabled={!user}
+                disabled={!user || isGoing}
               />
             </View>
 
@@ -304,7 +310,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.deleteAccount.button')}
                 variant="danger"
                 loading={deleting}
-                disabled={!user}
+                disabled={!user || isGoing}
               />
             </View>
           </View>
@@ -317,6 +323,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.signOut')}
                 variant="secondary"
                 loading={isLeaving}
+                disabled={isGoing}
               />
             </View>
           )}

@@ -44,9 +44,9 @@ export async function loadPreferences(): Promise<Preferences> {
   return current;
 }
 
-export async function updatePreferences(changes: Partial<Preferences>): Promise<Preferences> {
+/** False when it could not be written: it holds until the app is closed, and no longer. */
+export async function updatePreferences(changes: Partial<Preferences>): Promise<boolean> {
   const next = { ...(await loadPreferences()), ...changes };
   current = next;
-  await writeJson(KEY, next);
-  return next;
+  return writeJson(KEY, next);
 }
