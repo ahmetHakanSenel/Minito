@@ -47,6 +47,12 @@ const LANGUAGE_LABELS: Record<string, string> = {
   tr: 'TR',
 };
 
+// Read aloud, each in its own language: two letters say little to someone who cannot see them.
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  tr: 'Türkçe',
+};
+
 type SettingRowProps = {
   icon: React.ReactNode;
   label: string;
@@ -167,7 +173,9 @@ export default function SettingsScreen() {
                       changeLanguage(language);
                     }}
                     style={[styles.segmentButton, isActive && styles.segmentButtonActive]}
+                    hitSlop={{ top: 10, bottom: 10 }}
                     accessibilityRole="button"
+                    accessibilityLabel={LANGUAGE_NAMES[language] ?? language}
                     accessibilityState={{ selected: isActive }}
                   >
                     <Text style={[styles.segmentText, isActive && styles.segmentTextActive]}>
@@ -393,6 +401,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   segmentButton: {
+    minWidth: 48,
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
