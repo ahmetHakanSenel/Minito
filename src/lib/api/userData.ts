@@ -60,7 +60,20 @@ export async function deleteUserAccount(): Promise<void> {
   }
 }
 
-/** Everything stored about the signed-in user (right of access and portability). */
+/**
+ * Whether the account behind this session no longer exists. Only a plain answer counts: offline, or
+ * signed out from elsewhere, is not a deleted account.
+ */
+export async function isAccountGone(): Promise<boolean> {
+  try {
+    const { error } = await getSupabase().auth.getUser();
+    return error?.code === 'user_not_found';
+  } catch {
+    return false;
+  }
+}
+
+/** Everything stored on the server about the signed-in user (right of access and portability). */
 export async function exportUserData(): Promise<UserDataExport> {
   const { url, token } = await authorizedRequest('export-user-data');
   try {

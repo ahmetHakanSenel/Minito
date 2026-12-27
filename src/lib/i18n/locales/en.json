@@ -249,9 +249,8 @@
     "gdpr": "Your Rights (GDPR)",
     "exportData": {
       "title": "Export Your Data",
-      "description": "Download a copy of all your data stored in Minito: your plans, your projects, the record of your plan requests and the moments counted.",
-      "button": "Export Data",
-      "success": "Your data has been exported and is ready to share"
+      "description": "Download a copy of all your data stored in Minito: your plans, your projects, your focus history, the record of your plan requests and the moments counted.",
+      "button": "Export Data"
     },
     "deleteAccount": {
       "title": "Delete Account",
@@ -259,12 +258,13 @@
       "button": "Delete Account",
       "confirmTitle": "Delete Account",
       "confirmMessage": "Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently deleted.",
-      "success": "Your account has been deleted"
+      "success": "Your account has been deleted",
+      "stillSignedIn": "Your account and data have been deleted. The connection dropped before you were signed out; tap Sign Out once you are back online."
     },
     "signOut": "Sign Out",
     "privacyNotice": {
       "title": "Privacy First:",
-      "text": "Your plans are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The record of plan requests never holds what you wrote, only a scrambled code that cannot be turned back into text. To keep the daily plan limit fair, we also count requests by a scrambled device ID and network address; neither can be read back, and the counters are deleted within about a day."
+      "text": "Your plans are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The record of plan requests never holds what you wrote. It keeps a scrambled code that cannot be turned back into text and the steps that were made, for up to 90 days, even if you delete the plan. To keep the daily plan limit fair, we also count requests by a scrambled device ID and network address; neither can be read back, and the counters are deleted within about a day."
     }
   },
   "panic": {
@@ -305,6 +305,7 @@
     "signOutFailed": "Failed to sign out",
     "exportFailed": "Failed to export data",
     "deleteFailed": "Failed to delete account",
+    "deleteUnconfirmed": "Couldn't confirm that your account was deleted. Check your connection and try again.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "cancelled": "Operation was cancelled"
   },
@@ -672,6 +673,7 @@
     "allow": "Allow",
     "decline": "Ready-made steps",
     "notNow": "Not now",
+    "saveFailed": "Your choice couldn't be saved, so the earlier one still applies. Try again in a moment.",
     "setting": "Personal plans with AI"
   },
   "passwordReset": {

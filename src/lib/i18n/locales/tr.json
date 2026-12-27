@@ -249,9 +249,8 @@
     "gdpr": "Hakların (KVKK)",
     "exportData": {
       "title": "Verilerini dışa aktar",
-      "description": "Minito'da saklanan tüm verilerinin bir kopyasını indir: planların, projelerin, plan isteklerinin kaydı ve sayılan anlar.",
-      "button": "Verileri Dışa Aktar",
-      "success": "Verilerin dışa aktarıldı ve paylaşıma hazır"
+      "description": "Minito'da saklanan tüm verilerinin bir kopyasını indir: planların, projelerin, odak geçmişin, plan isteklerinin kaydı ve sayılan anlar.",
+      "button": "Verileri Dışa Aktar"
     },
     "deleteAccount": {
       "title": "Hesabı Sil",
@@ -259,12 +258,13 @@
       "button": "Hesabı Sil",
       "confirmTitle": "Hesabı Sil",
       "confirmMessage": "Hesabını silmek istediğinden emin misin? Bu işlem geri alınamaz. Tüm verilerin kalıcı olarak silinecek.",
-      "success": "Hesabın silindi"
+      "success": "Hesabın silindi",
+      "stillSignedIn": "Hesabın ve verilerin silindi. Bağlantı koptuğu için çıkış tamamlanamadı; internete bağlanınca Çıkış Yap'a dokun."
     },
     "signOut": "Çıkış Yap",
     "privacyNotice": {
       "title": "Gizlilik Öncelikli:",
-      "text": "Planların, her cihazdan devam edebilmen için hesabına kaydedilir. Onları yalnızca sen görebilirsin, basılı tutarak istediğini silebilirsin ve hesabını sildiğinde hepsi kaldırılır. Plan isteklerinin kaydında yazdığın metin değil, yalnızca metne geri çevrilemeyen karışık bir kod durur. Günlük plan sınırı adil kalsın diye istekleri, okunamaz hale getirilmiş cihaz kimliği ve ağ adresine göre de sayarız; bunlardan geri dönüp cihazına ulaşılamaz ve sayaçlar yaklaşık bir gün içinde silinir."
+      "text": "Planların, her cihazdan devam edebilmen için hesabına kaydedilir. Onları yalnızca sen görebilirsin, basılı tutarak istediğini silebilirsin ve hesabını sildiğinde hepsi kaldırılır. Plan isteklerinin kaydında yazdığın metin değil, metne geri çevrilemeyen karışık bir kod ve hazırlanan adımlar durur; planı silsen de bu kayıt 90 güne kadar kalır. Günlük plan sınırı adil kalsın diye istekleri, okunamaz hale getirilmiş cihaz kimliği ve ağ adresine göre de sayarız; bunlardan geri dönüp cihazına ulaşılamaz ve sayaçlar yaklaşık bir gün içinde silinir."
     }
   },
   "panic": {
@@ -305,6 +305,7 @@
     "signOutFailed": "Çıkış yapılamadı",
     "exportFailed": "Veri dışa aktarılamadı",
     "deleteFailed": "Hesap silinemedi",
+    "deleteUnconfirmed": "Hesabının silindiği doğrulanamadı. Bağlantını kontrol edip yeniden dene.",
     "sessionExpired": "Oturumunun süresi doldu. Lütfen yeniden giriş yap.",
     "cancelled": "İşlem iptal edildi"
   },
@@ -672,6 +673,7 @@
     "allow": "İzin ver",
     "decline": "Hazır adımlar",
     "notNow": "Şimdi değil",
+    "saveFailed": "Seçimin kaydedilemedi, önceki seçimin geçerli. Birazdan yeniden dene.",
     "setting": "Yapay zekâ ile kişisel plan"
   },
   "passwordReset": {

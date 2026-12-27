@@ -21,7 +21,8 @@ export async function loadAiConsent(): Promise<AiConsent | null> {
   return stored?.answer === 'granted' || stored?.answer === 'declined' ? stored.answer : null;
 }
 
-export async function saveAiConsent(answer: AiConsent): Promise<void> {
+/** False when it could not be written, in which case the earlier answer still stands. */
+export async function saveAiConsent(answer: AiConsent): Promise<boolean> {
   const key = accountKey(FILE);
-  if (key) await writeJson(key, { answer, answeredAt: Date.now() });
+  return key !== null && (await writeJson(key, { answer, answeredAt: Date.now() }));
 }

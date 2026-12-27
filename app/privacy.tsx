@@ -13,14 +13,15 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
 import { useAuth } from '../src/features/auth/controller/AuthContext';
-import { deleteUserAccount, exportUserData } from '../src/lib/api/userData';
+import { exportUserData, UserDataError } from '../src/lib/api/userData';
 import { useLeaveAccount } from '../src/features/auth/controller/useLeaveAccount';
-import { clearDeviceData } from '../src/features/auth/deviceData';
-import { File, Paths } from 'expo-file-system';
+import { eraseAccount } from '../src/features/auth/deviceData';
 import * as Sharing from 'expo-sharing';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { loadAiConsent, saveAiConsent } from '../src/lib/storage/aiConsentStore';
+import { writeExport } from '../src/lib/storage/exportFile';
 import { getPreferences } from '../src/lib/storage/preferencesStore';
+import { getFocusSessions } from '../src/lib/stats/sessionStore';
 import { setUsageReports } from '../src/lib/usage/usageEvents';
 import { useDialog } from '../src/components/feedback/Dialog';
 import { haptics } from '../src/lib/ui/haptics';
@@ -119,10 +120,13 @@ export default function PrivacyScreen() {
     void loadAiConsent().then((answer) => setIsAiAllowed(answer === 'granted'));
   }, []);
 
-  const handleAiConsent = (isAllowed: boolean) => {
+  const handleAiConsent = async (isAllowed: boolean) => {
     haptics.tap();
     setIsAiAllowed(isAllowed);
-    void saveAiConsent(isAllowed ? 'granted' : 'declined');
+    if (await saveAiConsent(isAllowed ? 'granted' : 'declined')) return;
+    // The switch shows what holds, not what was asked for: off would promise that nothing is sent.
+    setIsAiAllowed((await loadAiConsent()) === 'granted');
+    await dialog.alert({ title: t('common.error'), message: t('aiConsent.saveFailed') });
   };
 
   const handleUsageReports = (isOn: boolean) => {
@@ -141,22 +145,19 @@ export default function PrivacyScreen() {
       setExporting(true);
       haptics.press();
 
-      const data = await exportUserData();
+      const data = {
+        ...(await exportUserData()),
+        // Kept on the phone only, so the server cannot include it.
+        this_phone: {
+          focus_sessions: await getFocusSessions(),
+          ai_consent: await loadAiConsent(),
+        },
+      };
 
-      const exportFile = new File(Paths.cache, `minito-export-${Date.now()}.json`);
-      exportFile.create();
-      exportFile.write(JSON.stringify(data, null, 2));
-
-      const isAvailable = await Sharing.isAvailableAsync();
-      if (isAvailable) {
-        await Sharing.shareAsync(exportFile.uri);
-        haptics.success();
-        await dialog.alert({
-          title: t('common.success'),
-          message: t('privacy.exportData.success', {
-            defaultValue: 'Your data has been exported and is ready to share',
-          }),
-        });
+      if (await Sharing.isAvailableAsync()) {
+        // The share sheet speaks for itself. It closes the same way when it is cancelled, so there
+        // is no telling here whether the copy went anywhere.
+        await Sharing.shareAsync(writeExport(data).uri);
       } else {
         await dialog.alert({ title: t('common.error'), message: t('errors.exportFailed') });
       }
@@ -188,24 +189,31 @@ export default function PrivacyScreen() {
       setDeleting(true);
       haptics.commit();
 
-      const deletedUserId = user.id;
-      await deleteUserAccount();
-      // The server copy is gone; what this phone keeps goes with it.
-      await clearDeviceData(deletedUserId);
-      await signOut();
+      await eraseAccount(user.id);
+      // Past this point the account is gone, whatever happens to the sign-out.
+      const isSignedOut = await signOut().then(
+        () => true,
+        () => false
+      );
 
       haptics.success();
       await dialog.alert({
         title: t('common.success'),
-        message: t('privacy.deleteAccount.success', {
-          defaultValue: 'Your account has been deleted',
-        }),
+        message: t(
+          isSignedOut ? 'privacy.deleteAccount.success' : 'privacy.deleteAccount.stillSignedIn'
+        ),
       });
-      router.replace('/');
+      if (isSignedOut) router.replace('/');
     } catch (error) {
       console.error('Delete error:', error);
       haptics.error();
-      await dialog.alert({ title: t('common.error'), message: t('errors.deleteFailed') });
+      await dialog.alert({
+        title: t('common.error'),
+        // Without an answer from the server there is no knowing whether it was deleted.
+        message: t(
+          error instanceof UserDataError ? 'errors.deleteFailed' : 'errors.deleteUnconfirmed'
+        ),
+      });
     } finally {
       setDeleting(false);
     }
@@ -253,7 +261,7 @@ export default function PrivacyScreen() {
                 title={t('aiConsent.setting')}
                 text={t('aiConsent.message')}
                 value={isAiAllowed}
-                onChange={handleAiConsent}
+                onChange={(isAllowed) => void handleAiConsent(isAllowed)}
               />
               <Choice
                 title={t('privacy.usage.title')}

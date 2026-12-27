@@ -17,6 +17,7 @@ import { useRestoreRunningSession } from '../src/features/planner/useRestoreRunn
 import { keepQuietInForeground } from '../src/lib/notifications/sessionEnd';
 import { initSentry } from '../src/lib/monitoring/sentry';
 import { setChimeEnabled } from '../src/lib/audio/chime';
+import { clearExports } from '../src/lib/storage/exportFile';
 import { loadPreferences } from '../src/lib/storage/preferencesStore';
 import { useUsageReports } from '../src/lib/usage/useUsageReports';
 import { setHapticsEnabled } from '../src/lib/ui/haptics';
@@ -83,6 +84,7 @@ export default function RootLayout() {
     if (Platform.OS === 'android') {
       NavigationBar.setStyle('light');
     }
+    clearExports();
     // Until this resolves both stay on, which is also the default.
     loadPreferences()
       .then((preferences) => {
