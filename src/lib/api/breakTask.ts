@@ -1,4 +1,5 @@
 import { isAxiosError } from 'axios';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import i18n from '../i18n/config';
 import { getDeviceId } from '../deviceId';
 import { newRequestId, tracedAxios } from '../requestTracing';
@@ -95,6 +96,8 @@ export type BreakTaskResult =
 // Hard ceiling on perceived latency. It covers generation plus one repair round-trip, and the
 // server budgets itself to answer inside it; past this point offline steps beat waiting.
 const REQUEST_TIMEOUT_MS = 20_000;
+// Offline, Auth tries for much longer than that to renew a session.
+const RENEWAL_TIMEOUT_MS = 6_000;
 
 const KNOWN_REASONS = new Set<string>(Object.values(FallbackReason));
 
@@ -166,6 +169,21 @@ export function edgeFunctionUrl(): string | undefined {
   );
 }
 
+/** Null when nobody is signed in. Throws when the session is too old to use and cannot be renewed. */
+async function currentSession(): Promise<Session | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Session renewal timed out')), RENEWAL_TIMEOUT_MS);
+  });
+  try {
+    const { data, error } = await Promise.race([getSupabase().auth.getSession(), tooLong]);
+    if (!data.session && isAuthRetryableFetchError(error)) throw error;
+    return data.session;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Posts to the edge function as the signed-in person. Null when nobody is signed in; throws what
  * axios throws. Whether the text may be sent at all is the caller's to check, before this.
@@ -176,9 +194,7 @@ export async function postBreakTask(
   timeout = REQUEST_TIMEOUT_MS
 ): Promise<BreakTaskResponse | null> {
   const clientRequestId = safeRequestId();
-  const {
-    data: { session },
-  } = await getSupabase().auth.getSession();
+  const session = await currentSession();
   if (!session) return null;
 
   // Identity comes from the JWT alone; the gateway passes a request through without `apikey`

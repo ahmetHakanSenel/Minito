@@ -32,6 +32,8 @@ type AuthContextValue = {
   providers: SocialProviders;
   /** False until the ways to sign in were asked for once, or that took too long. */
   areProvidersKnown: boolean;
+  /** The server did not answer; it is being asked again. */
+  isServerSilent: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, displayName: string) => Promise<SignUpResult>;
   signInWithGoogle: () => Promise<void>;
@@ -53,6 +55,8 @@ type AuthContextValue = {
 
 // How long the sign-in screen waits for the server to say whether guests are let in.
 const PROVIDERS_WAIT_MS = 2000;
+// How soon a server that did not answer is asked again.
+const PROBE_AGAIN_MS = 4000;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -72,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     guest: false,
   });
   const [areProvidersKnown, setAreProvidersKnown] = useState(false);
+  const [isServerSilent, setIsServerSilent] = useState(false);
 
   // Supabase emits INITIAL_SESSION on subscribe, so the first callback marks restoration complete.
   useEffect(
@@ -88,21 +93,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // The answers matter on the login and account screens, and one of them needs the network. A
   // phone that was offline at launch would otherwise not offer guest sign-in until a restart, so
-  // they are asked for again after a sign-out and whenever the app comes back to the front.
+  // they are asked for again until the server answers, after a sign-out and whenever the app comes
+  // back to the front.
   const needsProviders = session === null || session.user.is_anonymous === true;
   useEffect(() => {
     if (!needsProviders) return undefined;
     let active = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const probe = () => {
+      clearTimeout(again);
       Promise.all([
         authRepository.isGoogleSignInAvailable(),
         authRepository.isAppleSignInAvailable(),
         authRepository.isGuestSignInAvailable(),
       ])
         .then(([google, apple, guest]) => {
-          if (active) {
-            setProviders({ google, apple, guest });
-          }
+          if (!active) return;
+          setIsServerSilent(guest === null);
+          setProviders((previous) => ({ google, apple, guest: guest ?? previous.guest }));
+          if (guest !== null) return;
+          // Two probes can overlap when the app comes back to the front; one of them goes on.
+          clearTimeout(again);
+          again = setTimeout(probe, PROBE_AGAIN_MS);
         })
         // A provider that cannot be probed is simply not offered.
         .catch(() => {})
@@ -118,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       clearTimeout(giveUp);
+      clearTimeout(again);
       subscription.remove();
     };
   }, [needsProviders]);
@@ -133,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isBackendAvailable: authRepository.isBackendAvailable,
       providers,
       areProvidersKnown,
+      isServerSilent,
       signInWithEmail: authRepository.signInWithEmail,
       signUpWithEmail: authRepository.signUpWithEmail,
       signInWithGoogle: authRepository.signInWithGoogle,
@@ -155,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       updateDisplayName: authRepository.updateDisplayName,
     };
-  }, [session, isInitializing, providers, areProvidersKnown]);
+  }, [session, isInitializing, providers, areProvidersKnown, isServerSilent]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

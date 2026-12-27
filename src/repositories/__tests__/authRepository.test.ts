@@ -5,6 +5,7 @@ import {
   BackendUnavailableError,
   createRecoveryClient,
   getSupabase,
+  savedSession,
 } from '../../data/supabase/client';
 import { authRepository } from '../authRepository';
 
@@ -29,6 +30,7 @@ jest.mock('../../data/supabase/client', () => {
     isBackendConfigured: true,
     getSupabase: jest.fn(() => client),
     createRecoveryClient: jest.fn(),
+    savedSession: jest.fn(),
   };
 });
 jest.mock('../../data/auth/guestAuth', () => ({ isGuestSignInEnabled: jest.fn() }));
@@ -53,6 +55,62 @@ function respond(value: unknown) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+});
+
+describe('authRepository.onSessionChange', () => {
+  const old = respond({ access_token: 'expired', user: { id: 'u1' } });
+  const renewed = respond({ access_token: 'fresh', user: { id: 'u1' } });
+  let emit: (event: string, session: unknown) => void;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    auth.onAuthStateChange.mockImplementation((callback) => {
+      emit = callback as never;
+      return respond({ data: { subscription: { unsubscribe: jest.fn() } } });
+    });
+    jest.mocked(savedSession).mockReturnValue(old);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('opens the app with the saved session when it cannot be renewed in time', () => {
+    const listener = jest.fn();
+    authRepository.onSessionChange(listener);
+    jest.advanceTimersByTime(1_000);
+    expect(listener).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1_000);
+    // Auth gives up much later and says nobody is signed in.
+    emit('INITIAL_SESSION', null);
+    expect(listener.mock.calls).toEqual([[old]]);
+
+    emit('TOKEN_REFRESHED', renewed);
+    expect(listener).toHaveBeenLastCalledWith(renewed);
+  });
+
+  it('waits for nothing once Auth has answered', () => {
+    const listener = jest.fn();
+    authRepository.onSessionChange(listener);
+    emit('INITIAL_SESSION', renewed);
+    jest.advanceTimersByTime(5_000);
+    expect(listener.mock.calls).toEqual([[renewed]]);
+  });
+
+  it('signs out when the server refuses the saved session', () => {
+    const listener = jest.fn();
+    authRepository.onSessionChange(listener);
+    jest.advanceTimersByTime(2_000);
+    emit('SIGNED_OUT', null);
+    expect(listener.mock.calls).toEqual([[old], [null]]);
+  });
+
+  it('reports nobody when no session is saved', () => {
+    jest.mocked(savedSession).mockReturnValue(null);
+    const listener = jest.fn();
+    authRepository.onSessionChange(listener);
+    jest.advanceTimersByTime(2_000);
+    expect(listener).not.toHaveBeenCalled();
+    emit('INITIAL_SESSION', null);
+    expect(listener.mock.calls).toEqual([[null]]);
+  });
 });
 
 describe('authRepository email flows', () => {

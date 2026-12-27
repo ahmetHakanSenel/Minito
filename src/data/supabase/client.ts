@@ -1,4 +1,4 @@
-import { createClient, processLock } from '@supabase/supabase-js';
+import { createClient, processLock, type Session } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import type { Database } from './database.types';
 import { secureSessionStorage } from './secureSessionStorage';
@@ -19,11 +19,46 @@ export class BackendUnavailableError extends Error {
 
 type MinitoSupabaseClient = ReturnType<typeof createClient<Database>>;
 
+let lastSaved: string | null = null;
+
+/** The encrypted storage, plus a note of the session that was last read from it or written to it. */
+const notedSessionStorage: typeof secureSessionStorage = {
+  async getItem(key) {
+    const value = await secureSessionStorage.getItem(key);
+    if (key.endsWith('-auth-token')) lastSaved = value;
+    return value;
+  },
+  async setItem(key, value) {
+    await secureSessionStorage.setItem(key, value);
+    if (key.endsWith('-auth-token')) lastSaved = value;
+  },
+  async removeItem(key) {
+    if (key.endsWith('-auth-token')) lastSaved = null;
+    await secureSessionStorage.removeItem(key);
+  },
+};
+
+/**
+ * The session on the phone, however old. Auth answers "nobody" for one it cannot renew, which is
+ * what being offline an hour after the last use looks like.
+ */
+export function savedSession(): Session | null {
+  if (!lastSaved) return null;
+  try {
+    const session = JSON.parse(lastSaved) as Partial<Session> | null;
+    return session?.access_token && session.refresh_token && session.user?.id
+      ? (session as Session)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 const client: MinitoSupabaseClient | null =
   supabaseUrl && supabaseAnonKey
     ? createClient<Database>(supabaseUrl, supabaseAnonKey, {
         auth: {
-          storage: secureSessionStorage,
+          storage: notedSessionStorage,
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: false,

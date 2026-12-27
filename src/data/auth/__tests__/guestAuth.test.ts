@@ -21,11 +21,11 @@ describe('isGuestSignInEnabled', () => {
     await expect(isGuestSignInEnabled()).resolves.toBe(false);
   });
 
-  it('offers nothing when the server gives no usable answer', async () => {
+  it('tells no answer apart from a no', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'));
-    await expect(isGuestSignInEnabled()).resolves.toBe(false);
+    await expect(isGuestSignInEnabled()).resolves.toBeNull();
     fetchMock.mockResolvedValueOnce(answer({}, false));
-    await expect(isGuestSignInEnabled()).resolves.toBe(false);
+    await expect(isGuestSignInEnabled()).resolves.toBeNull();
     fetchMock.mockResolvedValueOnce(answer({}));
     await expect(isGuestSignInEnabled()).resolves.toBe(false);
   });
