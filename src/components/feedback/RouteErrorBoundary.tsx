@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import type { ErrorBoundaryProps } from 'expo-router';
+import { router, type ErrorBoundaryProps } from 'expo-router';
 import { AlertTriangle, RotateCcw } from 'lucide-react-native';
 import i18n from '../../lib/i18n/config';
 import { captureException } from '../../lib/monitoring/sentry';
@@ -10,7 +10,18 @@ function label(key: string, fallback: string): string {
   return i18n.isInitialized ? i18n.t(key, { defaultValue: fallback }) : fallback;
 }
 
+function canGoBack(): boolean {
+  try {
+    return router.canGoBack();
+  } catch {
+    // The navigation itself has not come up.
+    return false;
+  }
+}
+
 export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  // iOS has no back button, so a screen that keeps failing would be one nobody can leave.
+  const [hasWayBack] = useState(canGoBack);
   useEffect(() => {
     captureException(error);
   }, [error]);
@@ -24,7 +35,7 @@ export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       <Text style={styles.message}>
         {label(
           'errorBoundary.message',
-          'This screen hit an unexpected error. It has been reported, and trying again usually helps.'
+          'This screen hit an unexpected error. Trying again usually helps.'
         )}
       </Text>
       {__DEV__ && (
@@ -41,6 +52,15 @@ export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         <RotateCcw size={16} color="#FFFFFF" strokeWidth={2.25} />
         <Text style={styles.retryText}>{label('errorBoundary.retry', 'Try again')}</Text>
       </TouchableOpacity>
+      {hasWayBack ? (
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+          accessibilityRole="button"
+        >
+          <Text style={styles.backText}>{label('common.back', 'Back')}</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
@@ -90,8 +110,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#8B5CF6',
     borderRadius: 14,
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    minHeight: 48,
     marginTop: 24,
+  },
+  backButton: {
+    marginTop: 8,
+    minHeight: 48,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+  },
+  backText: {
+    color: '#A1A1AA',
+    fontSize: 15,
+    fontWeight: '600',
   },
   retryText: {
     color: '#FFFFFF',

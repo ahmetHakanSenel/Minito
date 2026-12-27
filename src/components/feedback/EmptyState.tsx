@@ -98,8 +98,9 @@ const styles = StyleSheet.create({
     marginTop: 20,
     backgroundColor: '#8B5CF6',
     borderRadius: 999,
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 11,
   },
   actionText: {
     color: '#FFFFFF',

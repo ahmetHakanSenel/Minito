@@ -34,7 +34,9 @@ export function SoundList({ onScreen = true }: SoundListProps) {
             }}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={t(`audio.tracks.${track.id}.name`)}
+            accessibilityLabel={`${t(`audio.tracks.${track.id}.name`)}. ${t(
+              `audio.tracks.${track.id}.description`
+            )}`}
             accessibilityState={{ selected: isActive }}
             accessibilityHint={isSounding ? t('audio.pauseHint') : t('audio.playHint')}
           >

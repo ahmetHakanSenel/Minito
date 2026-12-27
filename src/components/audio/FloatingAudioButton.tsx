@@ -92,7 +92,11 @@ export const FloatingAudioButton: React.FC<FloatingAudioButtonProps> = ({ isInFo
           delayLongPress={350}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel={t('audio.title')}
+          accessibilityLabel={
+            currentTrack && isPlaying
+              ? t('audio.playing', { name: t(`audio.tracks.${currentTrack.id}.name`) })
+              : t('audio.title')
+          }
           accessibilityHint={currentTrack ? t('audio.longPressHint') : undefined}
         >
           {currentTrack && isPlaying ? (
