@@ -28,6 +28,7 @@ import { useTranslation } from 'react-i18next';
 import { useAudioContext } from '../../context/AudioContext';
 import { digitSize, driftAt } from '../../lib/focus/deskClock';
 import { MIN_RECORDED_SEC } from '../../lib/focus/runningSession';
+import { describeRemaining } from '../../lib/time/describeDuration';
 import { formatCountdown, formatWallClock } from '../../lib/time/duration';
 import { useIs24Hour } from '../../lib/time/useIs24Hour';
 import { haptics } from '../../lib/ui/haptics';
@@ -386,17 +387,23 @@ export function FocusTimer({
     : digitSize(widest, ringSize * 0.78, ringSize);
 
   const digits = (
-    <Text
-      style={[styles.digits, { fontSize }, isPaused && styles.digitsPaused]}
-      // Already as large as the screen allows, whatever the phone's text size.
-      allowFontScaling={false}
-      numberOfLines={1}
-      adjustsFontSizeToFit
+    // The digits themselves are kept from a screen reader: it would read out every second.
+    <View
+      accessible
       accessibilityRole="timer"
-      accessibilityLabel={t('focusMode.remainingA11y', { time: countdown })}
+      accessibilityLabel={describeRemaining(t, remaining, !isPaused)}
     >
-      {countdown}
-    </Text>
+      <Text
+        style={[styles.digits, { fontSize }, isPaused && styles.digitsPaused]}
+        // Already as large as the screen allows, whatever the phone's text size.
+        allowFontScaling={false}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        importantForAccessibility="no"
+      >
+        {countdown}
+      </Text>
+    </View>
   );
 
   const header = (
@@ -404,12 +411,7 @@ export function FocusTimer({
       <RoundButton label={t('focusMode.end')} onPress={askToLeave}>
         <X size={20} color={INK} strokeWidth={1.8} />
       </RoundButton>
-      <Text
-        style={styles.title}
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.3}
-        accessibilityLiveRegion={isLandscape ? 'polite' : 'none'}
-      >
+      <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {/* On its side there is no room to spare: what is happening takes the title's place. */}
         {(isLandscape && message) || title}
       </Text>
@@ -491,7 +493,13 @@ export function FocusTimer({
   );
 
   const messageLine = (
-    <Text style={styles.message} accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3}>
+    // Without a message the line only keeps its place, which is nothing to stop at.
+    <Text
+      style={styles.message}
+      maxFontSizeMultiplier={1.3}
+      importantForAccessibility={message ? 'auto' : 'no'}
+      accessibilityElementsHidden={!message}
+    >
       {message ?? ' '}
     </Text>
   );

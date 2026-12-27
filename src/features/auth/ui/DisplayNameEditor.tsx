@@ -48,7 +48,9 @@ export function DisplayNameEditor({
 
   return (
     <View className="rounded-2xl bg-white/5 border border-white/10 p-4">
-      <Text className="text-textMain text-base font-semibold mb-3">{t('profile.namePrompt')}</Text>
+      <Text className="text-textMain text-base font-semibold mb-3" accessibilityRole="header">
+        {t('profile.namePrompt')}
+      </Text>
       <TextInput
         className="bg-surface text-textMain rounded-xl px-4 py-4 text-base border border-white/10"
         placeholder={t('profile.namePlaceholder')}
@@ -66,11 +68,7 @@ export function DisplayNameEditor({
         onSubmitEditing={handleSave}
         editable={!isSaving}
       />
-      {hasError && (
-        <Text className="text-red-400 text-sm mt-2" accessibilityLiveRegion="polite">
-          {t('profile.saveFailed')}
-        </Text>
-      )}
+      {hasError && <Text className="text-red-400 text-sm mt-2">{t('profile.saveFailed')}</Text>}
       <View className="flex-row items-center justify-end gap-2 mt-3">
         <TouchableOpacity
           onPress={onClose}

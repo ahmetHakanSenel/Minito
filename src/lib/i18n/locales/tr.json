@@ -136,7 +136,6 @@
     "introTitle": "Birlikte başlıyoruz",
     "introSteps": "Sonrası {{total}} küçük adım",
     "ready": "Hazırım",
-    "stoppingPoint": "Burada bırakabilirsin",
     "difficulty": {
       "easy": "Kolay",
       "medium": "Orta",
@@ -232,6 +231,7 @@
     },
     "guest": "Başla",
     "guestHint": "E-posta yok, şifre yok. Sonra hesap açarsan her şey seninle kalır.",
+    "offline": "Şu an bağlantı kurulamıyor. Minito denemeyi sürdürüyor.",
     "guestSubtitle": "Bir iş yaz. Küçük bir ilk adım al.",
     "forgotPassword": "Şifreni mi unuttun?",
     "guestTitle": "En zoru başlamak",
@@ -270,7 +270,6 @@
   "panic": {
     "headline": "Önce sen. Görev bekleyebilir.",
     "description": "Kendine zarar vermekten korkuyorsan ya da tehlikedeysen hemen 112'yi ara. Değilse acelemiz yok, aşağıdakiler senin için.",
-    "footer": "Unutma: Yalnız değilsin. Yardım istemekten çekinme.",
     "steps": {
       "pause": {
         "title": "Biraz durup nefes alalım",
@@ -370,7 +369,7 @@
     "chime": "Bitiş sesi",
     "chimeHint": "Süre dolunca iki yumuşak nota",
     "endAlert": "Süre bitince haber ver",
-    "endAlertHint": "Başka bir uygulamadayken bildirim gelir",
+    "endAlertHint": "Minito açık değilken bildirim gelir",
     "onTime": "Tam vaktinde gelmesine izin ver",
     "language": "Dil",
     "support": "Destek",
@@ -460,7 +459,7 @@
     },
     "seeAll": "Tümünü gör",
     "historyTitle": "Plan geçmişi",
-    "historyUnavailable": "Geçmişin şu an yüklenemedi. Planların güvende; birazdan tekrar dene.",
+    "historyUnavailable": "Planların güvende. Birazdan tekrar dene.",
     "loadMoreFailed": "Eski planlar yüklenemedi.",
     "refreshFailed": "Liste yenilenemedi.",
     "failedTitle": "Plan hazırlanamadı",
@@ -682,7 +681,7 @@
     "allow": "İzin ver",
     "decline": "Hazır adımlarla başla",
     "notNow": "Şimdi değil",
-    "saveFailed": "Seçimin kaydedilemedi, önceki seçimin geçerli. Birazdan tekrar dene.",
+    "saveFailed": "Seçimin kaydedilemedi, bir şey değişmedi. Birazdan tekrar dene.",
     "setting": "Yapay zekâ ile kişisel plan"
   },
   "passwordReset": {

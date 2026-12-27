@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { haptics } from '../lib/ui/haptics';
 import { PRESS_SPRING } from '../lib/ui/motion';
+import { useAnnounce } from '../lib/ui/useAnnounce';
 import type { BreakdownStep } from '../lib/breakdownSteps';
 
 interface FocusCardProps {
@@ -91,13 +92,26 @@ export const FocusCard: React.FC<FocusCardProps> = ({
     callback();
   };
 
+  // The card changes in place as someone moves on or gets an easier step. The note comes first, as
+  // it does on the card.
+  useAnnounce(
+    [note, t('focus.step', { current: stepNumber, total: totalSteps }), step.title]
+      .filter(Boolean)
+      .join('. ')
+  );
+
   const primaryAction = isFinalStep ? onComplete : onNext;
 
   return (
     <AnimatedView entering={FadeInDown.duration(300)} style={styles.screenSection}>
       <AnimatedView style={[styles.card, cardStyle]}>
         <View style={styles.cardHeader}>
-          <View style={styles.stepBadge}>
+          {/* The line beside it says the number too, so a screen reader passes it by. */}
+          <View
+            style={styles.stepBadge}
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+          >
             <Text style={styles.stepBadgeText}>{stepNumber}</Text>
           </View>
           <View style={styles.headerCopy}>
@@ -134,11 +148,13 @@ export const FocusCard: React.FC<FocusCardProps> = ({
 
         <View style={styles.content}>
           {note ? <Text style={styles.note}>{note}</Text> : null}
-          <Text style={styles.title}>{step.title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {step.title}
+          </Text>
           {step.instruction ? <Text style={styles.instruction}>{step.instruction}</Text> : null}
           {stoppingPoint ? (
+            // No heading: the text itself always says that this is a place to stop.
             <View style={styles.stoppingPoint}>
-              <Text style={styles.stoppingPointLabel}>{caps(t('focus.stoppingPoint'))}</Text>
               <Text style={styles.stoppingPointText}>{stoppingPoint}</Text>
             </View>
           ) : null}
@@ -300,13 +316,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(52,211,153,0.08)',
     borderWidth: 1,
     borderColor: 'rgba(52,211,153,0.22)',
-  },
-  stoppingPointLabel: {
-    color: '#6EE7B7',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginBottom: 5,
   },
   stoppingPointText: {
     color: 'rgba(255,255,255,0.74)',

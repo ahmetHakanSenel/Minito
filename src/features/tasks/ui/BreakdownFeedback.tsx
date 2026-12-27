@@ -47,9 +47,7 @@ export function BreakdownFeedback({ requestId }: BreakdownFeedbackProps) {
   return (
     <Animated.View entering={FadeIn.delay(1100).duration(400)} className="items-center px-6">
       {answered ? (
-        <Text className="text-textMuted text-sm" accessibilityLiveRegion="polite">
-          {t('feedback.thanks')}
-        </Text>
+        <Text className="text-textMuted text-sm">{t('feedback.thanks')}</Text>
       ) : (
         <>
           <Text className="text-textMuted text-sm text-center mb-3">{t('feedback.question')}</Text>

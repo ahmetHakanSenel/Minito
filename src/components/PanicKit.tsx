@@ -30,17 +30,14 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
   };
 
   const headline = panicKit.headline || t('panic.headline');
-  const description = t('panic.description', {
-    defaultValue: 'Take your time. These steps are here to help you feel grounded.',
-  });
-  const footer = t('panic.footer', {
-    defaultValue: "Remember: You're not alone. It's okay to ask for help.",
-  });
+  const description = t('panic.description');
 
   return (
-    <ScrollView className="flex-1 bg-background px-4 py-6">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6">
       <View className="mb-6">
-        <Text className="text-textMain text-2xl font-bold mb-2">{headline}</Text>
+        <Text className="text-textMain text-2xl font-bold mb-2" accessibilityRole="header">
+          {headline}
+        </Text>
         <Text className="text-textMuted text-base">{description}</Text>
       </View>
 
@@ -59,11 +56,7 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
               <Text className="text-white text-sm">{line.name}</Text>
             </View>
           </TouchableOpacity>
-          {callFailed ? (
-            <Text className="text-textMain text-base mt-3" accessibilityLiveRegion="polite">
-              {callFailed}
-            </Text>
-          ) : null}
+          {callFailed ? <Text className="text-textMain text-base mt-3">{callFailed}</Text> : null}
         </View>
       )}
 
@@ -71,9 +64,11 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
         <View key={step.id} className="bg-surface rounded-2xl p-5 mb-4 border border-white/10">
           <View className="flex-row items-start mb-3">
             <View className="bg-primary rounded-full w-8 h-8 items-center justify-center mr-3">
-              <Text className="text-white font-bold text-sm">{index + 1}</Text>
+              <Text className="text-white font-bold text-sm" maxFontSizeMultiplier={1.4}>
+                {index + 1}
+              </Text>
             </View>
-            <Text className="text-textMain text-lg font-semibold flex-1">
+            <Text className="text-textMain text-lg font-semibold flex-1" accessibilityRole="header">
               {step.title ||
                 t(`panic.steps.${step.id}.title`, {
                   defaultValue: step.title,
@@ -88,10 +83,6 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
           </Text>
         </View>
       ))}
-
-      <View className="mt-4 p-4 bg-surface rounded-xl border border-white/10">
-        <Text className="text-textMuted text-sm text-center">{footer}</Text>
-      </View>
     </ScrollView>
   );
 };

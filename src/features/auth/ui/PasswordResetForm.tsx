@@ -138,6 +138,11 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
       : t(`login.errors.${failure === 'cancelled' ? 'unknown' : failure}`);
   const errorMessage = errorCode === null ? null : messageOf(errorCode);
   useAnnounce(errorMessage);
+  useAnnounce(
+    isCodeStep
+      ? `${t('passwordReset.codeTitle')}. ${t('passwordReset.codeSubtitle', { email: email.trim() })}`
+      : null
+  );
 
   return (
     <SafeArea className="flex-1" edges={['top']}>
@@ -185,10 +190,7 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
             className="rounded-3xl bg-white/5 border border-white/10 p-5"
           >
             {errorMessage && (
-              <View
-                className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 mb-4"
-                accessibilityLiveRegion="polite"
-              >
+              <View className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 mb-4">
                 <Text className="text-red-400 text-center text-sm">{errorMessage}</Text>
               </View>
             )}

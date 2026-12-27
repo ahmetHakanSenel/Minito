@@ -31,9 +31,11 @@ import type { StepClock } from '../lib/focus/stepTimer';
 import { setStepTimerOnScreen } from '../lib/notifications/sessionEnd';
 import { getPreferences } from '../lib/storage/preferencesStore';
 import { DurationWheels } from './time/DurationWheels';
+import { describeDuration, describeRemaining } from '../lib/time/describeDuration';
 import { formatCountdown, secondsLeft } from '../lib/time/duration';
 import { haptics } from '../lib/ui/haptics';
 import { PRESS_SPRING } from '../lib/ui/motion';
+import { useAnnounce } from '../lib/ui/useAnnounce';
 
 interface InlineTimerProps {
   initialMinutes: number;
@@ -262,6 +264,15 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
   const progress =
     plannedTotal > 0 ? Math.min(1, Math.max(0, (plannedTotal - remaining) / plannedTotal)) : 0;
   const isDone = phase === 'done';
+  const digits = (
+    <Text
+      style={[styles.time, phase === 'paused' && styles.timePaused, isDone && styles.timeDone]}
+      // A screen reader would read out every second.
+      importantForAccessibility="no"
+    >
+      {formatCountdown(remaining)}
+    </Text>
+  );
   const canEdit = phase === 'ready' || phase === 'paused';
   const canTakeAway = phase !== 'running' && remaining > 60;
   // Also from zero, up to the most the dial can show.
@@ -277,6 +288,8 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
       pressScale.value = withSpring(1, PRESS_SPRING);
     },
   };
+
+  useAnnounce(isDone ? t('timer.timeUp') : null);
 
   const header = (
     <View style={styles.header}>
@@ -346,26 +359,31 @@ export const InlineTimer: React.FC<InlineTimerProps> = ({
 
       {header}
 
-      <TouchableOpacity
-        onPress={openEditor}
-        disabled={!canEdit}
-        activeOpacity={0.7}
-        style={styles.timeBlock}
-        accessibilityRole={canEdit ? 'button' : 'timer'}
-        accessibilityHint={canEdit ? t('timer.editHint') : undefined}
-      >
-        <Text
-          style={[styles.time, phase === 'paused' && styles.timePaused, isDone && styles.timeDone]}
+      {canEdit ? (
+        <TouchableOpacity
+          onPress={openEditor}
+          activeOpacity={0.7}
+          style={styles.timeBlock}
+          accessibilityRole="button"
+          accessibilityLabel={`${describeDuration(t, remaining)}, ${t('timer.adjust')}`}
+          accessibilityHint={t('timer.editHint')}
         >
-          {formatCountdown(remaining)}
-        </Text>
-        {canEdit ? (
+          {digits}
           <View style={styles.editChip}>
             <Pencil size={11} color="rgba(255,255,255,0.55)" strokeWidth={2.2} />
             <Text style={styles.editChipText}>{t('timer.adjust')}</Text>
           </View>
-        ) : null}
-      </TouchableOpacity>
+        </TouchableOpacity>
+      ) : (
+        <View
+          accessible
+          style={styles.timeBlock}
+          accessibilityRole="timer"
+          accessibilityLabel={describeRemaining(t, remaining, true)}
+        >
+          {digits}
+        </View>
+      )}
 
       <View style={styles.track}>
         <View

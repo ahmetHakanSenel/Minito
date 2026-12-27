@@ -30,6 +30,7 @@ import { suggestSubtasks } from '../src/features/planner/suggestSubtasks';
 import { saveAiConsent } from '../src/lib/storage/aiConsentStore';
 import { haptics } from '../src/lib/ui/haptics';
 import { goBack } from '../src/lib/ui/navigation';
+import { useAnnounce } from '../src/lib/ui/useAnnounce';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
 
@@ -89,6 +90,12 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
   // and React would then reuse one row's state for the other.
   const lastTaskId = useRef(0);
   const newTaskRef = useRef<TextInput>(null);
+
+  useAnnounce(
+    isAskingConsent ? t('aiConsent.message') : suggestionProblem ? t(suggestionProblem) : null
+  );
+  // They appear below the button that asked for them, out of sight and hearing.
+  useAnnounce(suggestedTasks.length > 0 ? t('planner.suggestionsTitle') : null);
 
   const nextTaskId = () => {
     lastTaskId.current += 1;
@@ -213,7 +220,9 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
         >
           {/* Header: pinned, so the way out never scrolls off the screen. */}
           <View style={modalStyles.header}>
-            <Text style={modalStyles.title}>{t('planner.newProject')}</Text>
+            <Text style={modalStyles.title} accessibilityRole="header">
+              {t('planner.newProject')}
+            </Text>
             <TouchableOpacity
               onPress={handleClose}
               style={modalStyles.closeButton}
@@ -295,7 +304,7 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
                 {isGenerating ? t('planner.suggesting') : t('planner.suggest')}
               </Text>
             </TouchableOpacity>
-            <Text style={modalStyles.suggestNote} accessibilityLiveRegion="polite">
+            <Text style={modalStyles.suggestNote}>
               {isAskingConsent
                 ? t('aiConsent.message')
                 : t(suggestionProblem ?? 'planner.suggestNote')}
@@ -755,7 +764,9 @@ export default function PlannerScreen() {
           >
             <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>{t('planner.title')}</Text>
+          <Text style={styles.headerTitle} accessibilityRole="header">
+            {t('planner.title')}
+          </Text>
           {/* Removed header add button - using bottom bar instead */}
           <View style={styles.headerSpacer} />
         </View>
@@ -770,7 +781,9 @@ export default function PlannerScreen() {
             keyboardShouldPersistTaps="handled"
           >
             {/* Section Title */}
-            <Text style={styles.sectionTitle}>{caps(t('planner.activeProjects'))}</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {caps(t('planner.activeProjects'))}
+            </Text>
 
             {/* Empty State */}
             {sortedProjects.length === 0 && (

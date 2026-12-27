@@ -16,3 +16,13 @@ export function describeDuration(t: TFunction, durationSec: number): string {
   }
   return t('duration.seconds', { count: seconds });
 }
+
+/**
+ * What is left of a countdown, for a screen reader. While it runs the words change once a minute,
+ * and every ten seconds in the last one: whoever stands on it hears them again at each change.
+ */
+export function describeRemaining(t: TFunction, seconds: number, isRunning: boolean): string {
+  const step = !isRunning ? 1 : seconds > 60 ? 60 : 10;
+  const time = describeDuration(t, Math.ceil(seconds / step) * step);
+  return t('focusMode.remainingA11y', { time });
+}

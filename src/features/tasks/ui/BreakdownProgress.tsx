@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCaps } from '../../../lib/i18n/caps';
+import { useAnnounce } from '../../../lib/ui/useAnnounce';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check } from 'lucide-react-native';
 import Animated, {
@@ -71,6 +72,7 @@ export function BreakdownProgress() {
   const { t } = useTranslation();
   const caps = useCaps();
   const [activeStage, setActiveStage] = useState(0);
+  useAnnounce(t('tasks.progress.title'));
 
   useEffect(() => {
     const timers = STAGE_DELAYS_MS.map((delay, index) =>
@@ -80,11 +82,7 @@ export function BreakdownProgress() {
   }, []);
 
   return (
-    <Animated.View
-      entering={FadeIn.duration(250)}
-      style={styles.container}
-      accessibilityLiveRegion="polite"
-    >
+    <Animated.View entering={FadeIn.duration(250)} style={styles.container}>
       <Text style={styles.title}>{caps(t('tasks.progress.title'))}</Text>
 
       {STAGES.map((stage, index) => {

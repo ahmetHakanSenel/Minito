@@ -37,7 +37,7 @@ export function StuckHelp({ disabled = false, onPick }: StuckHelpProps) {
 
   if (isWorking) {
     return (
-      <View style={styles.working} accessibilityLiveRegion="polite">
+      <View style={styles.working}>
         <ActivityIndicator size="small" color="#C4B5FD" />
         <Text style={styles.workingText}>{t('stuck.working')}</Text>
       </View>

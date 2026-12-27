@@ -136,7 +136,6 @@
     "introTitle": "We'll start together",
     "introSteps": "Then {{total}} small steps",
     "ready": "I'm ready",
-    "stoppingPoint": "Permission to stop",
     "difficulty": {
       "easy": "Easy",
       "medium": "Medium",
@@ -232,6 +231,7 @@
     },
     "guest": "Start",
     "guestHint": "No email, no password. You can create an account later and keep everything.",
+    "offline": "Can't connect right now. Minito keeps trying.",
     "guestSubtitle": "Write down one task. Get one small first step.",
     "forgotPassword": "Forgot your password?",
     "guestTitle": "Starting is the hard part",
@@ -270,7 +270,6 @@
   "panic": {
     "headline": "You come first. The task can wait.",
     "description": "If you might hurt yourself or you are in danger, call your local emergency number now. If not, take your time: the steps below are for you.",
-    "footer": "Remember: You're not alone. It's okay to ask for help.",
     "steps": {
       "pause": {
         "title": "Let's pause and take a breath",
@@ -319,7 +318,7 @@
     "pause": "Pause",
     "reset": "Reset",
     "editHint": "Opens a dial to set minutes and seconds",
-    "done": "Done",
+    "done": "Set",
     "increase": "Add a minute",
     "decrease": "Remove a minute",
     "timeUp": "Time's up",
@@ -460,8 +459,8 @@
     },
     "seeAll": "See all",
     "historyTitle": "Plan history",
-    "historyUnavailable": "Your history could not be loaded right now. Your plans are safe; try again in a moment.",
-    "loadMoreFailed": "Could not load older plans.",
+    "historyUnavailable": "Your plans are safe. Try again in a moment.",
+    "loadMoreFailed": "Couldn't load older plans.",
     "refreshFailed": "Couldn't refresh the list.",
     "failedTitle": "Couldn't make a plan",
     "failedMessage": "What you wrote is still here. You can try again, or put it another way.",
@@ -682,7 +681,7 @@
     "allow": "Allow",
     "decline": "Use ready-made steps",
     "notNow": "Not now",
-    "saveFailed": "Your choice couldn't be saved, so the earlier one still applies. Try again in a moment.",
+    "saveFailed": "Your choice couldn't be saved. Nothing has changed; try again in a moment.",
     "setting": "Personal plans with AI"
   },
   "passwordReset": {

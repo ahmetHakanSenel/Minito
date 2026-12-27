@@ -277,19 +277,13 @@ export function AuthForm({
             )}
 
             {notice && (
-              <View
-                className="bg-success/15 border border-success/40 rounded-xl p-4 mb-4"
-                accessibilityLiveRegion="polite"
-              >
+              <View className="bg-success/15 border border-success/40 rounded-xl p-4 mb-4">
                 <Text className="text-success text-center text-sm">{notice}</Text>
               </View>
             )}
 
             {errorMessage && (
-              <View
-                className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 mb-4"
-                accessibilityLiveRegion="polite"
-              >
+              <View className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 mb-4">
                 <Text className="text-red-400 text-center text-sm">{errorMessage}</Text>
               </View>
             )}
