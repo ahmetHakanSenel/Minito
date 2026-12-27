@@ -83,20 +83,15 @@ const TaskItem: React.FC<TaskItemProps> = ({
     onStartFocus(task);
   }, [task, onStartFocus]);
 
-  const handleToggle = useCallback(() => {
-    haptics.tap();
-    onToggle();
-  }, [onToggle]);
-
   // Silent Focus: Next step is fully visible, others are muted
   const itemOpacity = isNextStep && !task.isCompleted ? 1 : 0.6;
 
   return (
     <View style={[styles.taskItem, { opacity: itemOpacity }]}>
       <TouchableOpacity
-        onPress={handleToggle}
+        onPress={onToggle}
         style={styles.taskCheckbox}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ left: 16 }}
         accessibilityRole="checkbox"
         accessibilityLabel={task.title}
         accessibilityState={{ checked: task.isCompleted }}
@@ -334,7 +329,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
           onPress={handlePress}
           onLongPress={() => void handleLongPress()}
           accessibilityRole="button"
-          accessibilityLabel={project.title}
+          accessibilityLabel={`${project.title}, ${project.progress}%`}
           accessibilityState={{ expanded: isExpanded }}
           accessibilityHint={t('planner.deleteHint')}
           onPressIn={handlePressIn}
@@ -404,10 +399,9 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
               onPress={() => void handleLongPress()}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
-              accessibilityLabel={t('planner.deleteTitle')}
             >
-              <Trash2 size={14} color="rgba(255,255,255,0.35)" strokeWidth={2} />
-              <Text style={styles.deleteButtonText}>{t('common.delete')}</Text>
+              <Trash2 size={14} color="rgba(255,255,255,0.6)" strokeWidth={2} />
+              <Text style={styles.deleteButtonText}>{t('planner.delete')}</Text>
             </TouchableOpacity>
           </AnimatedView>
         )}
@@ -537,8 +531,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  // With the card's padding beside it, 48 across as well.
   taskCheckbox: {
-    marginRight: 10,
+    width: 32,
+    height: 48,
+    justifyContent: 'center',
   },
   // The title starts a session, so the whole height of the row belongs to it.
   taskTextContainer: {
@@ -578,7 +575,7 @@ const styles = StyleSheet.create({
   },
   addTaskInput: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     paddingVertical: 10,
     paddingHorizontal: 12,
     fontSize: 14,
@@ -589,8 +586,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   addTaskButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
@@ -603,6 +600,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
+    minHeight: 36,
     marginTop: 14,
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -612,6 +610,6 @@ const styles = StyleSheet.create({
   deleteButtonText: {
     fontSize: 12,
     fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.35)',
+    color: 'rgba(255, 255, 255, 0.6)',
   },
 });

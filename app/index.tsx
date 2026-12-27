@@ -16,7 +16,7 @@ import { useCaps } from '../src/lib/i18n/caps';
 import { Bell, BellRing, UserPlus, X } from 'lucide-react-native';
 import { TaskInput, OfflineBanner, MinitoIcon } from '../src/components';
 import { HeaderUserWidget } from '../src/components/layout';
-import { DashboardModal, type MenuScreen } from '../src/modals';
+import { BehindDashboard, DashboardModal, type MenuScreen } from '../src/modals';
 import { useAuth } from '../src/features/auth/controller/AuthContext';
 import { DisplayNameEditor } from '../src/features/auth/ui/DisplayNameEditor';
 import { useSystemHealth } from '../src/features/health/controller/useSystemHealth';
@@ -266,7 +266,11 @@ export default function HomeScreen() {
       return;
     }
     if (reason === FallbackReason.AUTH_EXPIRED) {
-      await dialog.alert({ title: t('common.error'), message: t('errors.sessionExpired') });
+      await dialog.alert({
+        title: t('common.error'),
+        message: t('errors.sessionExpired'),
+        confirmLabel: t('login.signIn'),
+      });
       // The root guard sends a signed-out user to the login screen.
       void signOut().catch(() => {});
       return;
@@ -348,198 +352,208 @@ export default function HomeScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" />
-      <OfflineBanner isVisible={isOffline} />
+      <BehindDashboard>
+        <OfflineBanner isVisible={isOffline} />
 
-      <KeyboardAvoidingView style={styles.screen} behavior="padding">
-        <ScrollView
-          ref={scrollRef}
-          style={styles.screen}
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingTop: insets.top + 16,
-            paddingBottom: insets.bottom + 96,
-            paddingHorizontal: 20,
-          }}
-          keyboardShouldPersistTaps="handled"
-          onScroll={keyboardScroll.onScroll}
-          onLayout={keyboardScroll.onLayout}
-          scrollEventThrottle={16}
-        >
-          <View className="flex-row items-center justify-between mb-6">
-            <View className="flex-1 mr-4">
-              {displayName ? (
-                <>
-                  <Text className="text-textMuted text-sm">{t('dashboard.welcome')}</Text>
+        <KeyboardAvoidingView style={styles.screen} behavior="padding">
+          <ScrollView
+            ref={scrollRef}
+            style={styles.screen}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingTop: insets.top + 16,
+              paddingBottom: insets.bottom + 96,
+              paddingHorizontal: 20,
+            }}
+            keyboardShouldPersistTaps="handled"
+            onScroll={keyboardScroll.onScroll}
+            onLayout={keyboardScroll.onLayout}
+            scrollEventThrottle={16}
+          >
+            <View className="flex-row items-center justify-between mb-6">
+              <View className="flex-1 mr-4">
+                {displayName ? (
+                  <>
+                    <Text className="text-textMuted text-sm">{t('dashboard.welcome')}</Text>
+                    <TouchableOpacity
+                      onPress={openNameEditor}
+                      accessibilityRole="button"
+                      accessibilityHint={t('profile.editHint')}
+                      className="min-h-[48px] justify-center"
+                    >
+                      <Text
+                        className="text-textMain text-xl font-semibold mt-0.5"
+                        numberOfLines={1}
+                      >
+                        {displayName}
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                ) : hasPlans && !showNameEditor ? (
                   <TouchableOpacity
                     onPress={openNameEditor}
                     accessibilityRole="button"
-                    accessibilityHint={t('profile.editHint')}
+                    className="min-h-[48px] justify-center"
                   >
-                    <Text className="text-textMain text-xl font-semibold mt-0.5" numberOfLines={1}>
-                      {displayName}
+                    <Text className="text-primary text-base font-semibold">
+                      {t('profile.addName')}
                     </Text>
                   </TouchableOpacity>
-                </>
-              ) : hasPlans && !showNameEditor ? (
-                <TouchableOpacity
-                  onPress={openNameEditor}
-                  accessibilityRole="button"
-                  className="min-h-[44px] justify-center"
-                >
-                  <Text className="text-primary text-base font-semibold">
-                    {t('profile.addName')}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-            <View className="flex-row items-center gap-3">
-              {/* A guest who loses this phone loses their plans, so they are offered the way to
+                ) : null}
+              </View>
+              <View className="flex-row items-center gap-3">
+                {/* A guest who loses this phone loses their plans, so they are offered the way to
                   keep them, once there are any. */}
-              {isGuest && hasPlans ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    haptics.press();
-                    router.push('/account');
+                {isGuest && hasPlans ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      haptics.press();
+                      router.navigate('/account');
+                    }}
+                    accessibilityRole="button"
+                    className="flex-row items-center gap-2 min-h-[48px] px-4 rounded-full bg-white/10 border border-white/20"
+                  >
+                    <UserPlus size={16} color="#E5E5E5" strokeWidth={2} />
+                    <Text className="text-textMain text-sm font-medium">
+                      {t('account.createShort')}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                <HeaderUserWidget onPress={openMenu} />
+              </View>
+            </View>
+
+            <ServiceNotice
+              snapshot={healthSnapshot}
+              isChecking={isCheckingHealth}
+              onRetry={() => {
+                // About the last try. What is still wrong stands in the notice itself.
+                setIsOffline(false);
+                refreshHealth();
+              }}
+            />
+
+            {showNameEditor && (
+              <View ref={nameEditorRef} collapsable={false} className="mb-6">
+                <DisplayNameEditor
+                  initialValue={displayName ?? ''}
+                  autoFocus={isEditingName}
+                  onSave={saveDisplayName}
+                  onClose={closeNameEditor}
+                  onFocus={() => {
+                    keyboardTargetRef.current = nameEditorRef.current;
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('account.create')}
-                  className="flex-row items-center gap-2 h-11 px-4 rounded-full bg-white/10 border border-white/20"
-                >
-                  <UserPlus size={16} color="#E5E5E5" strokeWidth={2} />
-                  <Text className="text-textMain text-sm font-medium">
-                    {t('account.createShort')}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-              <HeaderUserWidget onPress={openMenu} />
-            </View>
-          </View>
+                />
+              </View>
+            )}
 
-          <ServiceNotice
-            snapshot={healthSnapshot}
-            isChecking={isCheckingHealth}
-            onRetry={refreshHealth}
-          />
-
-          {showNameEditor && (
-            <View ref={nameEditorRef} collapsable={false} className="mb-6">
-              <DisplayNameEditor
-                initialValue={displayName ?? ''}
-                autoFocus={isEditingName}
-                onSave={saveDisplayName}
-                onClose={closeNameEditor}
-                onFocus={() => {
-                  keyboardTargetRef.current = nameEditorRef.current;
-                }}
-              />
-            </View>
-          )}
-
-          <View className="flex-1 justify-center">
-            <View className="items-center mb-6">
-              <MinitoIcon size={64} />
-            </View>
-
-            <View className="rounded-3xl bg-white/5 border border-white/10 py-6">
-              <View className="px-4 mb-5">
-                <Text className="text-textMain text-lg font-semibold">
-                  {t('dashboard.coreFeatureTitle')}
-                </Text>
-                <Text className="text-textMuted text-sm mt-1">
-                  {t('dashboard.coreFeatureSubtitle')}
-                </Text>
+            <View className="flex-1 justify-center">
+              <View className="items-center mb-6">
+                <MinitoIcon size={64} />
               </View>
 
-              {resumableSession && (
-                <View className="px-4">
-                  <View style={styles.resumeCard}>
-                    <TouchableOpacity
-                      style={styles.resumeMain}
-                      onPress={handleResumeSession}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.resumeTitle}>{caps(t('home.resumeTitle'))}</Text>
-                      <Text style={styles.resumeSubtitle} numberOfLines={1}>
-                        {resumableSession.input || t('home.resumeFallbackLabel')}
-                      </Text>
-                      <Text style={styles.resumeProgress}>
-                        {t('focus.step', {
-                          current: resumableSession.currentStepIndex + 1,
-                          total: resumableSession.steps.length,
-                        })}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => void handleDismissSession()}
-                      style={styles.resumeDismiss}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('home.resumeDismiss')}
-                    >
-                      <X size={16} color="#A1A1AA" />
-                    </TouchableOpacity>
-                    {reminder.isAvailable ? (
+              <View className="rounded-3xl bg-white/5 border border-white/10 py-6">
+                <View className="px-4 mb-5">
+                  <Text className="text-textMain text-lg font-semibold">
+                    {t('dashboard.coreFeatureTitle')}
+                  </Text>
+                  <Text className="text-textMuted text-sm mt-1">
+                    {t('dashboard.coreFeatureSubtitle')}
+                  </Text>
+                </View>
+
+                {resumableSession && (
+                  <View className="px-4">
+                    <View style={styles.resumeCard}>
                       <TouchableOpacity
-                        onPress={() => {
-                          haptics.tap();
-                          setIsReminderOpen(true);
-                        }}
-                        style={styles.resumeReminder}
+                        style={styles.resumeMain}
+                        onPress={handleResumeSession}
                         activeOpacity={0.7}
                         accessibilityRole="button"
                       >
-                        {reminder.due ? (
-                          <BellRing size={15} color="#E8B96A" strokeWidth={2} />
-                        ) : (
-                          <Bell size={15} color="#C4B5FD" strokeWidth={2} />
-                        )}
-                        <Text style={styles.resumeReminderText}>
-                          {reminder.due
-                            ? t(reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow', {
-                                time: formatWallClock(new Date(reminder.due.at), is24Hour),
-                              })
-                            : t('reminder.set')}
+                        <Text style={styles.resumeTitle}>{caps(t('home.resumeTitle'))}</Text>
+                        <Text style={styles.resumeSubtitle} numberOfLines={1}>
+                          {resumableSession.input || t('home.resumeFallbackLabel')}
+                        </Text>
+                        <Text style={styles.resumeProgress}>
+                          {t('focus.step', {
+                            current: resumableSession.currentStepIndex + 1,
+                            total: resumableSession.steps.length,
+                          })}
                         </Text>
                       </TouchableOpacity>
-                    ) : null}
+                      <TouchableOpacity
+                        onPress={() => void handleDismissSession()}
+                        style={styles.resumeDismiss}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('home.resumeDismiss')}
+                      >
+                        <X size={16} color="#A1A1AA" />
+                      </TouchableOpacity>
+                      {reminder.isAvailable ? (
+                        <TouchableOpacity
+                          onPress={() => {
+                            haptics.tap();
+                            Keyboard.dismiss();
+                            setIsReminderOpen(true);
+                          }}
+                          style={styles.resumeReminder}
+                          activeOpacity={0.7}
+                          accessibilityRole="button"
+                        >
+                          {reminder.due ? (
+                            <BellRing size={15} color="#E8B96A" strokeWidth={2} />
+                          ) : (
+                            <Bell size={15} color="#C4B5FD" strokeWidth={2} />
+                          )}
+                          <Text style={styles.resumeReminderText}>
+                            {reminder.due
+                              ? t(reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow', {
+                                  time: formatWallClock(new Date(reminder.due.at), is24Hour),
+                                })
+                              : t('reminder.set')}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
                   </View>
+                )}
+
+                <View ref={taskInputAreaRef} collapsable={false}>
+                  <TaskInput
+                    value={input}
+                    onChangeText={setInput}
+                    onSubmit={handleBreakTask}
+                    isLoading={isBreakingDown}
+                    onFocus={() => {
+                      keyboardTargetRef.current = taskInputAreaRef.current;
+                    }}
+                  />
                 </View>
-              )}
 
-              <View ref={taskInputAreaRef} collapsable={false}>
-                <TaskInput
-                  value={input}
-                  onChangeText={setInput}
-                  onSubmit={handleBreakTask}
-                  isLoading={isBreakingDown}
-                  onFocus={() => {
-                    keyboardTargetRef.current = taskInputAreaRef.current;
-                  }}
-                />
+                {isBreakingDown ? (
+                  <BreakdownProgress />
+                ) : isNewcomer ? (
+                  // One unfinished thing is enough to look at.
+                  resumableSession ? null : (
+                    <ExampleTasks onStart={handleStartExample} />
+                  )
+                ) : (
+                  <TaskHistoryList
+                    items={items}
+                    status={historyStatus}
+                    hasMore={hasMore}
+                    onOpen={handleOpenBreakdown}
+                    onDelete={handleDeleteBreakdown}
+                    onRetry={refresh}
+                    onSeeAll={handleSeeAllHistory}
+                  />
+                )}
               </View>
-
-              {isBreakingDown ? (
-                <BreakdownProgress />
-              ) : isNewcomer ? (
-                // One unfinished thing is enough to look at.
-                resumableSession ? null : (
-                  <ExampleTasks onStart={handleStartExample} />
-                )
-              ) : (
-                <TaskHistoryList
-                  items={items}
-                  status={historyStatus}
-                  hasMore={hasMore}
-                  onOpen={handleOpenBreakdown}
-                  onDelete={handleDeleteBreakdown}
-                  onRetry={refresh}
-                  onSeeAll={handleSeeAllHistory}
-                />
-              )}
             </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </BehindDashboard>
 
       <ReminderSheet
         visible={isReminderOpen}
@@ -598,7 +612,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   resumeReminder: {
-    minHeight: 46,
+    minHeight: 48,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',

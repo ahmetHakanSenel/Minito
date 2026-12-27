@@ -26,6 +26,7 @@ const subscribe = (listener: () => void) => {
 };
 
 export const sessionSetup = {
+  isOpen: () => state.isOpen,
   open: (task: SetupTask) => set({ isOpen: true, task }),
   close: () => {
     if (state.isOpen) set({ ...state, isOpen: false });

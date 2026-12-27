@@ -33,6 +33,23 @@ interface DashboardModalProps {
 }
 
 /**
+ * What the menu is drawn over. Android's screen reader would otherwise walk on into the screen
+ * that nobody can see; iOS keeps to the menu by itself. A component of its own, so that opening
+ * the menu does not redraw what is inside.
+ */
+export function BehindDashboard({ children }: { children: React.ReactNode }) {
+  const isCovered = useHomeMenuOpen();
+  return (
+    <View
+      style={styles.behind}
+      importantForAccessibility={isCovered ? 'no-hide-descendants' : 'auto'}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
  * The home menu. It stays open under the screen it leads to, so going back lands on it again.
  *
  * Not a Modal: on Android a Modal is a window of its own, and on this app's edge-to-edge layout
@@ -133,6 +150,9 @@ export const DashboardModal: React.FC<DashboardModalProps> = ({ onNavigate }) =>
 };
 
 const styles = StyleSheet.create({
+  behind: {
+    flex: 1,
+  },
   // Opaque: at anything less, the words of the screen underneath showed through the tiles.
   overlay: {
     ...StyleSheet.absoluteFill,
@@ -166,9 +186,9 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.55)',
   },
   closeButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
