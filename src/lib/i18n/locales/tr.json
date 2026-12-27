@@ -450,6 +450,9 @@
     "historyTitle": "Görev geçmişi",
     "historyUnavailable": "Geçmişin şu an yüklenemedi. Görevlerin güvende; birazdan tekrar dene.",
     "loadMoreFailed": "Eski görevler yüklenemedi.",
+    "refreshFailed": "Liste yenilenemedi.",
+    "failedTitle": "Plan hazırlanamadı",
+    "failedMessage": "Yazdığın burada duruyor. Tekrar deneyebilir ya da başka sözlerle yazabilirsin.",
     "refusedTitle": "Bunu adımlara bölemiyorum",
     "refusedMessage": "Yazılış biçimindeki bir şey Minito'nun yardım edebileceği alanın dışında kalıyor. Görevi başka bir şekilde anlatmayı dener misin?",
     "limit": {

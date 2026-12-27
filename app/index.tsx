@@ -138,7 +138,8 @@ export default function HomeScreen() {
   };
 
   const openFocus = (content: BreakdownContent, options?: FocusLaunchOptions) => {
-    router.push(focusRoute(content, options));
+    // Not push: two quick taps would open the screen twice.
+    router.navigate(focusRoute(content, options));
   };
 
   const handleStartExample = (content: BreakdownContent) => {
@@ -282,7 +283,10 @@ export default function HomeScreen() {
   };
 
   const handleDeleteBreakdown = (item: TaskBreakdown) => {
-    void confirmDeleteBreakdown(t, dialog, () => remove(item.id));
+    void confirmDeleteBreakdown(t, dialog, async () => {
+      await remove(item.id);
+      setResumableSession((session) => (session?.taskId === item.id ? null : session));
+    });
   };
 
   const handleSeeAllHistory = () => {

@@ -97,6 +97,21 @@ export default function HistoryScreen() {
     );
   };
 
+  // The rows from the last good load stay, so what failed has to be said next to them.
+  const renderHeader = () =>
+    items.length > 0 && (status === 'error' || status === 'unavailable') ? (
+      <TouchableOpacity
+        onPress={() => void refresh()}
+        disabled={isRefreshing}
+        style={styles.footer}
+        accessibilityRole="button"
+        accessibilityLiveRegion="polite"
+      >
+        <Text style={styles.footerText}>{t('tasks.refreshFailed')}</Text>
+        <Text style={styles.footerAction}>{t('tasks.retry')}</Text>
+      </TouchableOpacity>
+    ) : null;
+
   const renderFooter = () => {
     if (isLoadingMore) {
       return <ActivityIndicator color="#A78BFA" style={styles.footer} />;
@@ -140,6 +155,7 @@ export default function HistoryScreen() {
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
         onEndReached={() => void loadMore()}

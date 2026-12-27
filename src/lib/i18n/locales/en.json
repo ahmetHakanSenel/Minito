@@ -450,6 +450,9 @@
     "historyTitle": "Task history",
     "historyUnavailable": "Your history could not be loaded right now. Your tasks are safe; try again in a moment.",
     "loadMoreFailed": "Could not load older tasks.",
+    "refreshFailed": "Couldn't refresh the list.",
+    "failedTitle": "Couldn't make a plan",
+    "failedMessage": "What you wrote is still here. You can try again, or put it another way.",
     "refusedTitle": "I can't break this one down",
     "refusedMessage": "Something in how it's written is outside what Minito can help with. Try describing the task a different way.",
     "limit": {

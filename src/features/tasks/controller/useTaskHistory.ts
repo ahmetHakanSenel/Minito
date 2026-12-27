@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { forgetActiveSessionOf } from '../../../lib/storage/activeSessionStore';
 import { taskRepository, type TaskBreakdown } from '../../../repositories/taskRepository';
 import { historyStatusFor, type HistoryStatus } from './useTaskBreakdowns';
 
@@ -21,15 +22,21 @@ export function useTaskHistory() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   // Guards against onEndReached firing again before the previous page has arrived.
   const pagingRef = useRef(false);
+  // Read by `reload`, which must not change with the list: the screen reloads whenever it does.
+  const shownRef = useRef(0);
+  useEffect(() => {
+    shownRef.current = items.length;
+  }, [items.length]);
 
-  const fetchPage = useCallback(async (offset: number) => {
-    const rows = await taskRepository.listPage({ offset, limit: PAGE_SIZE + 1 });
-    return { rows: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE };
+  const fetchPage = useCallback(async (offset: number, size = PAGE_SIZE) => {
+    const rows = await taskRepository.listPage({ offset, limit: size + 1 });
+    return { rows: rows.slice(0, size), more: rows.length > size };
   }, []);
 
   const reload = useCallback(async () => {
     try {
-      const { rows, more } = await fetchPage(0);
+      // As many as are on screen, so coming back from a task further down does not lose the place.
+      const { rows, more } = await fetchPage(0, Math.max(PAGE_SIZE, shownRef.current));
       setItems(rows);
       setHasMore(more);
       setLoadMoreFailed(false);
@@ -49,7 +56,8 @@ export function useTaskHistory() {
   }, [reload]);
 
   const loadMore = useCallback(async () => {
-    if (pagingRef.current || !hasMore || status !== 'ready') return;
+    // A failed reload is no reason to stop: the rows it left on screen can still be paged on from.
+    if (pagingRef.current || !hasMore) return;
     pagingRef.current = true;
     setIsLoadingMore(true);
     try {
@@ -64,7 +72,7 @@ export function useTaskHistory() {
       pagingRef.current = false;
       setIsLoadingMore(false);
     }
-  }, [fetchPage, hasMore, status, items.length]);
+  }, [fetchPage, hasMore, items.length]);
 
   const remove = useCallback(
     async (id: string) => {
@@ -76,6 +84,7 @@ export function useTaskHistory() {
         setItems(previous);
         throw error;
       }
+      await forgetActiveSessionOf(id).catch(() => {});
     },
     [items]
   );
