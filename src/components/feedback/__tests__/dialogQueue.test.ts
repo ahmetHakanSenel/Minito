@@ -2,7 +2,7 @@ import { current, dismiss, enqueue, type PendingDialog } from '../dialogQueue';
 
 type Pending = PendingDialog;
 
-function request(id: number, resolve: (confirmed: boolean) => void): Pending {
+function request(id: number, resolve: PendingDialog['resolve']): Pending {
   return { id, title: `q${id}`, resolve };
 }
 
@@ -32,7 +32,7 @@ describe('the dialog queue', () => {
   });
 
   it('answers the question on screen and moves on to the next', () => {
-    const answers: [number, boolean][] = [];
+    const answers: [number, boolean | null][] = [];
     const queue = enqueue(
       enqueue(
         [],
@@ -56,13 +56,16 @@ describe('the dialog queue', () => {
   // Every caller is waiting on a promise, so a dismissal that resolves nothing would leave the
   // handler that opened it waiting for ever.
   it('always answers the caller, cancelled or confirmed', () => {
-    const resolved: boolean[] = [];
+    const resolved: (boolean | null)[] = [];
     const queue = enqueue(
       [],
       request(1, (confirmed) => resolved.push(confirmed))
     );
     dismiss(queue, false);
     expect(resolved).toEqual([false]);
+    // Put away with the back button, which is not the same as a no.
+    dismiss(queue, null);
+    expect(resolved).toEqual([false, null]);
   });
 
   it('does nothing, and does not throw, when there is nothing to dismiss', () => {

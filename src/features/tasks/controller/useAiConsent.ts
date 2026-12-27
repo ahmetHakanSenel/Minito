@@ -19,13 +19,19 @@ export function useAiConsent() {
       if ((await loadAiConsent()) !== null) return;
       // Someone in crisis is not stopped for a permission; without one they still get support.
       if (looksLikeCrisis(text)) return;
-      const isAllowed = await dialog.confirm({
+      const isAllowed = await dialog.ask({
         title: t('aiConsent.title'),
         message: `${t('aiConsent.message')}\n\n${t('aiConsent.changeLater')}`,
         confirmLabel: t('aiConsent.allow'),
         cancelLabel: t('aiConsent.decline'),
       });
-      await saveAiConsent(isAllowed ? 'granted' : 'declined');
+      // Put away without an answer. This once the text stays here, and it is asked again.
+      if (isAllowed === null) return;
+      if (await saveAiConsent(isAllowed ? 'granted' : 'declined')) return;
+      // After a no, what follows is what was chosen anyway. After a yes it is not.
+      if (isAllowed) {
+        await dialog.alert({ title: t('common.error'), message: t('aiConsent.saveFailed') });
+      }
     },
     [dialog, t]
   );

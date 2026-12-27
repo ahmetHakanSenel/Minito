@@ -37,6 +37,8 @@ export type { DialogRequest } from './dialogQueue';
 type DialogApi = {
   /** A question. Resolves true when confirmed, false when cancelled or dismissed. */
   confirm: (request: DialogRequest & { cancelLabel?: string }) => Promise<boolean>;
+  /** The same, for when putting the question off is not an answer to it: null on the back button. */
+  ask: (request: DialogRequest & { cancelLabel?: string }) => Promise<boolean | null>;
   /** A statement. Resolves once it has been acknowledged. */
   alert: (request: Omit<DialogRequest, 'cancelLabel' | 'destructive'>) => Promise<void>;
 };
@@ -58,7 +60,7 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const nextId = useRef(0);
 
   const ask = useCallback((request: DialogRequest) => {
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean | null>((resolve) => {
       nextId.current += 1;
       setQueue((pending) => enqueue(pending, { ...request, id: nextId.current, resolve }));
     });
@@ -66,7 +68,8 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const api = useMemo<DialogApi>(
     () => ({
-      confirm: ask,
+      confirm: async (request) => (await ask(request)) === true,
+      ask,
       alert: async (request) => {
         await ask(request);
       },
@@ -74,8 +77,8 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [ask]
   );
 
-  const close = useCallback((confirmed: boolean) => {
-    setQueue((pending) => dismiss(pending, confirmed));
+  const close = useCallback((answer: boolean | null) => {
+    setQueue((pending) => dismiss(pending, answer));
   }, []);
 
   const open = current(queue);
@@ -90,8 +93,8 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         transparent
         animationType="none"
         statusBarTranslucent
-        // Android's back button answers the question the same way the cancel button does.
-        onRequestClose={() => close(false)}
+        // Android's back button. Only a caller of `ask` can tell it from the cancel button.
+        onRequestClose={() => close(null)}
       >
         {open ? (
           <Animated.View
@@ -223,6 +226,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   cancel: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 14,
@@ -237,6 +242,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   confirmFill: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 12,
     paddingHorizontal: 22,
   },
