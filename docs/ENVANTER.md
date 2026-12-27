@@ -525,7 +525,7 @@ Kod okunarak bulundu. Açık kalan yok; düşük önemlilerin düzeltmeleri "Dü
 
 Kod okunarak bulundu. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
 
-- Üretimde bakılacak: temizlik işleri (`cron.schedule`, RUNBOOK) kurulu mu? Gizlilik notundaki süreler (sayaçlar için yaklaşık bir gün, istek kaydı için 90 gün) buna bağlı. `AI_PROVIDER` "gemini" ise metin OpenAI'ye değil Google'a gider; izin yazısı yalnızca OpenAI diyor.
+- Üretimde bakıldı (27 Aralık, salt okunur): görev kayıtları ve sayaçların temizlik işleri çalışıyor, `AI_PROVIDER` "openai". Misafir hesaplarını silen iş kurulu değil. `AI_PROVIDER` "gemini" yapılırsa metin OpenAI'ye değil Google'a gider; izin yazısı yalnızca OpenAI diyor.
 **Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı:
 
 - **M061:** Silme yanıtı gelmezse hesabın gerçekten silinip silinmediği soruluyor; silindiyse iş tamamlanıyor. Çıkış yarım kaldıysa ya da silindiği doğrulanamadıysa ekran bunu söylüyor.
