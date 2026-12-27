@@ -35,20 +35,3 @@ export async function cancelReminder(): Promise<void> {
   await api.cancelScheduledNotificationAsync(REMINDER_ID);
   await api.dismissNotificationAsync(REMINDER_ID);
 }
-
-/** Calls back when the reminder is pressed, also when that press is what started the app. */
-export function onReminderPressed(callback: () => void): () => void {
-  const api = notifications();
-  if (!api) return () => {};
-  const handle = (id: string | undefined) => {
-    if (id !== REMINDER_ID) return;
-    // Otherwise the same press would be answered again the next time a screen asks.
-    api.clearLastNotificationResponse();
-    callback();
-  };
-  handle(api.getLastNotificationResponse()?.notification.request.identifier);
-  const subscription = api.addNotificationResponseReceivedListener((response) =>
-    handle(response.notification.request.identifier)
-  );
-  return () => subscription.remove();
-}

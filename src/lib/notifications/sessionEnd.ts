@@ -16,7 +16,7 @@ import { REMINDER_ID } from './reminder';
  */
 
 const SESSION_ID = 'session-end';
-const STEP_ID = 'step-end';
+export const STEP_ID = 'step-end';
 const SOUND = 'session_end.wav';
 // Android fixes a channel's sound when it is created, so sound on and sound off are two channels.
 const CHANNELS = { chime: 'session-end-chime', silent: 'session-end-silent' } as const;

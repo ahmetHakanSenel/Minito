@@ -41,7 +41,7 @@ import {
 } from '../src/features/tasks/focusLaunch';
 import { confirmDeleteBreakdown } from '../src/features/tasks/ui/confirmDeleteBreakdown';
 import { useDialog } from '../src/components/feedback/Dialog';
-import { onReminderPressed } from '../src/lib/notifications/reminder';
+import { onPlanNotificationPressed } from '../src/lib/notifications/pressed';
 import { trackUsage } from '../src/lib/usage/usageEvents';
 import { formatWallClock } from '../src/lib/time/duration';
 import { useIs24Hour } from '../src/lib/time/useIs24Hour';
@@ -55,6 +55,7 @@ import {
   clearActiveSession,
   type ActiveSession,
 } from '../src/lib/storage/activeSessionStore';
+import { loadPreferences, updatePreferences } from '../src/lib/storage/preferencesStore';
 
 export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/RouteErrorBoundary';
 
@@ -74,7 +75,14 @@ export default function HomeScreen() {
   const [input, setInput] = useState('');
   const [isOffline, setIsOffline] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
-  const [isNamePromptDismissed, setIsNamePromptDismissed] = useState(false);
+  // Counts as dismissed until the earlier answer is read, so that a card once turned down does
+  // not flash up.
+  const [isNamePromptDismissed, setIsNamePromptDismissed] = useState(true);
+  useEffect(() => {
+    loadPreferences()
+      .then(({ nameDeclined }) => setIsNamePromptDismissed(nameDeclined))
+      .catch(() => {});
+  }, []);
   const [resumableSession, setResumableSession] = useState<ActiveSession | null>(null);
   const reminder = usePlanReminder(resumableSession);
   const [isReminderOpen, setIsReminderOpen] = useState(false);
@@ -133,6 +141,7 @@ export default function HomeScreen() {
     Keyboard.dismiss();
     setIsEditingName(false);
     setIsNamePromptDismissed(true);
+    if (!displayName) void updatePreferences({ nameDeclined: true });
   };
 
   const saveDisplayName = async (name: string) => {
@@ -183,15 +192,16 @@ export default function HomeScreen() {
     resume(resumableSession);
   };
 
-  // Pressing the reminder goes straight to the step. Someone already working is left alone.
-  const openReminded = useEffectEvent(() => {
-    void trackUsage('reminder_opened');
+  // Pressing the reminder, or the notice that a step's time is up, goes straight to the step.
+  // Someone already working is left alone.
+  const openAnnounced = useEffectEvent((kind: 'reminder' | 'step') => {
+    if (kind === 'reminder') void trackUsage('reminder_opened');
     if (pathname === '/focus' || pathname === '/timer') return;
     loadActiveSession()
       .then((session) => session && resume(session))
       .catch(() => {});
   });
-  useEffect(() => onReminderPressed(() => openReminded()), []);
+  useEffect(() => onPlanNotificationPressed((kind) => openAnnounced(kind)), []);
 
   // Asked only when something would be lost. A saved plan is still in the history, at the same step.
   const handleDismissSession = async () => {
@@ -358,16 +368,18 @@ export default function HomeScreen() {
         <KeyboardAvoidingView style={styles.screen} behavior="padding">
           <ScrollView
             ref={scrollRef}
-            style={styles.screen}
+            // Below the status bar, so what is scrolled away does not run through the clock.
+            style={[styles.screen, { marginTop: insets.top }]}
             contentContainerStyle={{
               flexGrow: 1,
-              paddingTop: insets.top + 16,
+              paddingTop: 16,
               paddingBottom: insets.bottom + 96,
               paddingHorizontal: 20,
             }}
             keyboardShouldPersistTaps="handled"
             onScroll={keyboardScroll.onScroll}
             onLayout={keyboardScroll.onLayout}
+            onContentSizeChange={keyboardScroll.onContentSizeChange}
             scrollEventThrottle={16}
           >
             <View className="flex-row items-center justify-between mb-6">
