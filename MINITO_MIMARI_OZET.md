@@ -160,6 +160,7 @@ Açılışta yapılanlar:
 
 - `initSentry()` çağrılır.
 - NativeWind'in `SafeAreaView` deprecation uyarısı `LogBox` ile susturulur.
+- Ekranlar `src/components/layout/SafeArea.tsx` kullanır. Yerel `SafeAreaView` Android'de üst boşluğu ara sıra uygulamıyor, başlık saatin altında kalıyordu.
 - `SplashScreen.preventAutoHideAsync()`: kayıtlı oturum geri yüklenene kadar splash ekranda kalır. Böylece auth koruması yanlış ekranı bir an bile göstermez.
 - Android'de navigasyon çubuğu `light` stiline alınır.
 - Haptics tercihi diskten okunup global anahtar ayarlanır. Okuma bitene kadar haptics açık kalır.
@@ -224,7 +225,7 @@ Böylece her re-render'da panel yeniden açılmaz.
 
 **Klavye yönetimi:**
 
-- `useKeepAboveKeyboard`, odaktaki alanı (isim editörü ya da görev girdisi) klavyenin üstünde tutacak kadar kaydırır.
+- `useKeepAboveKeyboard`, odaktaki alanı (isim editörü ya da görev girdisi) klavyenin üstünde tutacak kadar kaydırır; klavye açıkken içerik büyürse yeniden bakar.
 - Hangi alanın odakta olduğunu bir ref takip eder.
 
 **Kontrol Merkezi** (`DashboardModal`) gerçek bir `Modal` değil, ekran üstüne çizilen bir overlay:
@@ -232,7 +233,7 @@ Böylece her re-render'da panel yeniden açılmaz.
 - Android'de Modal ayrı bir pencere açar ve edge-to-edge düzende başlık saatin altına kayıyordu. Overlay seçimi bu yüzden.
 - Android geri tuşu paneli kapatır (`BackHandler`).
 - Kullanıcı kartı adı gösterir. E-posta isimden farklıysa onu da gösterir.
-- 2×2 kısayol: Planlayıcı, Odak Sesleri, İçgörüler, Ayarlar. Her biri önce gezinir, sonra paneli kapatır.
+- 2×2 kısayol: Planlayıcı, Odak sesleri, İçgörüler, Ayarlar. Her biri önce gezinir, sonra paneli kapatır.
 
 ### 5.2 Odak ekranı (`app/focus.tsx`)
 

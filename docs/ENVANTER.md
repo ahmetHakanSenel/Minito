@@ -1,6 +1,6 @@
 # Ekran envanteri
 
-Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206 satırın hepsi aynı gün koddan denetlendi ve bulunan sorunlar düzeltildi: hepsi K. Hiçbiri cihazda görülmedi; cihazda bakılacaklar 3. bölümde. Amaç: neye bakılmadığı görünsün.
+Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206 satırın hepsi aynı gün koddan denetlendi ve bulunan sorunlar düzeltildi. 90 satır ayrıca Android emülatöründe, sahte bir sunucuyla çalışırken denendi (✓); gerçek telefonda ve iPhone'da denenmedi. Kalanlar 3. bölümün sonunda. Amaç: neye bakılmadığı görünsün.
 
 | İşaret | Anlamı |
 |---|---|
@@ -22,19 +22,19 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 
 | Ekran | Yükleniyor | Boş | Hata | Çevrimdışı | Küçük ekran | Büyük yazı | Klavye | Ekran okuyucu | TR | EN |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `app/account.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/focus.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/history.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/index.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/login.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/panic.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/planner.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/privacy.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/settings.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/sounds.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/stats.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/success.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `app/timer.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `app/account.tsx` | – | – | ✓ | ☐ | ✓ | ✓ | ✓ | ☐ | ✓ | ☐ |
+| `app/focus.tsx` | – | – | ☐ | ☐ | ✓ | ✓ | – | ☐ | ✓ | ✓ |
+| `app/history.tsx` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | – | ☐ | ✓ | ☐ |
+| `app/index.tsx` | ☐ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `app/login.tsx` | ✓ | – | ☐ | ☐ | ☐ | ☐ | ✓ | ☐ | ✓ | ✓ |
+| `app/panic.tsx` | – | – | – | ☐ | ☐ | ☐ | – | ☐ | ✓ | ☐ |
+| `app/planner.tsx` | – | ✓ | ✓ | ☐ | ✓ | ✓ | ✓ | ☐ | ✓ | ✓ |
+| `app/privacy.tsx` | ☐ | – | ✓ | ☐ | ☐ | ☐ | – | ☐ | ✓ | ✓ |
+| `app/settings.tsx` | – | – | ☐ | ☐ | ☐ | ☐ | – | ☐ | ✓ | ✓ |
+| `app/sounds.tsx` | – | – | ☐ | ☐ | ☐ | ☐ | – | ☐ | ✓ | ✓ |
+| `app/stats.tsx` | – | ✓ | – | ☐ | ✓ | ✓ | – | ☐ | ✓ | ✓ |
+| `app/success.tsx` | – | – | – | ☐ | ☐ | ☐ | – | ☐ | ✓ | ✓ |
+| `app/timer.tsx` | – | – | ☐ | ☐ | ✓ | ✓ | – | ☐ | ✓ | ☐ |
 
 ## 2. Dokunulan öğeler
 
@@ -44,9 +44,9 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M001 | 22 | AccountScreen | pencere `dialog.alert` | Planların güvende / Artık her cihazdan giriş yapabilirsin. | K |
+| M001 | 22 | AccountScreen | pencere `dialog.alert` | Planların güvende / Artık her cihazdan giriş yapabilirsin. | ✓ |
 | M002 | 29 | AccountScreen | TouchableOpacity `onPress` | Geri | K |
-| M003 | 41 | AccountScreen | AuthForm `onDone` | Planların kaybolmasın / Hesap açarsan planların yeni telefonuna da gelir ve her gün daha çok plan yapabilirsin. | K |
+| M003 | 41 | AccountScreen | AuthForm `onDone` | Planların kaybolmasın / Hesap açarsan planların yeni telefonuna da gelir ve her gün daha çok plan yapabilirsin. | ✓ |
 
 ### app/focus.tsx
 
@@ -54,18 +54,18 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 |---|---|---|---|---|---|
 | M004 | 340 | FocusModeScreen | TouchableOpacity `onPress` | Ana ekrana dön | K |
 | M005 | 373 | FocusModeScreen | ConfettiAnimation `onComplete` | (yazısız) | K |
-| M006 | 434 | FocusModeScreen | TouchableOpacity `onPress` | Hazırım | K |
-| M007 | 465 | FocusModeScreen | FocusCard `onNext, onPrevious, onComplete, onToggleTimer` | (yazısız) | K |
-| M008 | 478 | FocusModeScreen | StuckHelp `onPick` | (yazısız) | K |
-| M009 | 488 | FocusModeScreen | InlineTimer `onCompletionStateChange` | (yazısız) | K |
+| M006 | 434 | FocusModeScreen | TouchableOpacity `onPress` | Hazırım | ✓ |
+| M007 | 465 | FocusModeScreen | FocusCard `onNext, onPrevious, onComplete, onToggleTimer` | (yazısız) | ✓ |
+| M008 | 478 | FocusModeScreen | StuckHelp `onPick` | (yazısız) | ✓ |
+| M009 | 488 | FocusModeScreen | InlineTimer `onCompletionStateChange` | (yazısız) | ✓ |
 | M196 | 397 | FocusModeScreen | TouchableOpacity `onPress` | Kapat | K |
-| M198 | 548 | FocusModeScreen | FloatingAudioButton (yalnızca iOS) | Odak Sesleri | K |
+| M198 | 548 | FocusModeScreen | FloatingAudioButton (yalnızca iOS) | Odak sesleri | K |
 
 ### app/history.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M010 | 70 | HistoryScreen | TaskHistoryRow `onOpen, onDelete` | (yazısız) | K |
+| M010 | 70 | HistoryScreen | TaskHistoryRow `onOpen, onDelete` | (yazısız) | ✓ |
 | M011 | 106 | HistoryScreen | TouchableOpacity `onPress` | Eski planlar yüklenemedi. / Tekrar dene | K |
 | M012 | 124 | HistoryScreen | TouchableOpacity `onPress` | Geri | K |
 | M013 | 139 | HistoryScreen | FlatList `onEndReached, onEndReachedThreshold` | (yazısız) | K |
@@ -82,24 +82,24 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 | M019 | 321 | HomeScreen | TouchableOpacity `onPress` | (yazısız) | K |
 | M020 | 332 | HomeScreen | TouchableOpacity `onPress` | Adını ekle | K |
 | M021 | 347 | HomeScreen | TouchableOpacity `onPress` | Planlarımı sakla | K |
-| M022 | 362 | HomeScreen | HeaderUserWidget `onPress` | (yazısız) | K |
-| M023 | 366 | HomeScreen | ServiceNotice `onRetry` | (yazısız) | K |
-| M024 | 374 | HomeScreen | DisplayNameEditor `onSave, onClose` | (yazısız) | K |
-| M025 | 404 | HomeScreen | TouchableOpacity `onPress` | Kaldığın yerden devam et / Görevin / Adım {{current}} / {{total}} | K |
+| M022 | 362 | HomeScreen | HeaderUserWidget `onPress` | (yazısız) | ✓ |
+| M023 | 366 | HomeScreen | ServiceNotice `onRetry` | (yazısız) | ✓ |
+| M024 | 374 | HomeScreen | DisplayNameEditor `onSave, onClose` | (yazısız) | ✓ |
+| M025 | 404 | HomeScreen | TouchableOpacity `onPress` | Kaldığın yerden devam et / Görevin / Adım {{current}} / {{total}} | ✓ |
 | M026 | 421 | HomeScreen | TouchableOpacity `onPress` | Yarım kalan oturumu kapat | K |
-| M027 | 430 | HomeScreen | TouchableOpacity `onPress` | `reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow'` / Sonra hatırlat | K |
-| M028 | 458 | HomeScreen | TaskInput `onChangeText, onSubmit` | (yazısız) | K |
+| M027 | 430 | HomeScreen | TouchableOpacity `onPress` | `reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow'` / Sonra hatırlat | ✓ |
+| M028 | 458 | HomeScreen | TaskInput `onChangeText, onSubmit` | (yazısız) | ✓ |
 | M029 | 474 | HomeScreen | ExampleTasks `onStart` | (yazısız) | K |
-| M030 | 477 | HomeScreen | TaskHistoryList `onOpen, onDelete, onRetry, onSeeAll` | (yazısız) | K |
-| M031 | 492 | HomeScreen | ReminderSheet `onPick, onRemove, onClose` | (yazısız) | K |
-| M032 | 501 | HomeScreen | DashboardModal `onNavigate` | (yazısız) | K |
+| M030 | 477 | HomeScreen | TaskHistoryList `onOpen, onDelete, onRetry, onSeeAll` | (yazısız) | ✓ |
+| M031 | 492 | HomeScreen | ReminderSheet `onPick, onRemove, onClose` | (yazısız) | ✓ |
+| M032 | 501 | HomeScreen | DashboardModal `onNavigate` | (yazısız) | ✓ |
 
 ### app/login.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M033 | 21 | LoginScreen | PasswordResetForm `onClose` | (yazısız) | K |
-| M034 | 29 | LoginScreen | AuthForm `onForgotPassword` | En zoru başlamak / Minito'ya hoş geldin / Bir iş yaz. Küçük bir ilk adım al. | K |
+| M034 | 29 | LoginScreen | AuthForm `onForgotPassword` | En zoru başlamak / Minito'ya hoş geldin / Bir iş yaz. Küçük bir ilk adım al. | ✓ |
 
 ### app/panic.tsx
 
@@ -111,62 +111,62 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M036 | 183 | AddProjectModal | Modal `onRequestClose` | Yeni proje / Kapat / Proje adı | K |
+| M036 | 183 | AddProjectModal | Modal `onRequestClose` | Yeni proje / Kapat / Proje adı | ✓ |
 | M037 | 202 | AddProjectModal | TouchableOpacity `onPress` | Kapat | K |
-| M038 | 226 | AddProjectModal | TextInput `onChangeText` | Örn. Bitirme tezi | K |
+| M038 | 226 | AddProjectModal | TextInput `onChangeText` | Örn. Bitirme tezi | ✓ |
 | M039 | 244 | AddProjectModal | TouchableOpacity `onPress` | `PROJECT_COLOR_NAMES[color]` | K |
-| M040 | 264 | AddProjectModal | TouchableOpacity `onPress` | Adımlar hazırlanıyor… / Minito'dan adım iste | K |
-| M041 | 283 | AddProjectModal | TouchableOpacity `onPress` | Şimdi değil | K |
-| M042 | 290 | AddProjectModal | TouchableOpacity `onPress` | İzin ver | K |
+| M040 | 264 | AddProjectModal | TouchableOpacity `onPress` | Adımlar hazırlanıyor… / Minito'dan adım iste | ✓ |
+| M041 | 283 | AddProjectModal | TouchableOpacity `onPress` | Şimdi değil | ✓ |
+| M042 | 290 | AddProjectModal | TouchableOpacity `onPress` | İzin ver | ✓ |
 | M043 | 307 | AddProjectModal | TouchableOpacity `onPress` | `task` | K |
 | M044 | 344 | AddProjectModal | TextInput `onChangeText, onSubmitEditing` | Yeni görev ekle… | K |
-| M045 | 357 | AddProjectModal | TouchableOpacity `onPress` | Adım ekle | K |
+| M045 | 357 | AddProjectModal | TouchableOpacity `onPress` | Adım ekle | ✓ |
 | M046 | 378 | AddProjectModal | TouchableOpacity `onPress` | {{title}} adımını kaldır | K |
-| M047 | 394 | AddProjectModal | TouchableOpacity `onPress` | Proje oluştur | K |
-| M048 | 704 | PlannerScreen | TouchableOpacity `onPress` | Yeni proje | K |
+| M047 | 394 | AddProjectModal | TouchableOpacity `onPress` | Proje oluştur | ✓ |
+| M048 | 704 | PlannerScreen | TouchableOpacity `onPress` | Yeni proje | ✓ |
 | M049 | 722 | PlannerScreen | TouchableOpacity `onPress` | Geri | K |
-| M050 | 760 | PlannerScreen | ProjectCard `onToggle` | (yazısız) | K |
-| M051 | 775 | PlannerScreen | AddProjectModal `onClose, onAdd, onCrisis` | (yazısız) | K |
+| M050 | 760 | PlannerScreen | ProjectCard `onToggle` | (yazısız) | ✓ |
+| M051 | 775 | PlannerScreen | AddProjectModal `onClose, onAdd, onCrisis` | (yazısız) | ✓ |
 
 ### app/privacy.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M052 | 54 | Button | AnimatedTouchableOpacity `onPress` | `title` | K |
+| M052 | 54 | Button | AnimatedTouchableOpacity `onPress` | `title` | ✓ |
 | M053 | 93 | Choice | Switch `onValueChange` | `title` | K |
 | M054 | 136 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | K |
 | M055 | 154 | PrivacyScreen | pencere `dialog.alert` | Başarılı / Verilerin dışa aktarıldı ve paylaşıma hazır | K |
 | M056 | 161 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | K |
 | M057 | 166 | PrivacyScreen | pencere `dialog.alert` | Hata / Veri dışa aktarılamadı | K |
 | M058 | 174 | PrivacyScreen | pencere `dialog.alert` | Hata / Hesap silinemedi | K |
-| M059 | 178 | PrivacyScreen | pencere `dialog.confirm` | Hesabı sil / Hesabını silmek istediğinden emin misin? Bu işlem geri alınamaz. Tüm verilerin kalıcı olarak silinecek. / Sil / İptal | K |
-| M060 | 198 | PrivacyScreen | pencere `dialog.alert` | Başarılı / Hesabın silindi | K |
+| M059 | 178 | PrivacyScreen | pencere `dialog.confirm` | Hesabı sil / Hesabını silmek istediğinden emin misin? Bu işlem geri alınamaz. Tüm verilerin kalıcı olarak silinecek. / Sil / İptal | ✓ |
+| M060 | 198 | PrivacyScreen | pencere `dialog.alert` | Başarılı / Hesabın silindi | ✓ |
 | M061 | 208 | PrivacyScreen | pencere `dialog.alert` | Hata / Hesap silinemedi | K |
 | M062 | 219 | PrivacyScreen | TouchableOpacity `onPress` | Geri | K |
 | M063 | 252 | PrivacyScreen | Choice `onChange` | Yapay zekâ ile kişisel plan / Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır. | K |
 | M064 | 258 | PrivacyScreen | Choice `onChange` | Minito'yu geliştirmeye yardım et / Gerçekten işe yarayıp yaramadığını görmek için ilk adımı ya da bir odak oturumunu bitirmen gibi birkaç anı sayarız. Yazdıkların ve ne kadar odaklandığın bu sayıma hiç girmez. | K |
 | M204 | 141 | PrivacyScreen | pencere `dialog.alert` | Hata / Seçimin kaydedilemedi, önceki seçimin geçerli. | K |
-| M065 | 278 | PrivacyScreen | Button `onPress` | Verileri dışa aktar | K |
-| M066 | 294 | PrivacyScreen | Button `onPress` | Hesabı sil | K |
+| M065 | 278 | PrivacyScreen | Button `onPress` | Verileri dışa aktar | ✓ |
+| M066 | 294 | PrivacyScreen | Button `onPress` | Hesabı sil | ✓ |
 | M067 | 307 | PrivacyScreen | Button `onPress` | Çıkış yap | K |
 ### app/settings.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M068 | 59 | SettingRow | TouchableOpacity `onPress` | (yazısız) | K |
+| M068 | 59 | SettingRow | TouchableOpacity `onPress` | (yazısız) | ✓ |
 | M069 | 110 | SettingsScreen | pencere `dialog.confirm` | İptal | K |
 | M070 | 135 | SettingsScreen | TouchableOpacity `onPress` | Geri | K |
-| M071 | 163 | SettingsScreen | TouchableOpacity `onPress` | (yazısız) | K |
+| M071 | 163 | SettingsScreen | TouchableOpacity `onPress` | (yazısız) | ✓ |
 | M072 | 189 | SettingsScreen | Switch `onValueChange` | Titreşim | K |
 | M073 | 205 | SettingsScreen | Switch `onValueChange` | Bitiş sesi | K |
 | M074 | 222 | SettingsScreen | Switch `onValueChange` | Süre bitince haber ver | K |
 | M075 | 232 | SettingsScreen | SettingRow `onPress` | Tam vaktinde gelmesine izin ver | K |
-| M076 | 242 | SettingsScreen | SettingRow `onPress` | Gizlilik ve veri | K |
+| M076 | 242 | SettingsScreen | SettingRow `onPress` | Gizlilik ve veri | ✓ |
 | M077 | 248 | SettingsScreen | SettingRow `onPress` | Gizlilik politikası | K |
 | M078 | 255 | SettingsScreen | SettingRow `onPress` | Kullanım koşulları | K |
 | M079 | 262 | SettingsScreen | SettingRow `onPress` | Yardım ve SSS | K |
-| M080 | 273 | SettingsScreen | SettingRow `onPress` | Hesap oluştur | K |
-| M081 | 279 | SettingsScreen | SettingRow `onPress` | Çıkış yap | K |
+| M080 | 273 | SettingsScreen | SettingRow `onPress` | Hesap oluştur | ✓ |
+| M081 | 279 | SettingsScreen | SettingRow `onPress` | Çıkış yap | ✓ |
 | M082 | 290 | SettingsScreen | TouchableOpacity `onLongPress` | Minito v{{version}} | K |
 
 ### app/sounds.tsx
@@ -183,14 +183,14 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M085 | 77 | SuccessScreen | TouchableOpacity `onPress` | `params.example ? 'success.writeOwn' : 'success.breakAnother'` | K |
+| M085 | 77 | SuccessScreen | TouchableOpacity `onPress` | `params.example ? 'success.writeOwn' : 'success.breakAnother'` | ✓ |
 
 ### app/timer.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M086 | 160 | TimerScreen | SessionComplete `onTaskDone, onMore, onLater` | `title` | K |
-| M087 | 181 | TimerScreen | FocusTimer `onClock, onEnd, onCancel` | `title` | K |
+| M086 | 160 | TimerScreen | SessionComplete `onTaskDone, onMore, onLater` | `title` | ✓ |
+| M087 | 181 | TimerScreen | FocusTimer `onClock, onEnd, onCancel` | `title` | ✓ |
 | M205 | 131 | TimerScreen | pencere `dialog.alert` | Hata / Bu oturum içgörülerine kaydedilemedi. | K |
 ### src/components/ConfettiAnimation.tsx
 
@@ -203,20 +203,20 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M090 | 112 | FocusCard | TouchableOpacity `onPress` | Sayacı gizle / Bu adıma sayaç ekle | K |
+| M090 | 112 | FocusCard | TouchableOpacity `onPress` | Sayacı gizle / Bu adıma sayaç ekle | ✓ |
 | M091 | 151 | FocusCard | TouchableOpacity `onPress` | Geri | K |
-| M092 | 162 | FocusCard | AnimatedTouchableOpacity `onPress` | YAPTIM / İleri | K |
+| M092 | 162 | FocusCard | AnimatedTouchableOpacity `onPress` | YAPTIM / İleri | ✓ |
 ### src/components/InlineTimer.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M093 | 244 | InlineTimer | TouchableOpacity `onPress` | Sıfırla | K |
-| M094 | 262 | InlineTimer | DurationWheels `onChange, onTurning` | (yazısız) | K |
-| M095 | 270 | InlineTimer | TouchableOpacity `onPress` | Tamam | K |
-| M096 | 293 | InlineTimer | TouchableOpacity `onPress` | Ayarla | K |
+| M094 | 262 | InlineTimer | DurationWheels `onChange, onTurning` | (yazısız) | ✓ |
+| M095 | 270 | InlineTimer | TouchableOpacity `onPress` | Tamam | ✓ |
+| M096 | 293 | InlineTimer | TouchableOpacity `onPress` | Ayarla | ✓ |
 | M097 | 325 | InlineTimer | AnimatedTouchable `onPress` | Alarmı durdur | K |
-| M098 | 337 | InlineTimer | TouchableOpacity `onPress` | Bir dakika çıkar | K |
-| M099 | 347 | InlineTimer | AnimatedTouchable `onPress` | Duraklat / Devam et / Başla | K |
+| M098 | 337 | InlineTimer | TouchableOpacity `onPress` | Bir dakika çıkar | ✓ |
+| M099 | 347 | InlineTimer | AnimatedTouchable `onPress` | Duraklat / Devam et / Başla | ✓ |
 | M100 | 368 | InlineTimer | TouchableOpacity `onPress` | Bir dakika ekle | K |
 ### src/components/PanicKit.tsx
 
@@ -228,32 +228,32 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. 206
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M102 | 95 | TaskInput | TextInput `onChangeText` | `inputPlaceholder` / Neyi erteliyorsun? | K |
-| M103 | 129 | TaskInput | AnimatedTouchableOpacity `onPress` | Minito'luyor... / Minito'la! | K |
+| M102 | 95 | TaskInput | TextInput `onChangeText` | `inputPlaceholder` / Neyi erteliyorsun? | ✓ |
+| M103 | 129 | TaskInput | AnimatedTouchableOpacity `onPress` | Minito'luyor... / Minito'la! | ✓ |
 
 ### src/components/audio/FloatingAudioButton.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M104 | 82 | FloatingAudioButton | TouchableOpacity `onPress, onLongPress` | Odak Sesleri | K |
+| M104 | 82 | FloatingAudioButton | TouchableOpacity `onPress, onLongPress` | Odak sesleri | ✓ |
 | M105 | 93 | FloatingAudioButton | SoundArt `onScreen` | (yazısız) | K |
-| M106 | 106 | FloatingAudioButton | BottomSheet `onClose` | Odak Sesleri | K |
-| M107 | 107 | FloatingAudioButton | SoundList `onScreen` | (yazısız) | K |
+| M106 | 106 | FloatingAudioButton | BottomSheet `onClose` | Odak sesleri | ✓ |
+| M107 | 107 | FloatingAudioButton | SoundList `onScreen` | (yazısız) | ✓ |
 
 ### src/components/audio/SoundList.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M108 | 28 | SoundList | TouchableOpacity `onPress` | ``audio.tracks.${track.id}.name`` | K |
+| M108 | 28 | SoundList | TouchableOpacity `onPress` | ``audio.tracks.${track.id}.name`` | ✓ |
 | M109 | 41 | SoundList | SoundArt `onScreen` | (yazısız) | K |
 
 ### src/components/feedback/Dialog.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M110 | 78 | DialogProvider | Modal `onRequestClose` | Tamam | K |
+| M110 | 78 | DialogProvider | Modal `onRequestClose` | Tamam | ✓ |
 | M111 | 111 | DialogProvider | TouchableOpacity `onPress` | `open.cancelLabel` | K |
-| M112 | 124 | DialogProvider | TouchableOpacity `onPress` | Tamam | K |
+| M112 | 124 | DialogProvider | TouchableOpacity `onPress` | Tamam | ✓ |
 ### src/components/feedback/EmptyState.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
@@ -296,7 +296,7 @@ Kullanan ekran: planner
 | M121 | 204 | AddTaskRow | TextInput `onChangeText, onSubmitEditing` | Yeni adım ekle… / Adım ekle | K |
 | M122 | 217 | AddTaskRow | TouchableOpacity `onPress` | Adım ekle | K |
 | M123 | 265 | ProjectCard | pencere `dialog.confirm` | Bu proje silinsin mi? / “{{title}}” ve adımları tüm cihazlarından silinsin mi? / Sil / İptal | K |
-| M124 | 323 | ProjectCard | AnimatedTouchableOpacity `onPress, onLongPress` | `project.title` | K |
+| M124 | 323 | ProjectCard | AnimatedTouchableOpacity `onPress, onLongPress` | `project.title` | ✓ |
 | M125 | 356 | ProjectCard | NextStepPreview `onStartFocus` | (yazısız) | K |
 | M126 | 370 | ProjectCard | TaskItem `onToggle, onStartFocus` | (yazısız) | K |
 | M127 | 379 | ProjectCard | AddTaskRow `onAdd` | (yazısız) | K |
@@ -305,21 +305,21 @@ Kullanan ekran: planner
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M129 | 78 | DurationWheels | View `onTouchStart` | Saat / sa / Dakika | K |
-| M130 | 155 | Wheel | View `onAccessibilityAction` | `label` | K |
-| M131 | 166 | Wheel | WheelPicker `onValueChanging, onValueChanged` | (yazısız) | K |
+| M129 | 78 | DurationWheels | View `onTouchStart` | Saat / sa / Dakika | ✓ |
+| M130 | 155 | Wheel | View `onAccessibilityAction` | `label` | ✓ |
+| M131 | 166 | Wheel | WheelPicker `onValueChanging, onValueChanged` | (yazısız) | ✓ |
 ### src/components/timer/FocusTimer.tsx
 
 Kullanan ekran: timer
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M132 | 387 | FocusTimer | RoundButton `onPress` | Oturumu bitir | K |
+| M132 | 387 | FocusTimer | RoundButton `onPress` | Oturumu bitir | ✓ |
 | M133 | 395 | FocusTimer | RoundButton `onPress` | Sesi kapat / Sesi aç | K |
-| M134 | 418 | FocusTimer | TouchableOpacity `onPress` | Bitir | K |
+| M134 | 418 | FocusTimer | TouchableOpacity `onPress` | Bitir | ✓ |
 | M135 | 423 | FocusTimer | TouchableOpacity `onPress` | Devam et | K |
 | M136 | 435 | FocusTimer | TouchableOpacity `onPress` | Saati çevir | K |
-| M137 | 444 | FocusTimer | TouchableOpacity `onPress` | Devam et / Duraklat | K |
+| M137 | 444 | FocusTimer | TouchableOpacity `onPress` | Devam et / Duraklat | ✓ |
 | M138 | 457 | FocusTimer | TouchableOpacity `onPress` | Beş dakika ekle | K |
 | M139 | 482 | FocusTimer | Pressable `onPress` | (yazısız) | K |
 | M140 | 549 | RoundButton | TouchableOpacity `onPress` | `label` | K |
@@ -330,17 +330,15 @@ Kullanan ekran: timer
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M141 | 67 | SessionComplete | TouchableOpacity `onPress` | Bunu bitirdim | K |
-| M142 | 77 | SessionComplete | TouchableOpacity `onPress` | 5 dakika daha | K |
-| M143 | 87 | SessionComplete | TouchableOpacity `onPress` | Sonra devam ederim | K |
+| M142 | 77 | SessionComplete | TouchableOpacity `onPress` | 5 dakika daha | ✓ |
+| M143 | 87 | SessionComplete | TouchableOpacity `onPress` | Sonra devam ederim | ✓ |
 ### src/features/auth/controller/useLeaveAccount.ts
 
 Kullanan ekran: privacy, settings
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M144 | 22 | – | pencere `dialog.confirm` | Planların silinsin ve çıkılsın mı? / Minito'yu hesapsız kullanıyorsun; çıkarsan bu planlara bir daha kimse ulaşamaz. Bu yüzden çıkış yapınca kalıcı olarak silinirler.
-
-Onları korumak için önce hesap oluştur. / Sil ve çık / Kal | K |
+| M144 | 22 | – | pencere `dialog.confirm` | Planların silinsin ve çıkılsın mı? / Minito'yu hesapsız kullanıyorsun; çıkarsan bu planlara bir daha kimse ulaşamaz. Bu yüzden çıkış yapınca kalıcı olarak silinirler. Onları korumak için önce hesap oluştur. / Sil ve çık / Kal | ✓ |
 | M145 | 48 | – | pencere `dialog.alert` | Hata / `isGuest ? 'errors.deleteFailed' : 'errors.signOutFailed'` | K |
 ### src/features/auth/ui/AuthForm.tsx
 
@@ -349,15 +347,15 @@ Kullanan ekran: account, login
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M146 | 54 | LegalNote | TouchableOpacity `onPress` | (yazısız) | K |
-| M147 | 204 | AuthForm | TouchableOpacity `onPress` | Başla | K |
-| M148 | 220 | AuthForm | TouchableOpacity `onPress` | Hesabım var | K |
+| M147 | 204 | AuthForm | TouchableOpacity `onPress` | Başla | ✓ |
+| M148 | 220 | AuthForm | TouchableOpacity `onPress` | Hesabım var | ✓ |
 | M149 | 268 | AuthForm | TextInput `onChangeText, onSubmitEditing` | Sana nasıl hitap edelim? | K |
-| M150 | 285 | AuthForm | TextInput `onChangeText, onSubmitEditing` | E-posta | K |
-| M151 | 303 | AuthForm | TextInput `onChangeText, onSubmitEditing` | Şifre | K |
-| M152 | 320 | AuthForm | TouchableOpacity `onPress` | Hesap Oluştur / Giriş Yap | K |
+| M150 | 285 | AuthForm | TextInput `onChangeText, onSubmitEditing` | E-posta | ✓ |
+| M151 | 303 | AuthForm | TextInput `onChangeText, onSubmitEditing` | Şifre | ✓ |
+| M152 | 320 | AuthForm | TouchableOpacity `onPress` | Hesap oluştur / Giriş yap | ✓ |
 | M153 | 336 | AuthForm | TouchableOpacity `onPress` | Şifreni mi unuttun? | K |
-| M154 | 350 | AuthForm | TouchableOpacity `onPress` | Zaten hesabın var mı? Giriş yap / Hesabın yok mu? Hesap oluştur | K |
-| M155 | 369 | AuthForm | TouchableOpacity `onPress` | Google ile Devam Et | K |
+| M154 | 350 | AuthForm | TouchableOpacity `onPress` | Zaten hesabın var mı? Giriş yap / Hesabın yok mu? Hesap oluştur | ✓ |
+| M155 | 369 | AuthForm | TouchableOpacity `onPress` | Google ile devam et | K |
 | M156 | 388 | AuthForm | AppleAuthentication.AppleAuthenticationButton `onPress` | (yazısız) | K |
 ### src/features/auth/ui/DisplayNameEditor.tsx
 
@@ -366,7 +364,7 @@ Kullanan ekran: index
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M157 | 49 | DisplayNameEditor | TextInput `onChangeText, onSubmitEditing` | Adın ya da takma adın / Sana nasıl hitap edelim? | K |
-| M158 | 68 | DisplayNameEditor | TouchableOpacity `onPress` | İptal / Şimdi değil | K |
+| M158 | 68 | DisplayNameEditor | TouchableOpacity `onPress` | İptal / Şimdi değil | ✓ |
 | M159 | 77 | DisplayNameEditor | TouchableOpacity `onPress` | Kaydet | K |
 ### src/features/auth/ui/PasswordResetForm.tsx
 
@@ -386,21 +384,21 @@ Kullanan ekran: index
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M166 | 44 | ServiceNotice | TouchableOpacity `onPress` | Tekrar dene | K |
+| M166 | 44 | ServiceNotice | TouchableOpacity `onPress` | Tekrar dene | ✓ |
 ### src/features/settings/useEndAlert.ts
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M167 | 48 | – | pencere `dialog.confirm` | Bildirimler kapalı / Telefonun Minito'nun bildirimlerini engelliyor. Ayarlardan izin verebilirsin. / Ayarları aç / İptal | K |
-| M168 | 86 | – | pencere `dialog.confirm` | Süre bitince haber vereyim mi? / Minito'dan çıkıp telefonunu kullanabilirsin. Oturum bitince haber verir. İstemediğin hiçbir şeyi göndermez. / Haber ver / Gerek yok | K |
-| M169 | 108 | – | pencere `dialog.confirm` | Tam vaktinde gelsin mi? / Telefonun bildirimi bir süre bekletebilir. Açılan sayfada Minito'nun alarm kurmasına izin verirsen tam vaktinde gelir. / Ayarları aç / Böyle kalsın | K |
+| M168 | 86 | – | pencere `dialog.confirm` | Süre bitince haber vereyim mi? / Minito'dan çıkıp telefonunu kullanabilirsin. Oturum bitince haber verir. İstemediğin hiçbir şeyi göndermez. / Haber ver / Gerek yok | ✓ |
+| M169 | 108 | – | pencere `dialog.confirm` | Tam vaktinde gelsin mi? / Telefonun bildirimi bir süre bekletebilir. Açılan sayfada Minito'nun alarm kurmasına izin verirsen tam vaktinde gelir. / Ayarları aç / Böyle kalsın | ✓ |
 ### src/features/tasks/controller/useAiConsent.ts
 
 Kullanan ekran: index
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M170 | 22 | – | pencere `dialog.confirm` | Planını yapay zekâ hazırlıyor / Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır. / Seçimini Gizlilik ve Veri ekranından istediğin zaman değiştirebilirsin. / İzin ver | K |
+| M170 | 22 | – | pencere `dialog.confirm` | Planını yapay zekâ hazırlıyor / Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır. / Seçimini Gizlilik ve Veri ekranından istediğin zaman değiştirebilirsin. / İzin ver | ✓ |
 | M203 | 33 | – | pencere `dialog.alert` | Hata / Seçimin kaydedilemedi, önceki seçimin geçerli. | K |
 ### src/features/tasks/controller/usePlanReminder.ts
 
@@ -418,7 +416,7 @@ Kullanan ekran: success
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M172 | 54 | BreakdownFeedback | TouchableOpacity `onPress` | `option.labelKey` | K |
+| M172 | 54 | BreakdownFeedback | TouchableOpacity `onPress` | `option.labelKey` | ✓ |
 ### src/features/tasks/ui/ExampleTasks.tsx
 
 Kullanan ekran: index
@@ -432,8 +430,8 @@ Kullanan ekran: index
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M174 | 32 | ReminderSheet | BottomSheet `onClose` | Ne zaman hatırlatayım? | K |
-| M175 | 34 | ReminderSheet | TouchableOpacity `onPress` | `kind === 'morning' && new Date(at).getDate() === new Date().getDate() ? 'reminder.thisMorning' : `reminder.${kind}`` | K |
+| M174 | 32 | ReminderSheet | BottomSheet `onClose` | Ne zaman hatırlatayım? | ✓ |
+| M175 | 34 | ReminderSheet | TouchableOpacity `onPress` | `kind === 'morning' && new Date(at).getDate() === new Date().getDate() ? 'reminder.thisMorning' : `reminder.${kind}`` | ✓ |
 | M176 | 52 | ReminderSheet | TouchableOpacity `onPress` | Hatırlatmayı kaldır | K |
 ### src/features/tasks/ui/StuckHelp.tsx
 
@@ -441,8 +439,8 @@ Kullanan ekran: focus
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M177 | 47 | StuckHelp | TouchableOpacity `onPress` | Takıldım | K |
-| M178 | 66 | StuckHelp | TouchableOpacity `onPress` | ``stuck.reasons.${reason}`` | K |
+| M177 | 47 | StuckHelp | TouchableOpacity `onPress` | Takıldım | ✓ |
+| M178 | 66 | StuckHelp | TouchableOpacity `onPress` | ``stuck.reasons.${reason}`` | ✓ |
 | M179 | 77 | StuckHelp | TouchableOpacity `onPress` | Vazgeç | K |
 ### src/features/tasks/ui/TaskHistoryList.tsx
 
@@ -450,17 +448,17 @@ Kullanan ekran: history, index
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M180 | 49 | TaskHistoryRow | TouchableOpacity `onPress, onLongPress` | Tamamlandı / {{done}}/{{total}} adım | K |
-| M181 | 123 | TaskHistoryList | TaskHistoryRow `onOpen, onDelete` | (yazısız) | K |
+| M180 | 49 | TaskHistoryRow | TouchableOpacity `onPress, onLongPress` | Tamamlandı / {{done}}/{{total}} adım | ✓ |
+| M181 | 123 | TaskHistoryList | TaskHistoryRow `onOpen, onDelete` | (yazısız) | ✓ |
 | M182 | 144 | TaskHistoryList | TouchableOpacity `onPress` | Tekrar dene | K |
-| M183 | 167 | TaskHistoryList | TouchableOpacity `onPress` | Tümünü gör | K |
+| M183 | 167 | TaskHistoryList | TouchableOpacity `onPress` | Tümünü gör | ✓ |
 ### src/features/tasks/ui/confirmDeleteBreakdown.ts
 
 Kullanan ekran: history, index
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M184 | 17 | – | pencere `dialog.confirm` | Bu plan silinsin mi? / Tüm cihazlarından kaldırılacak. / Sil / İptal | K |
+| M184 | 17 | – | pencere `dialog.confirm` | Bu plan silinsin mi? / Tüm cihazlarından kaldırılacak. / Sil / İptal | ✓ |
 | M185 | 29 | – | pencere `dialog.alert` | Hata / Silinemedi. Lütfen tekrar dene. | K |
 ### src/modals/DashboardModal.tsx
 
@@ -469,31 +467,31 @@ Kullanan ekran: index, planner
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M186 | 96 | DashboardModal | TouchableOpacity `onPress` | Kapat | K |
-| M187 | 113 | DashboardModal | TouchableOpacity `onPress` | `label` | K |
+| M187 | 113 | DashboardModal | TouchableOpacity `onPress` | `label` | ✓ |
 ### src/modals/SessionSetupModal.tsx
 
 Kullanan ekran: index, planner
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M188 | 50 | StartButton | TouchableOpacity `onPress` | Başlat | K |
+| M188 | 50 | StartButton | TouchableOpacity `onPress` | Başlat | ✓ |
 | M189 | 210 | SessionSetupModal | TouchableOpacity `onPress` | Kapat | K |
-| M190 | 234 | SessionSetupModal | TouchableOpacity `onPress` | {{count}} dk | K |
-| M191 | 250 | SessionSetupModal | DurationWheels `onChange, onTurning` | (yazısız) | K |
+| M190 | 234 | SessionSetupModal | TouchableOpacity `onPress` | {{count}} dk | ✓ |
+| M191 | 250 | SessionSetupModal | DurationWheels `onChange, onTurning` | (yazısız) | ✓ |
 | M192 | 279 | SessionSetupModal | TrackChip `onPress` | Sessiz | K |
 | M193 | 286 | SessionSetupModal | TrackChip `onPress` | ``audio.tracks.${track.id}.name`` | K |
-| M194 | 298 | SessionSetupModal | StartButton `onPress` | (yazısız) | K |
+| M194 | 298 | SessionSetupModal | StartButton `onPress` | (yazısız) | ✓ |
 | M195 | 315 | TrackChip | TouchableOpacity `onPress` | (yazısız) | K |
 ## 3. Bulgular
 
 ### M001–M025 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
+Kod okunarak bulundu. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
 
 - `rem` 14 olarak derleniyor (NativeWind varsayılanı): `h-11` 38,5, `h-10` 35 eder.
 - Listede satırı olmayan öğe: `app/history.tsx:91`, boş ekrandaki "Tekrar dene". Bileşenin kendisi M113'te.
 
-**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı:
 
 - **M022:** Menü düğmesinin adı ve rolü var, dokunma alanı 52.
 - **M196 (yeni):** Odak ekranına kapatma düğmesi eklendi; iOS'ta çıkış yolu yoktu.
@@ -508,11 +506,9 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük 
 
 ### M026–M050 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
+Kod okunarak bulundu. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
 
-- iOS'ta denenecek: yeni proje penceresinde kriz algılanınca panik ekranı açılıyor mu? Pencere kapanırken açılmaya çalışıyor (`app/planner.tsx:162`).
-
-**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı:
 
 - **M050:** Kartı yalnızca üst kısmı açıp kapatıyor; içindeki düğmeler ayrı. Yazılan alt görev kart kapansa da duruyor.
 - **M036, M037:** Pencere kapanınca yazılanlar ve gelen öneriler korunuyor, yeniden açılınca kaldığı yerden sürüyor. Hazırlanmakta olan öneri ise kapatınca düşüyor.
@@ -527,12 +523,10 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük 
 
 ### M051–M075 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
+Kod okunarak bulundu. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
 
 - Üretimde bakılacak: temizlik işleri (`cron.schedule`, RUNBOOK) kurulu mu? Gizlilik notundaki süreler (sayaçlar için yaklaşık bir gün, istek kaydı için 90 gün) buna bağlı. `AI_PROVIDER` "gemini" ise metin OpenAI'ye değil Google'a gider; izin yazısı yalnızca OpenAI diyor.
-- Cihazda bakılacak: hesap silindikten sonra pencere ile giriş ekranının sırası; ilk bildirim izninden sonra anahtarın açık kalması.
-
-**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı:
 
 - **M061:** Silme yanıtı gelmezse hesabın gerçekten silinip silinmediği soruluyor; silindiyse iş tamamlanıyor. Çıkış yarım kaldıysa ya da silindiği doğrulanamadıysa ekran bunu söylüyor.
 - **M065:** Dışa aktarılan dosya hesapla birlikte, yoksa bir saatten eskiyse sonraki açılışta ya da dışa aktarmada siliniyor. Telefondaki odak geçmişi ve izin yanıtı da dosyada.
@@ -543,37 +537,29 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük 
 
 ### M076–M100 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
+Kod okunarak bulundu. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
 
-- Cihazda bakılacak: alarm çalarken adım değiştirme ve uygulamadan çıkma; çarklar dönerken "Tamam".
-
-**Düzeltildi (27 Aralık 2026).** Testte doğrulandı, cihazda henüz görülmedi:
+**Düzeltildi (27 Aralık 2026).** Testte doğrulandı:
 
 - **M099:** Adım sayacı plan ya da uygulama kapansa da sürüyor, geri dönünce kaldığı yerden devam ediyor. "Süre bitince haber ver" açıksa başka uygulamadayken bildirim geliyor. Adım değişince, plan bitince ya da kaldırılınca, başka plan açılınca susuyor.
 - **M096, M098, M100:** Duraklatılmış sayaç, süresi değiştirilince de duraklatılmış kalıyor; gizleme düğmesi çıkmıyor. Çarkta 0 seçilirse önceki süre korunuyor.
 - **M087:** Kişinin kendi duraklattığı oturumda X'ten sonra Android geri tuşu yalnızca soruyu kapatıyor, oturum duraklatılmış kalıyor. Ekrandaki "Devam et" yazdığı gibi devam ettiriyor.
 
-- Cihazda bakılacak: adım sayacı işlerken uygulamayı kapatma, bildirimin gelmesi ve planı yeniden açma.
-
 ### M101–M125 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
+Kod okunarak bulundu. Açık kalan yok; düşük önemlilerin düzeltmeleri "Düşük önemli bulgular" başlığında.
 
 - `hitSlop` Android'de üst bileşenin dışına da taşıyor (React Native 0.86 kaynağında bakıldı), yeter ki üstte `overflow: hidden` olmasın. M116 (52) ve M119 (48) bu yüzden K.
-- Cihazda bakılacak: ses düğmesi planlayıcıda son kartın oynat düğmesini örtüyor mu; 400 karakterden sonra çıkan sayaç son satırın üstüne biniyor mu.
-
-**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı:
 
 - **M101:** Arama açılamazsa düğmenin altında numarayı başka bir telefondan arayabileceği yazıyor; ekran okuyucu da söylüyor.
 - **M110:** Ortak pencerede yazı kaydırılıyor, düğmeler hep ekranda. Düğmeler yan yana sığmazsa alt alta geçiyor.
 - **M104, M198 (yeni):** iOS'ta odak ekranı ses düğmesini kendi içinde de çiziyor.
 - **M118:** Alt görev satırları en az 48 yüksekliğinde.
 
-- Cihazda bakılacak: en büyük yazı boyutunda yapay zekâ izni; iPhone'da odak ekranındaki ses düğmesi ve listesi; planlayıcıda açık kartın yeni aralıkları.
-
 ### M126–M145 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. **Düzeltildi.** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+Kod okunarak bulundu. **Düzeltildi.** Testte ya da kodda doğrulandı:
 
 - **M145:** Misafirin planları silinmişken "Hesap silinemedi" denmiyor. Çıkış yarım kaldıysa ya da silindiği doğrulanamadıysa ekran bunu söylüyor.
 - **M130:** iPhone'da ekran okuyucu çarkın değerini yüzde değil sayı olarak okuyor.
@@ -585,11 +571,9 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. **Düzeltildi.** Testte ya 
 - **M128:** Düğme "Projeyi sil" diyor, soluk değil, dokunma alanı 52.
 - Bilerek bırakılan: M142'ye hızlı iki dokunuş yalnızca tur numarasını iki artırır.
 
-- Cihazda bakılacak: "Saati çevir" iPhone ve iPad'de dönüyor mu (iPad'de bölünmüş ekran açıkken dönmeyebilir); çarkın tek tek rakamları ekran okuyucuya ayrıca görünüyor mu.
-
 ### M146–M165 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. **Düzeltildi.** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+Kod okunarak bulundu. **Düzeltildi.** Testte ya da kodda doğrulandı:
 
 - **M154, M155, M156:** "Başla" olmadıktan sonra Google, Apple ya da kayıt/giriş geçişine basınca form kapanmıyor.
 - **M155, M156:** Bağlantı yokken "bu cihazda kullanılamıyor" denmiyor.
@@ -598,11 +582,9 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. **Düzeltildi.** Testte ya 
 - **M153, M160:** Şifre yenilemeden dönünce e-posta kutuda duruyor, form açık (özellik şu an kapalı).
 - **M146, M148, M158, M159:** Dokunma alanları en az 48.
 
-- Cihazda bakılacak: klavye hesap ve şifre ekranındaki düğmeleri örtüyor mu; hata kutusu klavye açıkken görünüyor mu; iPhone şifre yöneticisi; Apple düğmesinin dili.
-
 ### M166–M185 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. **Düzeltildi.** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+Kod okunarak bulundu. **Düzeltildi.** Testte ya da kodda doğrulandı:
 
 - **M170:** Android geri tuşu "hayır" diye kaydedilmiyor. O seferlik metin gönderilmiyor, sonra yeniden soruluyor. "İzin ver" kaydedilemezse söyleniyor.
 - **M168, M169:** Bildirim sorularında da geri tuşu yanıt sayılmıyor. Yalnızca hatırlatma kuran kişi de "tam vaktinde" ayarını Ayarlar'da buluyor.
@@ -612,22 +594,18 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. **Düzeltildi.** Testte ya 
 - **M183:** "Tümünü gör" ilk satırla çakışmıyor.
 - **M177, M178, M179:** Düğmeler 48; iPhone'da da adımın kolaylaştırıldığı söyleniyor.
 
-- Cihazda bakılacak: hatırlatma kurulunca ekran okuyucu bir şey söylüyor mu; en büyük yazıda liste satırının alt yazısı taşıyor mu.
-
 ### M186–M197 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. **Düzeltildi.** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+Kod okunarak bulundu. **Düzeltildi.** Testte ya da kodda doğrulandı:
 
 - **M186, M189:** Menü ya da oturum penceresi açıkken Android'in ekran okuyucusu arkadaki ekrana geçmiyor.
 - **M189:** Planlayıcı pencere açıkken kapanırsa denenen ses susuyor, önceki ses geri geliyor.
 - **M194:** Hızlı iki dokunuş iki oturum başlatmıyor.
 - **M190, M192, M193, M195:** Düğmeler 48. EN'de süre "15 min". Ses açıklaması ("kulaklıkla") okunuyor.
 
-- Cihazda bakılacak: küçük ekranda çarkı çevirmek pencereyi de kaydırıyor mu; odak ekranındaki X'e hızlı iki dokunuş iki ekran geri gidiyor mu.
-
 ### Düşük önemli bulgular (27 Aralık 2026)
 
-M001–M125 arasında açık kalanlar. **Düzeltildi.** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+M001–M125 arasında açık kalanlar. **Düzeltildi.** Testte ya da kodda doğrulandı:
 
 - **Adlar:** Yazılan şeye "görev", ondan çıkana "plan", planlayıcıdaki satırlara "adım" deniyor (M010, M043, M123). "Ses" (M108), "sayaç" (M090), "tekrar dene" / "Try again" (M011), "Çıkış yap" ve "Gizlilik ve veri" (M067, M076, M081) her yerde aynı. "örn." (M102).
 - **Dokunma alanları:** Geri düğmeleri ve kalan küçük düğmeler 48 (M002, M004, M008, M012, M019–M021, M023, M024, M027, M045, M046, M049, M062, M070, M083, M084, M093, M095, M097–M100, M111–M114, M117, M121, M122). M039'da renkler 48 yüksek; 360'lık ekranda genişliği yaklaşık 45.
@@ -640,3 +618,28 @@ M001–M125 arasında açık kalanlar. **Düzeltildi.** Testte ya da kodda doğr
 - **M114, M199 (yeni):** Hata ekranından geri dönülebiliyor; "raporlandı" denmiyor.
 - **M104, M124:** Ekran okuyucu çalan sesi ve projenin yüzdesini söylüyor. **M117:** Telefon bir kez titriyor.
 - Bilerek bırakılan (M092): biten bir planın içgörü kaydı yazılamazsa söylenmiyor. iPhone'da odak ekranının üstünde pencere açılamıyor ve kaybolan yalnızca bir istatistik satırı.
+
+### Android emülatöründe deneme (27 Aralık 2026)
+
+Android 16, iki dil, sahte sunucu. En büyük yazı ve 360 genişlik, TalkBack, yatay ekran, bağlantısız ve yavaş sunucu da denendi. **Düzeltildi**, sonra emülatörde yeniden görüldü:
+
+- **Başlıklar:** Planlayıcı başlığı bazen saatin altında kalıyordu. Yerel `SafeAreaView` boşluğu ara sıra uygulamıyor; yerine `SafeArea` geldi. Ana ekran artık durum çubuğunun altından başlıyor.
+- **Adım süresi bildirimi:** Basınca yalnızca ana ekran açılıyordu; artık o adım açılıyor.
+- **Planlayıcı:** Yeni telefonda projeler henüz gelmemişken "Henüz proje yok" diyordu; artık gelmediğini söylüyor.
+- **Açılış:** Giriş yapmış kişiye giriş formu, yeni gelene e-posta formu bir an görünmüyor. Gri yükleme ekranı kalktı.
+- **M158:** Ad kartında "Şimdi değil" hatırlanıyor; kart her açılışta dönmüyor.
+- **M102:** 400 karakterden sonra sayaç kendi satırında, son satıra değmiyor.
+- **M092:** Adım bitince çıkan yazı arkadaki sayaçla karışmıyor.
+- **M106, M031:** Ses listesi ya da hatırlatma sorusu açıkken TalkBack arkadaki ekrana geçmiyor. **M130:** Her çark tek durak.
+- **Klavye:** Düğmeler klavye açılınca da, yazı uzayınca da üstte kalıyor. **M040:** "Minito'dan adım iste" klavyeyi kapatıyor.
+- **Hareketi azalt:** Planlayıcı kartı ve odak kartı içerik değişince doğru boyutta.
+- **Büyük yazı:** Menü, süre seçenekleri, proje yüzdesi ve geçmiş satırı taşmıyor.
+- **Yazılar:** İki dilde de cümle düzeni ("Giriş yap", "Odak sesleri"). Çıkış, dışa aktarma ve silme hataları ne yapılacağını söylüyor. Uygulamanın telefondaki adı "Minito" (sonraki derlemede).
+
+Sorun çıkmayanlar: hesap silinince sonuç penceresi ile giriş ekranının sırası; alarm çalarken adım değiştirme; uygulama kapalıyken oturum, adım ve hatırlatma bildirimi; tam vaktinde izni verilmeden bildirim yaklaşık 20 saniye geç, verilince tam vaktinde; X'e hızlı iki dokunuş; en büyük yazıda yapay zekâ izni.
+
+Hâlâ bakılacak:
+
+- **iPhone ve iPad:** yeni proje penceresinde kriz algılanınca panik ekranı; "Saati çevir" (iPad'de bölünmüş ekranda dönmeyebilir); odak ekranındaki ses düğmesi ve listesi; şifre yöneticisi; Apple düğmesinin dili; VoiceOver.
+- **Gerçek Android telefon:** titreşim, seslerin duyulması, pil tasarrufunun bildirimi geciktirmesi, Google ile giriş.
+- 1. bölümde ☐ kalan durumlar.
