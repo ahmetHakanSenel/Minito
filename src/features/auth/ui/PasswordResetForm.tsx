@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
 import { haptics } from '../../../lib/ui/haptics';
+import { useAnnounce } from '../../../lib/ui/useAnnounce';
 import { useKeepAboveKeyboard } from '../../../lib/ui/useKeepAboveKeyboard';
 import { AuthRepositoryError, type AuthErrorCode } from '../../../repositories/authRepository';
 import { useAuth } from '../controller/AuthContext';
@@ -30,7 +31,8 @@ type ResetErrorCode = AuthErrorCode | 'password_too_short';
 type PasswordResetFormProps = {
   /** What was typed on the sign-in form, so nobody types it twice. */
   initialEmail: string;
-  onClose: () => void;
+  /** Told the address as it stands, so the sign-in form can go on with it. */
+  onClose: (email: string) => void;
 };
 
 /**
@@ -65,7 +67,7 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
       setPassword('');
       setErrorCode(null);
     } else {
-      onClose();
+      onClose(email.trim());
     }
   };
 
@@ -130,10 +132,12 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
     run('save', () => resetPassword(email.trim(), code, password));
   };
 
-  const errorMessage = (failure: ResetErrorCode) =>
+  const messageOf = (failure: ResetErrorCode) =>
     failure === 'password_too_short'
       ? t('login.errors.weak_password')
       : t(`login.errors.${failure === 'cancelled' ? 'unknown' : failure}`);
+  const errorMessage = errorCode === null ? null : messageOf(errorCode);
+  useAnnounce(errorMessage);
 
   return (
     <SafeAreaView className="flex-1" edges={['top']}>
@@ -141,7 +145,7 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
         <TouchableOpacity
           onPress={goBack}
           disabled={isBusy}
-          className="w-11 h-11 items-center justify-center"
+          className="w-[48px] h-[48px] items-center justify-center"
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
         >
@@ -179,12 +183,12 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
             collapsable={false}
             className="rounded-3xl bg-white/5 border border-white/10 p-5"
           >
-            {errorCode && (
+            {errorMessage && (
               <View
                 className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 mb-4"
                 accessibilityLiveRegion="polite"
               >
-                <Text className="text-red-400 text-center text-sm">{errorMessage(errorCode)}</Text>
+                <Text className="text-red-400 text-center text-sm">{errorMessage}</Text>
               </View>
             )}
 
@@ -248,6 +252,8 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
               onPress={isCodeStep ? savePassword : sendCode}
               disabled={isBusy}
               accessibilityRole="button"
+              accessibilityLabel={t(isCodeStep ? 'passwordReset.save' : 'passwordReset.send')}
+              accessibilityState={{ busy: pending === (isCodeStep ? 'save' : 'send') }}
               className={`bg-primary rounded-xl h-14 items-center justify-center ${isBusy ? 'opacity-60' : ''}`}
             >
               {pending === (isCodeStep ? 'save' : 'send') ? (
@@ -263,14 +269,19 @@ export function PasswordResetForm({ initialEmail, onClose }: PasswordResetFormPr
               <TouchableOpacity
                 onPress={sendCode}
                 disabled={isBusy || secondsLeft > 0}
-                className="mt-2 min-h-[44px] items-center justify-center"
+                className="mt-2 min-h-[48px] items-center justify-center"
                 accessibilityRole="button"
+                accessibilityState={{ busy: pending === 'send' }}
               >
-                <Text className="text-textMuted text-center text-sm">
-                  {secondsLeft > 0
-                    ? t('passwordReset.resendIn', { seconds: secondsLeft })
-                    : t('passwordReset.resend')}
-                </Text>
+                {pending === 'send' ? (
+                  <ActivityIndicator size="small" color="#A1A1AA" />
+                ) : (
+                  <Text className="text-textMuted text-center text-sm">
+                    {secondsLeft > 0
+                      ? t('passwordReset.resendIn', { seconds: secondsLeft })
+                      : t('passwordReset.resend')}
+                  </Text>
+                )}
               </TouchableOpacity>
             )}
           </View>

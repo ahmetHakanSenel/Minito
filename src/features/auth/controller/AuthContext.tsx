@@ -12,7 +12,7 @@ import { clearStepTimer } from '../../../lib/focus/stepTimer';
 import { clearPlanReminder } from '../../../lib/reminders/planReminder';
 import { authRepository, type SignUpResult } from '../../../repositories/authRepository';
 import { setMonitoringUser } from '../../../lib/monitoring/sentry';
-import { setStorageAccount } from '../../../lib/storage/accountStore';
+import { accountKey, setStorageAccount } from '../../../lib/storage/accountStore';
 
 type SocialProviders = {
   google: boolean;
@@ -133,10 +133,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestPasswordReset: authRepository.requestPasswordReset,
       resetPassword: authRepository.resetPassword,
       signOut: async () => {
-        // Its plan is out of reach once nobody is signed in.
-        await clearPlanReminder().catch(() => {});
-        await clearStepTimer().catch(() => {});
+        // Their plan is out of reach once nobody is signed in, but only then: a sign-out that fails
+        // must not cost them the reminder. Which files are theirs has to be known before it.
+        const reminder = accountKey('plan-reminder');
+        const timer = accountKey('step-timer');
         await authRepository.signOut();
+        await clearPlanReminder(reminder).catch(() => {});
+        await clearStepTimer(timer).catch(() => {});
       },
       updateDisplayName: authRepository.updateDisplayName,
     };

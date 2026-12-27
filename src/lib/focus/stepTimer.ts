@@ -57,8 +57,7 @@ export async function saveStepTimer(plan: Plan, step: string, clock: StepClock):
   ]);
 }
 
-export async function clearStepTimer(): Promise<void> {
-  const key = accountKey(FILE);
+export async function clearStepTimer(key = accountKey(FILE)): Promise<void> {
   await Promise.all([cancelStepEnd(), key ? removeJson(key) : undefined]);
 }
 

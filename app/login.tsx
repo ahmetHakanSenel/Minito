@@ -13,12 +13,20 @@ export default function LoginScreen() {
   const { providers, isPasswordResetAvailable } = useAuth();
   /** The address to reset, or null while signing in. Kept out of the route, which gets logged. */
   const [resetEmail, setResetEmail] = useState<string | null>(null);
+  /** The address the reset was left with; the form is built anew and would have forgotten it. */
+  const [typedEmail, setTypedEmail] = useState<string>();
 
   if (resetEmail !== null) {
     return (
       <>
         <StatusBar barStyle="light-content" />
-        <PasswordResetForm initialEmail={resetEmail} onClose={() => setResetEmail(null)} />
+        <PasswordResetForm
+          initialEmail={resetEmail}
+          onClose={(email) => {
+            setTypedEmail(email);
+            setResetEmail(null);
+          }}
+        />
       </>
     );
   }
@@ -28,6 +36,7 @@ export default function LoginScreen() {
       <StatusBar barStyle="light-content" />
       <AuthForm
         purpose="enter"
+        initialEmail={typedEmail}
         onForgotPassword={isPasswordResetAvailable ? setResetEmail : undefined}
       >
         <View className="items-center mb-8">

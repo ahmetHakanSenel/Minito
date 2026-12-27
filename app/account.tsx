@@ -33,7 +33,7 @@ export default function AccountScreen() {
             haptics.tap();
             goBack(router);
           }}
-          className="w-11 h-11 items-center justify-center"
+          className="w-[48px] h-[48px] items-center justify-center"
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
         >

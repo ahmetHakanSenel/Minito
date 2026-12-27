@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '../../../components/feedback/Dialog';
+import { UserDataError } from '../../../lib/api/userData';
 import { haptics } from '../../../lib/ui/haptics';
 import { eraseGuest } from '../deviceData';
 import { useAuth } from './AuthContext';
@@ -38,17 +39,28 @@ export function useLeaveAccount() {
     );
     if (!confirmed) return;
 
+    const fail = (message: string) => {
+      haptics.error();
+      return dialog.alert({ title: t('common.error'), message: t(message) });
+    };
     setIsLeaving(true);
     try {
-      if (isGuest && user) await eraseGuest(user.id);
+      if (isGuest && user) {
+        try {
+          await eraseGuest(user.id);
+        } catch (error) {
+          // Without an answer from the server there is no knowing whether it was deleted.
+          await fail(
+            error instanceof UserDataError ? 'errors.deleteFailed' : 'errors.deleteUnconfirmed'
+          );
+          return;
+        }
+      }
       // The root auth guard moves to the login screen once the session is cleared.
-      await signOut();
-    } catch {
-      haptics.error();
-      await dialog.alert({
-        title: t('common.error'),
-        message: t(isGuest ? 'errors.deleteFailed' : 'errors.signOutFailed'),
-      });
+      await signOut().catch(() =>
+        // A guest's plans are gone by now, and saying they are not would be untrue.
+        fail(isGuest ? 'privacy.deleteAccount.stillSignedIn' : 'errors.signOutFailed')
+      );
     } finally {
       setIsLeaving(false);
     }

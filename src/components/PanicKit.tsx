@@ -1,16 +1,9 @@
 import React, { useState } from 'react';
-import {
-  AccessibilityInfo,
-  Linking,
-  Platform,
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
+import { Linking, View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { getLocales } from 'expo-localization';
 import { Phone } from 'lucide-react-native';
+import { useAnnounce } from '../lib/ui/useAnnounce';
 import { crisisLineFor } from '../safety/crisisLines';
 import { PanicKit as PanicKitType } from '../safety/emergencyService';
 
@@ -22,18 +15,17 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
   const { t } = useTranslation();
   const line = crisisLineFor(getLocales()[0]?.regionCode);
   const [isCallFailed, setCallFailed] = useState(false);
+  const callFailed = isCallFailed && line ? t('panic.callFailed', { number: line.display }) : null;
+  useAnnounce(callFailed);
 
   // Opens the dialler with the number in it; the person decides whether to call.
-  const call = async (phone: string, display: string) => {
+  const call = async (phone: string) => {
     try {
       await Linking.openURL(`tel:${phone}`);
       setCallFailed(false);
     } catch {
       // A tablet has no dialler. Silence here would read as nobody being there.
       setCallFailed(true);
-      if (Platform.OS === 'ios') {
-        AccessibilityInfo.announceForAccessibility(t('panic.callFailed', { number: display }));
-      }
     }
   };
 
@@ -55,7 +47,7 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
       {line && (
         <View className="mb-6">
           <TouchableOpacity
-            onPress={() => void call(line.phone, line.display)}
+            onPress={() => void call(line.phone)}
             accessibilityRole="button"
             className="bg-primary rounded-2xl p-5 flex-row items-center"
           >
@@ -67,9 +59,9 @@ export const PanicKit: React.FC<PanicKitProps> = ({ panicKit }) => {
               <Text className="text-white text-sm">{line.name}</Text>
             </View>
           </TouchableOpacity>
-          {isCallFailed ? (
+          {callFailed ? (
             <Text className="text-textMain text-base mt-3" accessibilityLiveRegion="polite">
-              {t('panic.callFailed', { number: line.display })}
+              {callFailed}
             </Text>
           ) : null}
         </View>

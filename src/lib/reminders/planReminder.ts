@@ -29,8 +29,7 @@ export async function setPlanReminder(plan: Plan, at: number): Promise<void> {
   await writeJson(key, { plan: planKey(plan), at } satisfies PlanReminder);
 }
 
-export async function clearPlanReminder(): Promise<void> {
-  const key = accountKey(FILE);
+export async function clearPlanReminder(key = accountKey(FILE)): Promise<void> {
   await Promise.all([cancelReminder(), key ? removeJson(key) : undefined]);
 }
 
