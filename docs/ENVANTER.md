@@ -1,6 +1,6 @@
 # Ekran envanteri
 
-Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M025 aynı gün koddan denetlendi (4 K, 21 ✗; bulgular 3. bölümde), kalanı henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
+Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M001–M025 aynı gün koddan denetlendi (4 K, 21 ✗); 9 satır aynı gün düzeltildi (şimdi 13 K, 12 ✗; bulgular 3. bölümde), kalanı henüz denetlenmedi. Amaç: neye bakılmadığı görünsün.
 
 | İşaret | Anlamı |
 |---|---|
@@ -38,7 +38,7 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 
 ## 2. Dokunulan öğeler
 
-195 satır.
+197 satır.
 
 ### app/account.tsx
 
@@ -46,18 +46,19 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 |---|---|---|---|---|---|
 | M001 | 22 | AccountScreen | pencere `dialog.alert` | Planların güvende / Artık her cihazdan giriş yapabilirsin. | K |
 | M002 | 29 | AccountScreen | TouchableOpacity `onPress` | Geri | ✗ |
-| M003 | 41 | AccountScreen | AuthForm `onDone` | Planların kaybolmasın / Hesap açarsan planların yeni telefonuna da gelir ve her gün daha çok plan yapabilirsin. | ✗ |
+| M003 | 41 | AccountScreen | AuthForm `onDone` | Planların kaybolmasın / Hesap açarsan planların yeni telefonuna da gelir ve her gün daha çok plan yapabilirsin. | K |
 
 ### app/focus.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
 | M004 | 340 | FocusModeScreen | TouchableOpacity `onPress` | Ana ekrana dön | ✗ |
-| M005 | 373 | FocusModeScreen | ConfettiAnimation `onComplete` | (yazısız) | ✗ |
+| M005 | 373 | FocusModeScreen | ConfettiAnimation `onComplete` | (yazısız) | K |
 | M006 | 434 | FocusModeScreen | TouchableOpacity `onPress` | Hazırım | K |
-| M007 | 465 | FocusModeScreen | FocusCard `onNext, onPrevious, onComplete, onToggleTimer` | (yazısız) | ✗ |
+| M007 | 465 | FocusModeScreen | FocusCard `onNext, onPrevious, onComplete, onToggleTimer` | (yazısız) | K |
 | M008 | 478 | FocusModeScreen | StuckHelp `onPick` | (yazısız) | ✗ |
 | M009 | 488 | FocusModeScreen | InlineTimer `onCompletionStateChange` | (yazısız) | K |
+| M196 | 397 | FocusModeScreen | TouchableOpacity `onPress` | Kapat | ☐ |
 
 ### app/history.tsx
 
@@ -66,24 +67,25 @@ Tarih: 27 Aralık 2026. Dokunulabilen öğeler koddan betikle çıkarıldı. M00
 | M010 | 70 | HistoryScreen | TaskHistoryRow `onOpen, onDelete` | (yazısız) | ✗ |
 | M011 | 106 | HistoryScreen | TouchableOpacity `onPress` | Eski görevler yüklenemedi. / Tekrar dene | ✗ |
 | M012 | 124 | HistoryScreen | TouchableOpacity `onPress` | Geri | ✗ |
-| M013 | 139 | HistoryScreen | FlatList `onEndReached, onEndReachedThreshold` | (yazısız) | ✗ |
-| M014 | 148 | HistoryScreen | RefreshControl `onRefresh` | (yazısız) | ✗ |
+| M013 | 139 | HistoryScreen | FlatList `onEndReached, onEndReachedThreshold` | (yazısız) | K |
+| M014 | 148 | HistoryScreen | RefreshControl `onRefresh` | (yazısız) | K |
+| M197 | 103 | HistoryScreen | TouchableOpacity `onPress` | Liste yenilenemedi. / Tekrar dene | ☐ |
 
 ### app/index.tsx
 
 | No | Satır | Bileşen | Öğe | Yazı | Durum |
 |---|---|---|---|---|---|
-| M015 | 204 | HomeScreen | pencere `dialog.confirm` | Şimdilik plan hakkın doldu / Yine de başla / İptal | ✗ |
+| M015 | 204 | HomeScreen | pencere `dialog.confirm` | Şimdilik plan hakkın doldu / Yine de başla / İptal | K |
 | M016 | 231 | HomeScreen | pencere `dialog.alert` | Hata / Oturumunun süresi doldu. Lütfen yeniden giriş yap. | ✗ |
-| M017 | 236 | HomeScreen | pencere `dialog.alert` | Hata / Bilinmeyen bir hata oluştu | ✗ |
+| M017 | 236 | HomeScreen | pencere `dialog.alert` | Plan hazırlanamadı / Yazdığın burada duruyor. Tekrar deneyebilir ya da başka sözlerle yazabilirsin. | K |
 | M018 | 253 | HomeScreen | pencere `dialog.alert` | Bunu adımlara bölemiyorum / Yazılış biçimindeki bir şey Minito'nun yardım edebileceği alanın dışında kalıyor. Görevi başka bir şekilde anlatmayı dener misin? | K |
 | M019 | 321 | HomeScreen | TouchableOpacity `onPress` | (yazısız) | ✗ |
 | M020 | 332 | HomeScreen | TouchableOpacity `onPress` | Adını ekle | ✗ |
 | M021 | 347 | HomeScreen | TouchableOpacity `onPress` | Hesap oluştur | ✗ |
-| M022 | 362 | HomeScreen | HeaderUserWidget `onPress` | (yazısız) | ✗ |
+| M022 | 362 | HomeScreen | HeaderUserWidget `onPress` | (yazısız) | K |
 | M023 | 366 | HomeScreen | ServiceNotice `onRetry` | (yazısız) | ✗ |
 | M024 | 374 | HomeScreen | DisplayNameEditor `onSave, onClose` | (yazısız) | ✗ |
-| M025 | 404 | HomeScreen | TouchableOpacity `onPress` | Kaldığın yerden devam et / Görevin / Adım {{current}} / {{total}} | ✗ |
+| M025 | 404 | HomeScreen | TouchableOpacity `onPress` | Kaldığın yerden devam et / Görevin / Adım {{current}} / {{total}} | K |
 | M026 | 421 | HomeScreen | TouchableOpacity `onPress` | Yarım kalan oturumu kapat | ☐ |
 | M027 | 430 | HomeScreen | TouchableOpacity `onPress` | `reminder.due.isToday ? 'reminder.today' : 'reminder.tomorrow'` / Sonra hatırlat | ☐ |
 | M028 | 458 | HomeScreen | TaskInput `onChangeText, onSubmit` | (yazısız) | ☐ |
@@ -502,19 +504,10 @@ Kullanan ekran: index, planner
 
 ### M001–M025 (27 Aralık 2026)
 
-Kod okunarak bulundu, uygulama çalıştırılmadı. Hiçbiri düzeltilmedi. Önem sırasıyla:
+Kod okunarak bulundu, uygulama çalıştırılmadı. Açık kalanlar, önem sırasıyla:
 
 | No | Önem | Sorun | Yer |
 |---|---|---|---|
-| M022 | Yüksek | Menü düğmesinin ekran okuyucu adı ve rolü yok; ölçüsü 44. | `HeaderUserWidget.tsx:35` |
-| M025 | Orta | Silinen görev "Kaldığın yerden devam et" kartında kalıyor ve oradan açılabiliyor: silme, kayıtlı oturumu temizlemiyor. Çift dokunuş odak ekranını iki kez açabilir. | `taskRepository.ts:262`, `app/index.tsx:178` |
-| M005 | Orta | Plan, konfeti bitince (yaklaşık 3,4 sn) tamamlanmış sayılıyor. O sırada geri tuşuna basılırsa kayıt yapılmaz (cihazda doğrulanmalı). Konfeti "hareketi azalt" ayarına da uymuyor. | `app/focus.tsx:373`, `ConfettiAnimation.tsx` |
-| M007 | Orta | "Sayacı gizle" çalışan geri sayımı sormadan siliyor. "Hareketi azalt" açıkken adım kutlaması görünmüyor, yaklaşık 1 sn boş bekleniyor (cihazda doğrulanmalı). Önceki adım okunun etiketi yalnızca "Geri". | `app/focus.tsx:482`, `PremiumStepAnimation.tsx:115` |
-| M014 | Orta | Liste doluyken yenileme başarısız olursa hiçbir şey söylenmiyor, sonraki sayfalar da yüklenmiyor. | `useTaskHistory.ts:30`, `:52` |
-| M013 | Orta | Bir görev açıp dönünce liste ilk 20 kayda iniyor, kişi yerini kaybediyor. | `app/history.tsx:48` |
-| M015 | Orta | "Yine de başla" yazılan işi siliyor; açılan ekran ise sonra yeniden denemeyi öneriyor. | `app/index.tsx:210` |
-| M017 | Orta | "Bilinmeyen bir hata oluştu" ne yapılacağını söylemiyor. Oturumu yenilenemeyen misafir de bunu görüyor. | `app/index.tsx:236` |
-| M003 | Orta | Hesap açılırken geri dönülürse, iş bitince uygulama bir kez daha geri gidiyor. | `app/account.tsx:20`, `AuthForm.tsx` |
 | M023 | Düşük | "Tekrar dene" başarılı olsa da çevrimdışı şeridi kalıyor. "AI servisi" yazıyor, başka yerlerde "yapay zekâ". Dokunma alanı küçük. | `app/index.tsx:244`, `tr.json:353` |
 | M021 | Düşük | Görünen yazı "Planlarımı sakla", ekran okuyucu etiketi "Hesap oluştur". Çift dokunuş ekranı iki kez açabilir. Yükseklik 38,5. | `app/index.tsx:347` |
 | M010 | Düşük | Çift dokunuş odak ekranını iki kez açabilir. Aynı şeye "görev" ve "plan" deniyor (EN'de de karışık). | `app/history.tsx:54` |
@@ -525,4 +518,16 @@ Kod okunarak bulundu, uygulama çalıştırılmadı. Hiçbiri düzeltilmedi. Ön
 
 - `rem` 14 olarak derleniyor (NativeWind varsayılanı): `h-11` 38,5, `h-10` 35 eder.
 - Listede satırı olmayan öğe: `app/history.tsx:91`, boş ekrandaki "Tekrar dene". Bileşenin kendisi M113'te.
-- Satırı olmayan ek bulgu, iOS'tan önce yüksek: `app/focus.tsx` adım görünümünde çıkış düğmesi yok. Ekran `fullScreenModal` açılıyor (`app/_layout.tsx:60`), iOS'ta geri tuşu da yok; kişi planı bitirmeden çıkamayabilir. iOS cihazında doğrulanmalı.
+
+**Düzeltildi (27 Aralık 2026).** Testte ya da kodda doğrulandı, cihazda henüz görülmedi:
+
+- **M022:** Menü düğmesinin adı ve rolü var, dokunma alanı 52.
+- **M196 (yeni):** Odak ekranına kapatma düğmesi eklendi; iOS'ta çıkış yolu yoktu.
+- **M025:** Silinen görevin kayıtlı oturumu ve hatırlatması da siliniyor. Kart çift dokunuşta ekranı bir kez açıyor.
+- **M005:** Plan, düğmeye basılınca kaydediliyor. "Hareketi azalt" açıkken konfeti yok.
+- **M007:** Sayaç işlerken ya da duraklatılmışken gizleme düğmesi çıkmıyor. "Hareketi azalt" açıkken durağan kutlama görünüyor. Ok "Önceki adım" diye okunuyor.
+- **M014, M197 (yeni):** Yenileme başarısızsa listenin üstünde söyleniyor, sayfalama sürüyor.
+- **M013:** Geri dönünce yüklü kayıt sayısı korunuyor.
+- **M015:** Yazılan iş silinmiyor.
+- **M017:** Yazı ne yapılacağını söylüyor. Oturumu yenilenemeyen misafir hazır adımlarla başlıyor.
+- **M003:** Ekrandan çıkılmışsa uygulama bir daha geri gitmiyor.
