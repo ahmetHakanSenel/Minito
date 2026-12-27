@@ -180,9 +180,15 @@ export function TaskHistoryList({
   return (
     <View className="px-4 mt-4">
       <View className="flex-row items-center justify-between min-h-[48px]">
-        <Text className="text-textMuted text-[11px] font-semibold tracking-widest shrink mr-3">
-          {caps(t('tasks.recentTitle'))}
-        </Text>
+        {/* Someone new has no recent plans, and that is not known until the list has loaded. */}
+        {status === 'loading' && items.length === 0 ? null : (
+          <Text
+            className="text-textMuted text-[11px] font-semibold tracking-widest shrink mr-3"
+            accessibilityRole="header"
+          >
+            {caps(t('tasks.recentTitle'))}
+          </Text>
+        )}
         {hasMore ? (
           <TouchableOpacity
             onPress={onSeeAll}

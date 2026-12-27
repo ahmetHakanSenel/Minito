@@ -21,6 +21,7 @@ import { confirmDeleteBreakdown } from '../src/features/tasks/ui/confirmDeleteBr
 import { TaskHistoryRow, useRelativeTime } from '../src/features/tasks/ui/TaskHistoryList';
 import type { TaskBreakdown } from '../src/repositories/taskRepository';
 import { useDialog } from '../src/components/feedback/Dialog';
+import { useAnnounce } from '../src/lib/ui/useAnnounce';
 import { haptics } from '../src/lib/ui/haptics';
 import { goBack } from '../src/lib/ui/navigation';
 
@@ -44,6 +45,15 @@ export default function HistoryScreen() {
     loadMore,
     remove,
   } = useTaskHistory();
+
+  const hasFailed = status === 'error' || status === 'unavailable';
+  useAnnounce(
+    hasFailed
+      ? t(items.length > 0 ? 'tasks.refreshFailed' : 'tasks.syncError')
+      : loadMoreFailed
+        ? t('tasks.loadMoreFailed')
+        : null
+  );
 
   // Progress changes while a task is open in focus mode, so the list reloads on every return.
   useFocusEffect(
@@ -82,9 +92,15 @@ export default function HistoryScreen() {
 
   const renderEmpty = () => {
     if (status === 'loading') {
-      return <ActivityIndicator color="#A78BFA" style={styles.loading} />;
+      return (
+        <ActivityIndicator
+          color="#A78BFA"
+          style={styles.loading}
+          accessibilityLabel={t('common.loading')}
+        />
+      );
     }
-    if (status === 'error' || status === 'unavailable') {
+    if (hasFailed) {
       return (
         <EmptyState
           icon={CloudOff}
@@ -101,13 +117,12 @@ export default function HistoryScreen() {
 
   // The rows from the last good load stay, so what failed has to be said next to them.
   const renderHeader = () =>
-    items.length > 0 && (status === 'error' || status === 'unavailable') ? (
+    items.length > 0 && hasFailed ? (
       <TouchableOpacity
         onPress={() => void refresh()}
         disabled={isRefreshing}
         style={styles.footer}
         accessibilityRole="button"
-        accessibilityLiveRegion="polite"
       >
         <Text style={styles.footerText}>{t('tasks.refreshFailed')}</Text>
         <Text style={styles.footerAction}>{t('tasks.retry')}</Text>
@@ -116,7 +131,13 @@ export default function HistoryScreen() {
 
   const renderFooter = () => {
     if (isLoadingMore) {
-      return <ActivityIndicator color="#A78BFA" style={styles.footer} />;
+      return (
+        <ActivityIndicator
+          color="#A78BFA"
+          style={styles.footer}
+          accessibilityLabel={t('common.loading')}
+        />
+      );
     }
     if (loadMoreFailed) {
       return (
@@ -149,7 +170,9 @@ export default function HistoryScreen() {
         >
           <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('tasks.historyTitle')}</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          {t('tasks.historyTitle')}
+        </Text>
         <View style={styles.backButton} />
       </View>
 
@@ -160,7 +183,11 @@ export default function HistoryScreen() {
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
-        onEndReached={() => void loadMore()}
+        onEndReached={() => {
+          // The list says "end reached" again each time its footer changes height, so a failed page
+          // would ask over and over. From there on it is the person's to press.
+          if (!loadMoreFailed) void loadMore();
+        }}
         onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
