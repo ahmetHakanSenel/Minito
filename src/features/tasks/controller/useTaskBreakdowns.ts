@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { forgetActiveSessionOf } from '../../../lib/storage/activeSessionStore';
 import {
   taskRepository,
   TaskRepositoryError,
@@ -66,6 +67,7 @@ export function useTaskBreakdowns() {
         setItems(previous);
         throw error;
       }
+      await forgetActiveSessionOf(id).catch(() => {});
       // Refill the freed slot from the history behind it.
       void refresh();
     },

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { haptics } from '../../../lib/ui/haptics';
+import { useAnnounce } from '../../../lib/ui/useAnnounce';
 import { DISPLAY_NAME_MAX_LENGTH } from '../../../repositories/authRepository';
 
 type DisplayNameEditorProps = {
@@ -24,6 +25,8 @@ export function DisplayNameEditor({
   const [isSaving, setIsSaving] = useState(false);
   const [hasError, setHasError] = useState(false);
 
+  useAnnounce(hasError ? t('profile.saveFailed') : null);
+
   const trimmed = draft.trim();
   const canSave = trimmed.length > 0 && trimmed !== initialValue && !isSaving;
 
@@ -45,9 +48,11 @@ export function DisplayNameEditor({
 
   return (
     <View className="rounded-2xl bg-white/5 border border-white/10 p-4">
-      <Text className="text-textMain text-base font-semibold mb-3">{t('profile.namePrompt')}</Text>
+      <Text className="text-textMain text-base font-semibold mb-3" accessibilityRole="header">
+        {t('profile.namePrompt')}
+      </Text>
       <TextInput
-        className="bg-surface text-textMain rounded-xl px-4 py-3 text-base border border-white/10"
+        className="bg-surface text-textMain rounded-xl px-4 py-4 text-base border border-white/10"
         placeholder={t('profile.namePlaceholder')}
         placeholderTextColor="#71717A"
         accessibilityLabel={t('profile.namePrompt')}
@@ -64,11 +69,12 @@ export function DisplayNameEditor({
         editable={!isSaving}
       />
       {hasError && <Text className="text-red-400 text-sm mt-2">{t('profile.saveFailed')}</Text>}
-      <View className="flex-row items-center justify-end gap-5 mt-3">
+      <View className="flex-row items-center justify-end gap-2 mt-3">
         <TouchableOpacity
           onPress={onClose}
           disabled={isSaving}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          className="min-h-[48px] px-4 justify-center"
         >
           <Text className="text-textMuted text-sm font-medium">
             {initialValue ? t('common.cancel') : t('profile.later')}
@@ -78,7 +84,9 @@ export function DisplayNameEditor({
           onPress={handleSave}
           disabled={!canSave}
           accessibilityRole="button"
-          className={`bg-primary rounded-full h-10 px-5 items-center justify-center ${
+          accessibilityLabel={t('profile.save')}
+          accessibilityState={{ busy: isSaving }}
+          className={`bg-primary rounded-full min-h-[48px] px-6 items-center justify-center ${
             canSave || isSaving ? '' : 'opacity-50'
           }`}
         >

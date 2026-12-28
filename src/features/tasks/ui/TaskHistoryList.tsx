@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCaps } from '../../../lib/i18n/caps';
 import { CheckCircle2, ChevronRight, ListChecks } from 'lucide-react-native';
@@ -93,7 +93,7 @@ type TaskHistoryListProps = {
   hasMore: boolean;
   onOpen: (item: TaskBreakdown) => void;
   onDelete: (item: TaskBreakdown) => void;
-  onRetry: () => void;
+  onRetry: () => Promise<void>;
   onSeeAll: () => void;
 };
 
@@ -110,11 +110,38 @@ export function TaskHistoryList({
   const { t } = useTranslation();
   const caps = useCaps();
   const formatTime = useRelativeTime();
+  const [isRetrying, setRetrying] = useState(false);
+
+  const handleRetry = async () => {
+    setRetrying(true);
+    await onRetry();
+    setRetrying(false);
+  };
 
   // Without the backing table there is no history to show; the breakdown flow still works.
   if (status === 'unavailable') {
     return null;
   }
+
+  const renderRetry = (message: string) => (
+    <View className="flex-row items-center justify-between py-3" accessibilityLiveRegion="polite">
+      <Text className="text-textMuted text-sm flex-1 mr-3">{message}</Text>
+      <TouchableOpacity
+        onPress={() => void handleRetry()}
+        disabled={isRetrying}
+        hitSlop={16}
+        accessibilityRole="button"
+        accessibilityLabel={t('tasks.retry')}
+        accessibilityState={{ busy: isRetrying, disabled: isRetrying }}
+      >
+        {isRetrying ? (
+          <ActivityIndicator size="small" color="#A78BFA" />
+        ) : (
+          <Text className="text-primary text-sm font-semibold">{t('tasks.retry')}</Text>
+        )}
+      </TouchableOpacity>
+    </View>
+  );
 
   const renderBody = () => {
     if (items.length > 0) {
@@ -138,14 +165,7 @@ export function TaskHistoryList({
       );
     }
     if (status === 'error') {
-      return (
-        <View className="flex-row items-center justify-between py-3">
-          <Text className="text-textMuted text-sm">{t('tasks.syncError')}</Text>
-          <TouchableOpacity onPress={onRetry} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Text className="text-primary text-sm font-semibold">{t('tasks.retry')}</Text>
-          </TouchableOpacity>
-        </View>
-      );
+      return renderRetry(t('tasks.syncError'));
     }
     return (
       <EmptyState
@@ -158,23 +178,31 @@ export function TaskHistoryList({
   };
 
   return (
-    <View className="px-4 mt-7">
-      <View className="flex-row items-center justify-between mb-1">
-        <Text className="text-textMuted text-[11px] font-semibold tracking-widest">
-          {caps(t('tasks.recentTitle'))}
-        </Text>
+    <View className="px-4 mt-4">
+      <View className="flex-row items-center justify-between min-h-[48px]">
+        {/* Someone new has no recent plans, and that is not known until the list has loaded. */}
+        {status === 'loading' && items.length === 0 ? null : (
+          <Text
+            className="text-textMuted text-[11px] font-semibold tracking-widest shrink mr-3"
+            accessibilityRole="header"
+          >
+            {caps(t('tasks.recentTitle'))}
+          </Text>
+        )}
         {hasMore ? (
           <TouchableOpacity
             onPress={onSeeAll}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            hitSlop={{ left: 17, right: 17 }}
             accessibilityRole="link"
-            className="flex-row items-center"
+            className="flex-row items-center min-h-[48px]"
           >
             <Text className="text-primary text-xs font-semibold">{t('tasks.seeAll')}</Text>
             <ChevronRight size={14} color="#8B5CF6" strokeWidth={2.25} />
           </TouchableOpacity>
         ) : null}
       </View>
+      {/* The rows from the last good load stay, so what failed is said above them. */}
+      {status === 'error' && items.length > 0 ? renderRetry(t('tasks.refreshFailed')) : null}
       {renderBody()}
     </View>
   );

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,7 @@ export default function SoundsScreen() {
   const { t } = useTranslation();
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
@@ -43,7 +44,7 @@ export default function SoundsScreen() {
       >
         <SoundList />
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -60,8 +61,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },

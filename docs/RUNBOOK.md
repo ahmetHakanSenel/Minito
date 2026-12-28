@@ -8,10 +8,10 @@ stay valid as the schema changes.
 ## The request path, and where it can fail
 
 ```
-app ──► break-task ──► JWT check ──► moderation ∥ quota ──► model (≤ 2 calls) ──► reply
-                                          │         │              │                │
-                                     OpenAI mod.  Postgres    OpenAI / Gemini   telemetry row
-                                                                                (after reply)
+app ──► break-task ──► JWT check ──► quota ──► moderation ──► model (≤ 2 calls) ──► reply
+                                       │           │                │                │
+                                    Postgres   OpenAI mod.     OpenAI / Gemini   telemetry row
+                                                                                 (after reply)
 ```
 
 | Dependency | If it fails | What the user sees |
@@ -65,7 +65,7 @@ Every server log line is one JSON object with `level` and `event`. `break-task` 
 | `break_task.ai_attempt_failed` | warn | One provider call failed or timed out | Expected occasionally. A burst means the playbook [Provider outage](#provider-outage) |
 | `break_task.ai_budget_exhausted` | warn | No time left for another attempt | Same as above |
 | `break_task.ai_down` | warn | The provider never answered; the user got `503` | [Provider outage](#provider-outage) |
-| `break_task.rate_limited` | warn; error for `system` | A budget refused a request. `scope` is `account`, `device`, `network` or `system`; `limit` names it | [Quota pressure](#quota-pressure) |
+| `break_task.rate_limited` | warn; error for `system` | A budget refused a request. `scope` is `account`, `device`, `network` or `system`; `limit` names it. `refusedCheckHour` and `refusedCheckNetworkHour` mean that a request already refused was not moderated either | [Quota pressure](#quota-pressure) |
 | `break_task.quota_check_failed` | error | The quota check errored and the request was allowed | [Quota check failing](#quota-check-failing) |
 | `break_task.quota_refund_failed` | warn | A request produced no plan, and the person's allowance could not be given back | None, unless it repeats: then check the database |
 | `break_task.moderation_skipped` | warn | Moderation did not run (`reason`: `timeout`, `http_429`, ...) | [Moderation degraded](#moderation-degraded) |
@@ -159,9 +159,10 @@ To switch delivery off again, unset `ALERT_WEBHOOK_URL`. The schedule can stay i
    the provider is slow, `OpenAI API error: 5xx` means it is down, `401` means the key is wrong or
    has expired, `404` means the model was retired, and `429` means a limit or the credit ran out.
    A rejection that will not pass on its own is logged with `rejected: true`, at error level.
-2. Switch provider without a code change:
-   `npx supabase secrets set AI_PROVIDER=gemini`, then redeploy `break-task` so every isolate
-   picks it up. Moderation keeps running on the OpenAI key.
+2. Leave `AI_PROVIDER` on `openai`. The code can switch to Gemini by secret, but the consent text,
+   the privacy policy and the store forms name OpenAI only, so the switch would send what people
+   write to a company they did not agree to. Before it can be used, all of them have to name
+   Google, and people who already said yes have to be asked again.
 3. If the cause is a `429`, raise the account's limit. The retry policy deliberately does not
    retry a `429`.
 
@@ -265,6 +266,13 @@ A migration that removes something the running function still uses must ship in 
    per address, which a busy mobile network can reach.
 
 The app reads the setting from Auth, so the guest button appears by itself after step 4.
+
+**Usage events** go live in this order:
+
+1. Apply migration 020.
+2. Schedule `cleanup-usage-events` (below).
+3. Deploy `export-user-data`. Before step 1 it would read a table that does not exist, and every
+   export would fail.
 
 After a deploy:
 

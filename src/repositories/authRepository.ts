@@ -4,6 +4,7 @@ import {
   createRecoveryClient,
   getSupabase,
   isBackendConfigured,
+  savedSession,
 } from '../data/supabase/client';
 import { isGuestSignInEnabled } from '../data/auth/guestAuth';
 import { isAppleSignInAvailable, requestAppleCredential } from '../data/auth/appleAuth';
@@ -95,14 +96,39 @@ function auth() {
   }
 }
 
+// How long the app waits at launch for an old session to be renewed. Offline, Auth itself goes on
+// trying for the better part of a minute.
+const RENEWAL_WAIT_MS = 1500;
+
 function onSessionChange(listener: (session: Session | null) => void): () => void {
   if (!isBackendConfigured) {
     // Nothing to restore without a backend; report "signed out" so the app can finish booting.
     listener(null);
     return () => {};
   }
-  const { data } = auth().onAuthStateChange((_event, session) => listener(session));
-  return () => data.subscription.unsubscribe();
+  let isWaiting = true;
+  const tell = (session: Session | null) => {
+    isWaiting = false;
+    clearTimeout(timer);
+    listener(session);
+  };
+  // Being offline is not being signed out: plans and the planner are on the phone. Auth renews the
+  // session once it can, and says so if the server refuses.
+  const timer = setTimeout(() => {
+    const saved = savedSession();
+    if (isWaiting && saved) tell(saved);
+  }, RENEWAL_WAIT_MS);
+  const { data } = auth().onAuthStateChange((event, session) => {
+    if (event === 'INITIAL_SESSION' && !session) {
+      if (isWaiting) tell(savedSession());
+      return;
+    }
+    tell(session);
+  });
+  return () => {
+    clearTimeout(timer);
+    data.subscription.unsubscribe();
+  };
 }
 
 async function signInWithEmail(email: string, password: string): Promise<void> {

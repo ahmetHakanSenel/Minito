@@ -1,8 +1,17 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { haptics } from '../../lib/ui/haptics';
 import { SETTLE_SPRING } from '../../lib/ui/motion';
@@ -28,6 +37,8 @@ export type { DialogRequest } from './dialogQueue';
 type DialogApi = {
   /** A question. Resolves true when confirmed, false when cancelled or dismissed. */
   confirm: (request: DialogRequest & { cancelLabel?: string }) => Promise<boolean>;
+  /** The same, for when putting the question off is not an answer to it: null on the back button. */
+  ask: (request: DialogRequest & { cancelLabel?: string }) => Promise<boolean | null>;
   /** A statement. Resolves once it has been acknowledged. */
   alert: (request: Omit<DialogRequest, 'cancelLabel' | 'destructive'>) => Promise<void>;
 };
@@ -44,11 +55,12 @@ export function useDialog(): DialogApi {
 
 export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const [queue, setQueue] = useState<PendingDialog[]>([]);
   const nextId = useRef(0);
 
   const ask = useCallback((request: DialogRequest) => {
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean | null>((resolve) => {
       nextId.current += 1;
       setQueue((pending) => enqueue(pending, { ...request, id: nextId.current, resolve }));
     });
@@ -56,7 +68,8 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const api = useMemo<DialogApi>(
     () => ({
-      confirm: ask,
+      confirm: async (request) => (await ask(request)) === true,
+      ask,
       alert: async (request) => {
         await ask(request);
       },
@@ -64,8 +77,8 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [ask]
   );
 
-  const close = useCallback((confirmed: boolean) => {
-    setQueue((pending) => dismiss(pending, confirmed));
+  const close = useCallback((answer: boolean | null) => {
+    setQueue((pending) => dismiss(pending, answer));
   }, []);
 
   const open = current(queue);
@@ -80,14 +93,17 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         transparent
         animationType="none"
         statusBarTranslucent
-        // Android's back button answers the question the same way the cancel button does.
-        onRequestClose={() => close(false)}
+        // Android's back button. Only a caller of `ask` can tell it from the cancel button.
+        onRequestClose={() => close(null)}
       >
         {open ? (
           <Animated.View
             entering={FadeIn.duration(160)}
             exiting={FadeOut.duration(120)}
-            style={styles.overlay}
+            style={[
+              styles.overlay,
+              { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 },
+            ]}
           >
             <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
 
@@ -103,8 +119,12 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               accessibilityViewIsModal
               accessibilityRole="alert"
             >
-              <Text style={styles.title}>{open.title}</Text>
-              {open.message ? <Text style={styles.message}>{open.message}</Text> : null}
+              {/* At a large text size a long message is taller than the screen. It scrolls, so the
+                  buttons below it are always there to be pressed. */}
+              <ScrollView style={styles.words} bounces={false}>
+                <Text style={styles.title}>{open.title}</Text>
+                {open.message ? <Text style={styles.message}>{open.message}</Text> : null}
+              </ScrollView>
 
               <View style={styles.actions}>
                 {hasCancel ? (
@@ -164,6 +184,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 400,
+    flexShrink: 1,
     padding: 24,
     borderRadius: 24,
     backgroundColor: 'rgba(30, 30, 46, 0.98)',
@@ -180,6 +201,10 @@ const styles = StyleSheet.create({
       android: { elevation: 12 },
     }),
   },
+  words: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   title: {
     fontSize: 19,
     fontWeight: '700',
@@ -195,11 +220,14 @@ const styles = StyleSheet.create({
   actions: {
     marginTop: 24,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     alignItems: 'center',
     gap: 10,
   },
   cancel: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 14,
@@ -214,6 +242,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   confirmFill: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 12,
     paddingHorizontal: 22,
   },

@@ -1,3 +1,3 @@
-export { DashboardModal } from './DashboardModal';
+export { BehindDashboard, DashboardModal } from './DashboardModal';
 export type { MenuScreen } from './DashboardModal';
-export { SessionSetupModal } from './SessionSetupModal';
+export { BehindSessionSetup, SessionSetupModal } from './SessionSetupModal';

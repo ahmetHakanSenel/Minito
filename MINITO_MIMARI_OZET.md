@@ -160,6 +160,7 @@ Açılışta yapılanlar:
 
 - `initSentry()` çağrılır.
 - NativeWind'in `SafeAreaView` deprecation uyarısı `LogBox` ile susturulur.
+- Ekranlar `src/components/layout/SafeArea.tsx` kullanır. Yerel `SafeAreaView` Android'de üst boşluğu ara sıra uygulamıyor, başlık saatin altında kalıyordu.
 - `SplashScreen.preventAutoHideAsync()`: kayıtlı oturum geri yüklenene kadar splash ekranda kalır. Böylece auth koruması yanlış ekranı bir an bile göstermez.
 - Android'de navigasyon çubuğu `light` stiline alınır.
 - Haptics tercihi diskten okunup global anahtar ayarlanır. Okuma bitene kadar haptics açık kalır.
@@ -224,7 +225,7 @@ Böylece her re-render'da panel yeniden açılmaz.
 
 **Klavye yönetimi:**
 
-- `useKeepAboveKeyboard`, odaktaki alanı (isim editörü ya da görev girdisi) klavyenin üstünde tutacak kadar kaydırır.
+- `useKeepAboveKeyboard`, odaktaki alanı (isim editörü ya da görev girdisi) klavyenin üstünde tutacak kadar kaydırır; klavye açıkken içerik büyürse yeniden bakar.
 - Hangi alanın odakta olduğunu bir ref takip eder.
 
 **Kontrol Merkezi** (`DashboardModal`) gerçek bir `Modal` değil, ekran üstüne çizilen bir overlay:
@@ -232,7 +233,7 @@ Böylece her re-render'da panel yeniden açılmaz.
 - Android'de Modal ayrı bir pencere açar ve edge-to-edge düzende başlık saatin altına kayıyordu. Overlay seçimi bu yüzden.
 - Android geri tuşu paneli kapatır (`BackHandler`).
 - Kullanıcı kartı adı gösterir. E-posta isimden farklıysa onu da gösterir.
-- 2×2 kısayol: Planlayıcı, Odak Sesleri, İçgörüler, Ayarlar. Her biri önce gezinir, sonra paneli kapatır.
+- 2×2 kısayol: Planlayıcı, Odak sesleri, İçgörüler, Ayarlar. Her biri önce gezinir, sonra paneli kapatır.
 
 ### 5.2 Odak ekranı (`app/focus.tsx`)
 
@@ -280,8 +281,8 @@ Ayrıntılı veri mantığı §12'de. Bu bölüm UI mantığını anlatıyor.
 - **"Öneri" butonu:** başlık doluysa aktif, **"DEMO" rozetli**.
   - Başlıkta geçen anahtar kelimeye göre (tez, spor ya da dil) yerel listeden öneri getirir. Eşleşme yoksa varsayılan liste gelir.
   - Altında "Bu bir demodur" notu var.
-- **Öneri listesi:** dokunulan öneri alt görevlere eklenir. Zaten eklenmiş öneri tik ikonu ve üstü çizili gösterilir, dokunulamaz.
-- **Alt görev satırı:** gönderince klavye açık kalır, çünkü art arda ekleme normal kullanım. Yeni satır görünür olacak kadar kaydırılır. Her satırda bir çöp ikonu var.
+- **Öneri listesi:** dokunulan öneri adımlara eklenir. Zaten eklenmiş öneri tik ikonu ve üstü çizili gösterilir, dokunulamaz.
+- **Adım satırı:** gönderince klavye açık kalır, çünkü art arda ekleme normal kullanım. Yeni satır görünür olacak kadar kaydırılır. Her satırda bir çöp ikonu var.
 - **"Oluştur":** gradyan buton, başlık yoksa pasif. Modal kapanırken tüm form sıfırlanır.
 
 **ProjectCard:**
@@ -1110,7 +1111,7 @@ Not: `focus-sessions` ve `active-session` dosyaları hesaba bağlı değil. Ayn�
 
   Böylece handler'lar callback dizisi yerine düz tek satır okunur.
 - **Kuyruk:** aynı anda tek diyalog görünür. İkinci istek beklemeye alınır, öncekinin yerine geçmez. Her istek tam olarak bir kez cevaplanır, çünkü her birinin arkasında bekleyen bir promise var.
-- Android geri tuşu "iptal" ile aynı cevabı verir.
+- Android geri tuşu `confirm` için "iptal" ile aynı cevabı verir. `ask` ikisini ayırır (`null`): izin sorularında geri tuşu yanıt sayılmaz, sonra yeniden sorulur.
 - Yıkıcı aksiyonlarda onay butonu kırmızı gradyandır ve uyarı titreşimi verir.
 - Kuyruktaki sonraki diyalog yeni bir diyalog olarak animasyonla girer, metin okurun gözü önünde değişmez (`key = id`).
 
@@ -1141,7 +1142,8 @@ Tüm yan etkiler `BreakTaskDeps` üzerinden enjekte edilir. Sıralama kuralları
 4. Body                yalnız auth'tan sonra okunur;  > 16 KB → 413
                        zod: önce trim, sonra 1..1000 karakter;  request_id uuid?;  language tr|en?  → 400
 5. Hazırlık            boşluklar sıkıştırılır;  HMAC(görev), HMAC("ip:"+ip) paralel hesaplanır
-6. Moderasyon ∥ kota   paralel çalışır
+6. Kota, sonra moderasyon
+     hizmet verilecek her istek denetlenir;  reddedilen istek ayrı bir payla (hesap 20/sa, ağ 200/sa)
      kota sırası: önce kullanıcı (20/sa), SONRA IP (40/sa)
      → IP kovası yalnızca hizmet verilecek isteklerce harcanır
      kota hatası → fail-open + error log

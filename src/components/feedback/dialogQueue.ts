@@ -19,7 +19,8 @@ export type DialogRequest = {
 
 export type PendingDialog = DialogRequest & {
   id: number;
-  resolve: (confirmed: boolean) => void;
+  /** Null when it was put away without an answer. */
+  resolve: (answer: boolean | null) => void;
 };
 
 export function enqueue(queue: PendingDialog[], request: PendingDialog): PendingDialog[] {
@@ -27,9 +28,9 @@ export function enqueue(queue: PendingDialog[], request: PendingDialog): Pending
 }
 
 /** Answers the dialog on screen and hands back the queue with the next one at its head. */
-export function dismiss(queue: PendingDialog[], confirmed: boolean): PendingDialog[] {
+export function dismiss(queue: PendingDialog[], answer: boolean | null): PendingDialog[] {
   const [open, ...rest] = queue;
-  open?.resolve(confirmed);
+  open?.resolve(answer);
   return rest;
 }
 

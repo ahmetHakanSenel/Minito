@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 const VISIBILITY_MARGIN = 16;
+const SETTLE_MS = 300;
 
 /**
  * Scrolls just enough to keep `targetRef` above the keyboard. It re-checks on ScrollView
@@ -21,8 +22,9 @@ export function useKeepAboveKeyboard(
 ) {
   const scrollOffset = useRef(0);
   const keyboardTop = useRef<number | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const ensureTargetVisible = useCallback(() => {
+  const scrollToTarget = useCallback(() => {
     const top = keyboardTop.current;
     if (top === null) {
       return;
@@ -35,6 +37,14 @@ export function useKeepAboveKeyboard(
     });
   }, [scrollRef, targetRef]);
 
+  // Android scrolls to the focused field by itself while the viewport shrinks, and that can cut
+  // this scroll short with the button still covered. So it looks once more when all is still.
+  const ensureTargetVisible = useCallback(() => {
+    scrollToTarget();
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(scrollToTarget, SETTLE_MS);
+  }, [scrollToTarget]);
+
   useEffect(() => {
     const showSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
       keyboardTop.current = event.endCoordinates.screenY;
@@ -46,6 +56,7 @@ export function useKeepAboveKeyboard(
     return () => {
       showSubscription.remove();
       hideSubscription.remove();
+      if (settleTimer.current) clearTimeout(settleTimer.current);
     };
   }, [ensureTargetVisible]);
 
@@ -53,5 +64,6 @@ export function useKeepAboveKeyboard(
     scrollOffset.current = event.nativeEvent.contentOffset.y;
   }, []);
 
-  return { onScroll, onLayout: ensureTargetVisible };
+  // The content grows too: a longer text or an error above the button would push it back under.
+  return { onScroll, onLayout: ensureTargetVisible, onContentSizeChange: ensureTargetVisible };
 }

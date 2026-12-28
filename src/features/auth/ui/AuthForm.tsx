@@ -17,7 +17,9 @@ import {
   DISPLAY_NAME_MAX_LENGTH,
   type AuthErrorCode,
 } from '../../../repositories/authRepository';
-import { openSitePage, siteUrl } from '../../../lib/site/links';
+import { useOpenSitePage } from '../../../components/feedback/useOpenSitePage';
+import { siteUrl } from '../../../lib/site/links';
+import { useAnnounce } from '../../../lib/ui/useAnnounce';
 import { useKeepAboveKeyboard } from '../../../lib/ui/useKeepAboveKeyboard';
 import { isEmailAddress, isPasswordLongEnough } from '../credentials';
 import { INPUT_CLASS, PLACEHOLDER_COLOR } from './authStyles';
@@ -39,6 +41,7 @@ function Divider({ label }: { label: string }) {
 /** Shown once the website exists. Reading the policy is not a consent, so the text asks for none. */
 function LegalNote() {
   const { t, i18n } = useTranslation();
+  const openSitePage = useOpenSitePage();
   const terms = siteUrl('terms', i18n.language);
   const policy = siteUrl('privacy', i18n.language);
   if (!terms || !policy) return null;
@@ -53,9 +56,9 @@ function LegalNote() {
         ].map(({ url, label }) => (
           <TouchableOpacity
             key={url}
-            onPress={() => openSitePage(url)}
+            onPress={() => void openSitePage(url)}
             accessibilityRole="link"
-            className="px-3 py-3"
+            className="px-3 min-h-[48px] justify-center"
           >
             <Text className="text-textMain text-sm underline">{label}</Text>
           </TouchableOpacity>
@@ -73,13 +76,21 @@ type AuthFormProps = {
   purpose: 'enter' | 'upgrade';
   /** Called once an upgrade is complete. Entering needs none: the root guard swaps the screen. */
   onDone?: () => void;
+  /** An address typed before. Given, the form opens with it. */
+  initialEmail?: string;
   /** Called with the address typed so far. Without it the form offers no way to reset. */
   onForgotPassword?: (email: string) => void;
   /** What stands above the form. */
   children: React.ReactNode;
 };
 
-export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFormProps) {
+export function AuthForm({
+  purpose,
+  onDone,
+  initialEmail,
+  onForgotPassword,
+  children,
+}: AuthFormProps) {
   const { t } = useTranslation();
   const isUpgrade = purpose === 'upgrade';
   const {
@@ -96,7 +107,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
   } = useAuth();
   const [mode, setMode] = useState<Mode>(isUpgrade ? 'signUp' : 'signIn');
   const [displayName, setDisplayName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [errorCode, setErrorCode] = useState<LoginErrorCode | null>(null);
@@ -115,13 +126,18 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
   const offersGuest = !isUpgrade && providers.guest;
   // Starting needs one button. The form is for those who already have an account, and for the case
   // where starting without one did not work: what went wrong is said inside it.
-  const [wantsAccount, setWantsAccount] = useState(false);
+  const [wantsAccount, setWantsAccount] = useState(initialEmail !== undefined);
+  // Whether guests are let in is only known once the server answers. A form someone has started on
+  // by then stays open.
+  const keepFormOpen = () => setWantsAccount(true);
   const isFormOpen = !offersGuest || wantsAccount || errorCode !== null || !isBackendAvailable;
 
   // `task` resolves to false when there is still something left for the person to do.
   const run = async (action: PendingAction, task: () => Promise<void | false>) => {
     setErrorCode(null);
     setNotice(null);
+    // The error may be all that holds the form open, and it has just been cleared.
+    if (action !== 'guest') keepFormOpen();
     setPending(action);
     try {
       const finished = (await task()) !== false;
@@ -174,12 +190,21 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
 
   const toggleMode = () => {
     haptics.selection();
+    keepFormOpen();
     setMode((current) => (current === 'signIn' ? 'signUp' : 'signIn'));
     setErrorCode(null);
     setNotice(null);
   };
 
   const hasSocialProviders = providers.google || providers.apple;
+
+  const errorMessage =
+    errorCode === null
+      ? null
+      : isUpgrade && errorCode === 'user_already_exists'
+        ? t('account.alreadyExists')
+        : t(`login.errors.${errorCode}`);
+  useAnnounce(errorMessage ?? notice);
 
   // Android too: edge to edge, the window keeps its size and the keyboard is drawn over the form.
   return (
@@ -188,6 +213,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
         ref={scrollRef}
         onScroll={keyboardScroll.onScroll}
         onLayout={keyboardScroll.onLayout}
+        onContentSizeChange={keyboardScroll.onContentSizeChange}
         scrollEventThrottle={16}
         contentContainerStyle={{
           flexGrow: 1,
@@ -205,6 +231,8 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               onPress={() => run('guest', signInAsGuest)}
               disabled={isDisabled}
               accessibilityRole="button"
+              accessibilityLabel={t('login.guest')}
+              accessibilityState={{ busy: pending === 'guest' }}
               className={`bg-primary rounded-xl h-14 items-center justify-center ${isDisabled ? 'opacity-60' : ''}`}
             >
               {pending === 'guest' ? (
@@ -224,7 +252,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
                 }}
                 disabled={isBusy}
                 accessibilityRole="button"
-                className="mt-6 min-h-[44px] items-center justify-center"
+                className="mt-6 min-h-[48px] items-center justify-center"
               >
                 <Text className="text-textMain text-base font-medium">
                   {t('login.haveAccount')}
@@ -254,13 +282,9 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               </View>
             )}
 
-            {errorCode && (
+            {errorMessage && (
               <View className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 mb-4">
-                <Text className="text-red-400 text-center text-sm">
-                  {isUpgrade && errorCode === 'user_already_exists'
-                    ? t('account.alreadyExists')
-                    : t(`login.errors.${errorCode}`)}
-                </Text>
+                <Text className="text-red-400 text-center text-sm">{errorMessage}</Text>
               </View>
             )}
 
@@ -272,6 +296,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
                 accessibilityLabel={t('login.namePlaceholder')}
                 value={displayName}
                 onChangeText={setDisplayName}
+                onFocus={keepFormOpen}
                 maxLength={DISPLAY_NAME_MAX_LENGTH}
                 autoCapitalize="words"
                 autoComplete="name"
@@ -290,6 +315,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               accessibilityLabel={t('login.emailPlaceholder')}
               value={email}
               onChangeText={setEmail}
+              onFocus={keepFormOpen}
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="email"
@@ -308,6 +334,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               accessibilityLabel={t('login.passwordPlaceholder')}
               value={password}
               onChangeText={setPassword}
+              onFocus={keepFormOpen}
               secureTextEntry
               autoCapitalize="none"
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
@@ -321,6 +348,8 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               onPress={handleSubmit}
               disabled={isDisabled}
               accessibilityRole="button"
+              accessibilityLabel={isSignUp ? t('login.signUp') : t('login.signIn')}
+              accessibilityState={{ busy: pending === 'email' }}
               className={`${offersGuest ? 'bg-white/10 border border-white/20' : 'bg-primary'} rounded-xl h-14 items-center justify-center ${isDisabled ? 'opacity-60' : ''}`}
             >
               {pending === 'email' ? (
@@ -339,7 +368,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
                   onForgotPassword(email.trim());
                 }}
                 disabled={isDisabled}
-                className="mt-2 min-h-[44px] items-center justify-center"
+                className="mt-2 min-h-[48px] items-center justify-center"
                 accessibilityRole="button"
               >
                 <Text className="text-textMain text-sm">{t('login.forgotPassword')}</Text>
@@ -350,7 +379,7 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
               <TouchableOpacity
                 onPress={toggleMode}
                 disabled={isBusy}
-                className="mt-4 py-1"
+                className="mt-2 min-h-[48px] justify-center"
                 accessibilityRole="button"
               >
                 <Text className="text-textMuted text-center text-sm">
@@ -370,6 +399,8 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
                 onPress={() => run('google', isUpgrade ? linkGoogle : signInWithGoogle)}
                 disabled={isDisabled}
                 accessibilityRole="button"
+                accessibilityLabel={t('login.continueWithGoogle')}
+                accessibilityState={{ busy: pending === 'google' }}
                 className={`bg-white/10 border border-white/20 rounded-xl h-14 items-center justify-center mb-3 ${
                   isDisabled ? 'opacity-60' : ''
                 }`}
@@ -396,6 +427,10 @@ export function AuthForm({ purpose, onDone, onForgotPassword, children }: AuthFo
                   }
                 }}
               />
+            )}
+            {/* Apple's own button cannot show that anything is happening. */}
+            {pending === 'apple' && (
+              <ActivityIndicator size="small" color="#E5E5E5" style={{ marginTop: 16 }} />
             )}
           </>
         )}

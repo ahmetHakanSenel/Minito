@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Animated, { ZoomIn, FadeIn } from 'react-native-reanimated';
@@ -35,7 +35,7 @@ export default function SuccessScreen() {
   };
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={{ flex: 1, backgroundColor: 'transparent', zIndex: 10 }}
       edges={['top', 'bottom']}
     >
@@ -45,10 +45,12 @@ export default function SuccessScreen() {
         contentContainerStyle={{
           flexGrow: 1,
           justifyContent: 'center',
-          paddingVertical: 40,
+          paddingTop: 40,
+          // The sound button can be scrolled clear of.
+          paddingBottom: 80,
         }}
       >
-        <View className="flex-1 justify-center items-center px-6">
+        <View className="items-center px-6">
           {/* The mark arrives first; the rest follows quickly, so the way on is never kept waiting */}
           <AnimatedView
             entering={ZoomIn.springify().damping(12).mass(0.8).stiffness(150)}
@@ -61,6 +63,7 @@ export default function SuccessScreen() {
           <AnimatedText
             entering={FadeIn.delay(60).duration(220)}
             className="text-textMain text-3xl font-bold text-center mb-4"
+            accessibilityRole="header"
           >
             {line}
           </AnimatedText>
@@ -89,6 +92,6 @@ export default function SuccessScreen() {
           <BreakdownFeedback requestId={params.requestId} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

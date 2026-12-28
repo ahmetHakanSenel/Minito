@@ -7,6 +7,7 @@ import Animated, {
   LinearTransition,
   useSharedValue,
   useAnimatedStyle,
+  useReducedMotion,
   withSpring,
   withTiming,
   Easing,
@@ -23,7 +24,6 @@ import { PRESS_SPRING } from '../../lib/ui/motion';
 import { sessionSetup } from '../../lib/ui/sessionSetup';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 // ============================================================================
 // ANIMATED PROGRESS BAR COMPONENT
@@ -84,20 +84,15 @@ const TaskItem: React.FC<TaskItemProps> = ({
     onStartFocus(task);
   }, [task, onStartFocus]);
 
-  const handleToggle = useCallback(() => {
-    haptics.tap();
-    onToggle();
-  }, [onToggle]);
-
   // Silent Focus: Next step is fully visible, others are muted
   const itemOpacity = isNextStep && !task.isCompleted ? 1 : 0.6;
 
   return (
     <View style={[styles.taskItem, { opacity: itemOpacity }]}>
       <TouchableOpacity
-        onPress={handleToggle}
+        onPress={onToggle}
         style={styles.taskCheckbox}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ left: 16 }}
         accessibilityRole="checkbox"
         accessibilityLabel={task.title}
         accessibilityState={{ checked: task.isCompleted }}
@@ -187,16 +182,21 @@ const NextStepPreview: React.FC<NextStepPreviewProps> = ({ task, onStartFocus })
 // ADD TASK ROW
 // ============================================================================
 
-const AddTaskRow: React.FC<{ onAdd: (title: string) => void }> = ({ onAdd }) => {
+interface AddTaskRowProps {
+  title: string;
+  onChangeTitle: (title: string) => void;
+  onAdd: (title: string) => void;
+}
+
+const AddTaskRow: React.FC<AddTaskRowProps> = ({ title, onChangeTitle, onAdd }) => {
   const { t } = useTranslation();
-  const [title, setTitle] = useState('');
   const canAdd = title.trim().length > 0;
 
   const submit = () => {
     if (!canAdd) return;
     haptics.tap();
     onAdd(title);
-    setTitle('');
+    onChangeTitle('');
   };
 
   return (
@@ -204,7 +204,7 @@ const AddTaskRow: React.FC<{ onAdd: (title: string) => void }> = ({ onAdd }) => 
       <TextInput
         style={styles.addTaskInput}
         value={title}
-        onChangeText={setTitle}
+        onChangeText={onChangeTitle}
         placeholder={t('planner.subtaskPlaceholder')}
         placeholderTextColor="rgba(255,255,255,0.4)"
         accessibilityLabel={t('planner.addSubtask')}
@@ -242,6 +242,8 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
   const { t } = useTranslation();
   const dialog = useDialog();
   const { addTask, toggleTask, getNextStep, deleteProject } = useProjects();
+  // Held here, not in the row: closing the card takes the row away, not what was typed in it.
+  const [draftTask, setDraftTask] = useState('');
   const scale = useSharedValue(1);
   const chevronRotation = useSharedValue(0);
 
@@ -296,6 +298,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
   // ANIMATIONS
   // ========================================================================
 
+  const reducedMotion = useReducedMotion();
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
@@ -316,40 +319,47 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
   return (
     <AnimatedView
       entering={FadeIn.duration(200)}
-      layout={LinearTransition.duration(200)}
+      // With reduced motion Reanimated skips the transition and the new size along with it: the open
+      // card kept its closed height, and the next one was drawn over it.
+      layout={reducedMotion ? undefined : LinearTransition.duration(200)}
       style={styles.item}
     >
       {/* Project Card */}
-      <AnimatedTouchableOpacity
-        style={[styles.projectCard, cardAnimatedStyle]}
-        onPress={handlePress}
-        onLongPress={() => void handleLongPress()}
-        accessibilityRole="button"
-        accessibilityLabel={project.title}
-        accessibilityState={{ expanded: isExpanded }}
-        accessibilityHint={t('planner.deleteHint')}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={1}
-      >
-        {/* Header */}
-        <View style={styles.cardHeader}>
-          <View style={styles.cardTitleRow}>
-            <View style={[styles.colorIndicator, { backgroundColor: project.color }]} />
-            <Text style={styles.projectTitle} numberOfLines={2} ellipsizeMode="tail">
-              {project.title}
+      <AnimatedView style={[styles.projectCard, cardAnimatedStyle]}>
+        {/* Only the top opens and closes the card. As one button around everything, it closed on
+            any tap that missed a control inside, and hid those controls from VoiceOver. */}
+        <TouchableOpacity
+          style={styles.cardTop}
+          onPress={handlePress}
+          onLongPress={() => void handleLongPress()}
+          accessibilityRole="button"
+          accessibilityLabel={`${project.title}, ${project.progress}%`}
+          accessibilityState={{ expanded: isExpanded }}
+          accessibilityHint={t('planner.deleteHint')}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          activeOpacity={1}
+        >
+          <View style={styles.cardHeader}>
+            <View style={styles.cardTitleRow}>
+              <View style={[styles.colorIndicator, { backgroundColor: project.color }]} />
+              <Text style={styles.projectTitle} numberOfLines={2} ellipsizeMode="tail">
+                {project.title}
+              </Text>
+            </View>
+            <Animated.View style={chevronAnimatedStyle}>
+              <ChevronDown size={20} color="rgba(255,255,255,0.5)" />
+            </Animated.View>
+          </View>
+
+          {/* Progress Bar - Animated */}
+          <View style={styles.progressContainer}>
+            <AnimatedProgressBar progress={project.progress} color={project.color} />
+            <Text style={styles.progressText} numberOfLines={1}>
+              {project.progress}%
             </Text>
           </View>
-          <Animated.View style={chevronAnimatedStyle}>
-            <ChevronDown size={20} color="rgba(255,255,255,0.5)" />
-          </Animated.View>
-        </View>
-
-        {/* Progress Bar - Animated */}
-        <View style={styles.progressContainer}>
-          <AnimatedProgressBar progress={project.progress} color={project.color} />
-          <Text style={styles.progressText}>{project.progress}%</Text>
-        </View>
+        </TouchableOpacity>
 
         {/* Next Step (Collapsed) or All Tasks (Expanded) */}
         {!isExpanded && nextStep && (
@@ -376,7 +386,11 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
               />
             ))}
 
-            <AddTaskRow onAdd={(title) => addTask(project.id, title)} />
+            <AddTaskRow
+              title={draftTask}
+              onChangeTitle={setDraftTask}
+              onAdd={(title) => addTask(project.id, title)}
+            />
 
             {/* Due Date in expanded view */}
             {formattedDueDate && (
@@ -385,20 +399,19 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, isExpanded, o
               </Text>
             )}
 
-            {/* Long-pressing the card deletes it too, but nothing on screen said so. */}
+            {/* Long-pressing the top of the card deletes it too, but nothing on screen said so. */}
             <TouchableOpacity
               style={styles.deleteButton}
               onPress={() => void handleLongPress()}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
-              accessibilityLabel={t('planner.deleteTitle')}
             >
-              <Trash2 size={14} color="rgba(255,255,255,0.35)" strokeWidth={2} />
-              <Text style={styles.deleteButtonText}>{t('common.delete')}</Text>
+              <Trash2 size={14} color="rgba(255,255,255,0.6)" strokeWidth={2} />
+              <Text style={styles.deleteButtonText}>{t('planner.delete')}</Text>
             </TouchableOpacity>
           </AnimatedView>
         )}
-      </AnimatedTouchableOpacity>
+      </AnimatedView>
     </AnimatedView>
   );
 };
@@ -417,6 +430,13 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  // Reaches the card's edges, over its padding, so there is no dead rim around the title.
+  cardTop: {
+    marginTop: -16,
+    marginHorizontal: -16,
+    paddingTop: 16,
+    paddingHorizontal: 16,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -463,7 +483,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.6)',
-    width: 36,
+    minWidth: 36,
     textAlign: 'right',
   },
   nextStepContainer: {
@@ -511,18 +531,24 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.5)',
-    marginBottom: 10,
+    marginBottom: 2,
   },
   taskItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
   },
+  // With the card's padding beside it, 48 across as well.
   taskCheckbox: {
-    marginRight: 10,
+    width: 32,
+    height: 48,
+    justifyContent: 'center',
   },
+  // The title starts a session, so the whole height of the row belongs to it.
   taskTextContainer: {
     flex: 1,
+    minHeight: 48,
+    paddingVertical: 6,
+    justifyContent: 'center',
   },
   taskText: {
     fontSize: 14,
@@ -551,10 +577,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginTop: 6,
   },
   addTaskInput: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     paddingVertical: 10,
     paddingHorizontal: 12,
     fontSize: 14,
@@ -565,8 +592,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   addTaskButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
@@ -579,6 +606,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
+    minHeight: 36,
     marginTop: 14,
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -588,6 +616,6 @@ const styles = StyleSheet.create({
   deleteButtonText: {
     fontSize: 12,
     fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.35)',
+    color: 'rgba(255, 255, 255, 0.6)',
   },
 });

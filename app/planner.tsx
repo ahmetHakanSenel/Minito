@@ -8,10 +8,12 @@ import {
   StatusBar,
   TextInput,
   Modal,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -22,12 +24,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useProjects } from '../src/context/ProjectContext';
 import { TITLE_LIMITS } from '../src/features/planner/model';
 import { ProjectCard } from '../src/components/planner/ProjectCard';
-import { SessionSetupModal } from '../src/modals';
+import { BehindSessionSetup, SessionSetupModal } from '../src/modals';
 import { EmptyState } from '../src/components/feedback/EmptyState';
 import { suggestSubtasks } from '../src/features/planner/suggestSubtasks';
 import { saveAiConsent } from '../src/lib/storage/aiConsentStore';
 import { haptics } from '../src/lib/ui/haptics';
 import { goBack } from '../src/lib/ui/navigation';
+import { useAnnounce } from '../src/lib/ui/useAnnounce';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
 
@@ -86,6 +89,13 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
   // A counter, not a timestamp: two subtasks added in the same millisecond would share a key,
   // and React would then reuse one row's state for the other.
   const lastTaskId = useRef(0);
+  const newTaskRef = useRef<TextInput>(null);
+
+  useAnnounce(
+    isAskingConsent ? t('aiConsent.message') : suggestionProblem ? t(suggestionProblem) : null
+  );
+  // They appear below the button that asked for them, out of sight and hearing.
+  useAnnounce(suggestedTasks.length > 0 ? t('planner.suggestionsTitle') : null);
 
   const nextTaskId = () => {
     lastTaskId.current += 1;
@@ -98,17 +108,22 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
   };
 
+  // What was typed stays for the next time the sheet opens: a back press is easily a mistake, and
+  // the suggestions in it cost one of the day's plans.
   const handleClose = () => {
-    setTitle('');
-    setSelectedColor(PROJECT_COLORS[0]);
     suggestionRequest.current += 1;
     setIsGenerating(false);
     setSuggestionProblem(null);
     setIsAskingConsent(false);
+    onClose();
+  };
+
+  const startOver = () => {
+    setTitle('');
+    setSelectedColor(PROJECT_COLORS[0]);
     setSuggestedTasks([]);
     setManualTasks([]);
     setNewTaskText('');
-    onClose();
   };
 
   const handleAdd = () => {
@@ -117,8 +132,10 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
       onAdd(
         title.trim(),
         selectedColor,
-        manualTasks.map((task) => task.title)
+        // A subtask still in the box counts: nobody means to leave behind what they just typed.
+        [...manualTasks.map((task) => task.title), newTaskText.trim()].filter(Boolean)
       );
+      startOver();
       handleClose();
     }
   };
@@ -146,6 +163,8 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
 
   const handleSuggestSubtasks = async () => {
     if (!title.trim()) return;
+    // The suggestions come below this button, which is where the keyboard would cover them.
+    Keyboard.dismiss();
     suggestionRequest.current += 1;
     const request = suggestionRequest.current;
     setIsGenerating(true);
@@ -160,6 +179,7 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
       return;
     }
     if (result.status === 'crisis') {
+      startOver();
       handleClose();
       onCrisis();
       return;
@@ -175,8 +195,10 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
   const handleConsent = async (isAllowed: boolean) => {
     haptics.tap();
     setIsAskingConsent(false);
-    await saveAiConsent(isAllowed ? 'granted' : 'declined');
-    if (isAllowed) await handleSuggestSubtasks();
+    // "Not now" is not a no. Saved as one, it would also end the question on the home screen.
+    if (!isAllowed) return;
+    await saveAiConsent('granted');
+    await handleSuggestSubtasks();
   };
 
   return (
@@ -198,7 +220,9 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
         >
           {/* Header: pinned, so the way out never scrolls off the screen. */}
           <View style={modalStyles.header}>
-            <Text style={modalStyles.title}>{t('planner.newProject')}</Text>
+            <Text style={modalStyles.title} accessibilityRole="header">
+              {t('planner.newProject')}
+            </Text>
             <TouchableOpacity
               onPress={handleClose}
               style={modalStyles.closeButton}
@@ -228,11 +252,14 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
                 value={title}
                 onChangeText={setTitle}
                 placeholder={t('planner.projectNamePlaceholder')}
+                accessibilityLabel={t('planner.projectName')}
                 placeholderTextColor="rgba(255,255,255,0.3)"
                 // The ceiling the planner model already enforces, so nothing the person types
                 // is silently cut off after the fact.
                 maxLength={TITLE_LIMITS.project}
                 returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => newTaskRef.current?.focus()}
               />
             </View>
 
@@ -251,6 +278,8 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
                       haptics.selection();
                       setSelectedColor(color);
                     }}
+                    // The ring stays this size so that six of them fit a narrow phone.
+                    hitSlop={3}
                     accessibilityRole="radio"
                     accessibilityLabel={t(PROJECT_COLOR_NAMES[color])}
                     accessibilityState={{ selected: selectedColor === color }}
@@ -266,6 +295,8 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
               onPress={handleSuggestSubtasks}
               disabled={!title.trim() || isGenerating}
               accessibilityRole="button"
+              // Without a label Android goes on calling it "busy" after it is done.
+              accessibilityLabel={isGenerating ? t('planner.suggesting') : t('planner.suggest')}
               accessibilityState={{ disabled: !title.trim() || isGenerating, busy: isGenerating }}
             >
               <ListPlus size={18} color="#FFFFFF" strokeWidth={2} />
@@ -273,7 +304,7 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
                 {isGenerating ? t('planner.suggesting') : t('planner.suggest')}
               </Text>
             </TouchableOpacity>
-            <Text style={modalStyles.suggestNote} accessibilityLiveRegion="polite">
+            <Text style={modalStyles.suggestNote}>
               {isAskingConsent
                 ? t('aiConsent.message')
                 : t(suggestionProblem ?? 'planner.suggestNote')}
@@ -342,10 +373,12 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
               <Text style={modalStyles.label}>{caps(t('planner.subtasks'))}</Text>
               <View style={modalStyles.manualTaskInputRow}>
                 <TextInput
+                  ref={newTaskRef}
                   style={modalStyles.manualTaskInput}
                   value={newTaskText}
                   onChangeText={setNewTaskText}
                   placeholder={t('planner.subtaskPlaceholder')}
+                  accessibilityLabel={t('planner.addSubtask')}
                   placeholderTextColor="rgba(255,255,255,0.3)"
                   onSubmitEditing={handleAddManualTask}
                   // Stays open for the next one: adding several subtasks in a row is the
@@ -377,7 +410,7 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ visible, onClose, onA
                       <Text style={modalStyles.manualTaskText}>{task.title}</Text>
                       <TouchableOpacity
                         onPress={() => handleRemoveManualTask(task.id)}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        hitSlop={16}
                         accessibilityRole="button"
                         accessibilityLabel={t('planner.removeSubtask', { title: task.title })}
                       >
@@ -524,7 +557,7 @@ const modalStyles = StyleSheet.create({
     marginBottom: 16,
   },
   consentButton: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 20,
     borderRadius: 12,
@@ -563,6 +596,7 @@ const modalStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minHeight: 48,
     paddingVertical: 8,
     paddingHorizontal: 10,
     backgroundColor: 'rgba(139, 92, 246, 0.1)',
@@ -593,6 +627,7 @@ const modalStyles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 12,
+    minHeight: 48,
     padding: 12,
     fontSize: 14,
     color: '#FFFFFF',
@@ -600,8 +635,8 @@ const modalStyles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   manualTaskAddButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 12,
     backgroundColor: 'rgba(139, 92, 246, 0.15)',
     justifyContent: 'center',
@@ -618,6 +653,7 @@ const modalStyles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 10,
+    minHeight: 48,
     paddingVertical: 10,
     paddingHorizontal: 12,
     marginBottom: 6,
@@ -655,7 +691,7 @@ export default function PlannerScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const caps = useCaps();
-  const { projects, addProject } = useProjects();
+  const { projects, isAwaitingFirstSync, addProject } = useProjects();
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   // The setup sheet is heavy, so it is built once the planner itself is on screen and still.
@@ -708,91 +744,112 @@ export default function PlannerScreen() {
       accessibilityRole="button"
       accessibilityLabel={t('planner.newProject')}
     >
-      <Plus size={18} color="#71717a" strokeWidth={2} />
+      <Plus size={18} color="#A1A1AA" strokeWidth={2} />
       <Text style={styles.dockedAddText}>{t('planner.newProject')}</Text>
     </TouchableOpacity>
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={handleBack}
-          style={styles.backButton}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('planner.title')}</Text>
-        {/* Removed header add button - using bottom bar instead */}
-        <View style={styles.headerSpacer} />
-      </View>
+      <BehindSessionSetup>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={handleBack}
+            style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+          >
+            <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle} accessibilityRole="header">
+            {t('planner.title')}
+          </Text>
+          {/* Removed header add button - using bottom bar instead */}
+          <View style={styles.headerSpacer} />
+        </View>
 
-      {/* Timeline. Padded for the keyboard, which would otherwise cover a card's add-task field. */}
-      <KeyboardAvoidingView style={styles.scrollView} behavior="padding">
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          // So the add button works on the first tap while the keyboard is open.
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Section Title */}
-          <Text style={styles.sectionTitle}>{caps(t('planner.activeProjects'))}</Text>
+        {/* Timeline. Padded for the keyboard, which would otherwise cover a card's add-task field. */}
+        <KeyboardAvoidingView style={styles.scrollView} behavior="padding">
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            // So the add button works on the first tap while the keyboard is open.
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Section Title */}
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {caps(t('planner.activeProjects'))}
+            </Text>
 
-          {/* Empty State */}
-          {sortedProjects.length === 0 && (
-            <EmptyState
-              icon={ListChecks}
-              title={t('planner.emptyTitle')}
-              description={t('planner.emptyText')}
-              action={{ label: t('planner.emptyAction'), onPress: () => setShowAddModal(true) }}
-            />
-          )}
-
-          {/* Timeline View */}
-          <View>
-            {sortedProjects.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                isExpanded={expandedProject === project.id}
-                onToggle={() => handleToggleProject(project.id)}
+            {/* Empty State */}
+            {sortedProjects.length === 0 && (
+              <EmptyState
+                icon={ListChecks}
+                title={t(isAwaitingFirstSync ? 'planner.unsyncedTitle' : 'planner.emptyTitle')}
+                description={t(isAwaitingFirstSync ? 'planner.unsyncedText' : 'planner.emptyText')}
+                action={{ label: t('planner.emptyAction'), onPress: () => setShowAddModal(true) }}
               />
-            ))}
+            )}
+
+            {/* Timeline View */}
+            <View>
+              {sortedProjects.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  isExpanded={expandedProject === project.id}
+                  onToggle={() => handleToggleProject(project.id)}
+                />
+              ))}
+            </View>
+
+            {/* Room for the docked bar, and for the sound button above it: the last card can be
+                scrolled clear of both. */}
+            <View style={{ height: 140 + insets.bottom }} />
+          </ScrollView>
+        </KeyboardAvoidingView>
+
+        {/* Add Project Modal */}
+        <AddProjectModal
+          visible={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          onAdd={handleAddProject}
+          onCrisis={() => router.push('/panic')}
+        />
+
+        {/* Docked clear of the system gesture area. An empty planner has the button in its middle. */}
+        {sortedProjects.length > 0 ? (
+          <View style={styles.dockedBottomBar}>
+            {Platform.OS === 'ios' ? (
+              <BlurView
+                intensity={80}
+                tint="dark"
+                style={[styles.bottomBarSurface, { paddingBottom: insets.bottom }]}
+              >
+                {addButton}
+              </BlurView>
+            ) : (
+              // Android's blur is costly and uneven across versions; a flat surface reads the same.
+              <View
+                style={[
+                  styles.bottomBarSurface,
+                  styles.androidBottomBar,
+                  { paddingBottom: insets.bottom },
+                ]}
+              >
+                {addButton}
+              </View>
+            )}
           </View>
-
-          {/* Bottom padding for the docked bar and device gesture area */}
-          <View style={{ height: 80 + insets.bottom }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* Add Project Modal */}
-      <AddProjectModal
-        visible={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        onAdd={handleAddProject}
-        onCrisis={() => router.push('/panic')}
-      />
-
-      {/* The one way to add a project, docked clear of the system gesture area. */}
-      <View style={[styles.dockedBottomBar, { paddingBottom: insets.bottom }]}>
-        {Platform.OS === 'ios' ? (
-          <BlurView intensity={80} tint="dark" style={styles.bottomBarSurface}>
-            {addButton}
-          </BlurView>
-        ) : (
-          // Android's blur is costly and uneven across versions; a flat surface reads the same.
-          <View style={[styles.bottomBarSurface, styles.androidBottomBar]}>{addButton}</View>
-        )}
-      </View>
+        ) : null}
+      </BehindSessionSetup>
 
       {isSheetBuilt ? <SessionSetupModal /> : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -809,8 +866,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -820,8 +877,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   headerSpacer: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
   },
   scrollView: {
     flex: 1,
@@ -848,8 +905,9 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
+  // Covers the system's strip as well, or the cards would show again below the bar.
   bottomBarSurface: {
-    height: 60,
+    minHeight: 60,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -861,13 +919,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
+    minHeight: 48,
     paddingHorizontal: 24,
   },
   dockedAddText: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#71717a', // Muted zinc tone
+    color: '#A1A1AA',
     letterSpacing: 0.3,
   },
 });

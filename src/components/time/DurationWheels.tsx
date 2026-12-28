@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import WheelPicker from '@quidone/react-native-wheel-picker';
 import { useTranslation } from 'react-i18next';
 import { joinDuration, splitDuration, type DurationParts } from '../../lib/time/duration';
@@ -10,6 +10,8 @@ const VISIBLE_ROWS = 5;
 // A fast flick crosses rows quicker than the motor can click. The cap keeps the ticks distinct:
 // see the note in lib/ui/haptics on why Android's pulse needs this much room.
 const TICK_MIN_INTERVAL_MS = 90;
+// Below this width three wheels and their units no longer fit side by side at full size.
+const NARROW_SCREEN = 360;
 
 type Field = keyof DurationParts;
 
@@ -38,6 +40,7 @@ type DurationWheelsProps = {
 export function DurationWheels({ value, onChange, onTurning, maxHours }: DurationWheelsProps) {
   const { t } = useTranslation();
   const parts = splitDuration(value);
+  const isNarrow = useWindowDimensions().width < NARROW_SCREEN && maxHours !== undefined;
 
   // Two wheels can stop in the same moment; each has to add to the other's latest value.
   const latestRef = useRef(value);
@@ -72,7 +75,7 @@ export function DurationWheels({ value, onChange, onTurning, maxHours }: Duratio
     [merge, onChange]
   );
 
-  const shared = { onTurning: handleTurning, onSettled: handleSettled };
+  const shared = { onTurning: handleTurning, onSettled: handleSettled, isNarrow };
 
   return (
     <View
@@ -81,7 +84,9 @@ export function DurationWheels({ value, onChange, onTurning, maxHours }: Duratio
         isByHandRef.current = true;
       }}
     >
-      <View pointerEvents="none" style={styles.window} />
+      <View pointerEvents="none" style={styles.windowFrame}>
+        <View style={styles.window} />
+      </View>
       {maxHours !== undefined ? (
         <>
           <Wheel
@@ -91,7 +96,7 @@ export function DurationWheels({ value, onChange, onTurning, maxHours }: Duratio
             value={Math.min(parts.hours, maxHours)}
             label={t('wheel.hours')}
           />
-          <Unit label={t('wheel.hoursShort')} />
+          <Unit label={t('wheel.hoursShort')} isNarrow={isNarrow} />
         </>
       ) : null}
       <Wheel
@@ -101,7 +106,7 @@ export function DurationWheels({ value, onChange, onTurning, maxHours }: Duratio
         value={parts.minutes}
         label={t('wheel.minutes')}
       />
-      <Unit label={t('wheel.minutesShort')} />
+      <Unit label={t('wheel.minutesShort')} isNarrow={isNarrow} />
       <Wheel
         {...shared}
         field="seconds"
@@ -109,7 +114,7 @@ export function DurationWheels({ value, onChange, onTurning, maxHours }: Duratio
         value={parts.seconds}
         label={t('wheel.seconds')}
       />
-      <Unit label={t('wheel.secondsShort')} />
+      <Unit label={t('wheel.secondsShort')} isNarrow={isNarrow} />
     </View>
   );
 }
@@ -119,17 +124,27 @@ type WheelProps = {
   count: number;
   value: number;
   label: string;
+  isNarrow: boolean;
   onTurning: (field: Field, value: number) => void;
   onSettled: (field: Field, value: number) => void;
 };
 
 const ADJUST_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 
+// The library's own row grows with the phone's text size while the wheel's rows stay as tall as
+// they are, so the numbers slid out of the window. They are large enough as they stand.
+const renderRow = ({ item }: { item: { value: number; label?: string } }) => (
+  <Text style={styles.rowText} allowFontScaling={false}>
+    {item.label ?? item.value}
+  </Text>
+);
+
 const Wheel = React.memo(function Wheel({
   field,
   count,
   value,
   label,
+  isNarrow,
   onTurning,
   onSettled,
 }: WheelProps) {
@@ -156,34 +171,41 @@ const Wheel = React.memo(function Wheel({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: count - 1, now: value }}
+      // iOS turns a range into a percentage, and nobody picks 42% of an hour. Android reads the
+      // number, and only announces a change while it has a range.
+      accessibilityValue={
+        Platform.OS === 'ios' ? { text: String(value) } : { min: 0, max: count - 1, now: value }
+      }
       accessibilityActions={ADJUST_ACTIONS}
       onAccessibilityAction={(event) => {
         const next = value + (event.nativeEvent.actionName === 'increment' ? 1 : -1);
         if (next >= 0 && next < count) onSettled(field, next);
       }}
     >
-      <WheelPicker
-        data={data}
-        value={value}
-        onValueChanging={handleChanging}
-        onValueChanged={handleChanged}
-        enableScrollByTapOnItem
-        itemHeight={ROW_HEIGHT}
-        visibleItemCount={VISIBLE_ROWS}
-        width={field === 'hours' ? 52 : 68}
-        itemTextStyle={styles.rowText}
-        renderOverlay={null}
-      />
+      {/* Its rows can be tapped, so TalkBack would still stop at every number inside. */}
+      <View importantForAccessibility="no-hide-descendants">
+        <WheelPicker
+          data={data}
+          value={value}
+          onValueChanging={handleChanging}
+          onValueChanged={handleChanged}
+          enableScrollByTapOnItem
+          itemHeight={ROW_HEIGHT}
+          visibleItemCount={VISIBLE_ROWS}
+          width={field === 'hours' ? (isNarrow ? 40 : 52) : isNarrow ? 52 : 68}
+          renderItem={renderRow}
+          renderOverlay={null}
+        />
+      </View>
     </View>
   );
 });
 
-function Unit({ label }: { label: string }) {
+function Unit({ label, isNarrow }: { label: string; isNarrow: boolean }) {
   return (
     // The wheel beside it already says its unit in full to a screen reader.
     <Text
-      style={styles.unit}
+      style={[styles.unit, isNarrow && styles.unitNarrow]}
       maxFontSizeMultiplier={1.15}
       importantForAccessibility="no"
       accessibilityElementsHidden
@@ -204,17 +226,21 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: '#12121C',
   },
+  // Centred by layout: `top: '50%'` leaves out the well's own padding, which put the window that
+  // much above the numbers.
+  windowFrame: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
   window: {
-    position: 'absolute',
-    left: 8,
-    right: 8,
-    top: '50%',
-    marginTop: -ROW_HEIGHT / 2,
     height: ROW_HEIGHT,
     borderRadius: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.07)',
   },
   rowText: {
+    lineHeight: ROW_HEIGHT,
+    textAlign: 'center',
     fontSize: 25,
     fontWeight: '600',
     color: '#FFFFFF',
@@ -226,5 +252,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     color: 'rgba(255, 255, 255, 0.55)',
+  },
+  unitNarrow: {
+    minWidth: 22,
+    marginRight: 2,
   },
 });

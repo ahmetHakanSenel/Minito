@@ -28,9 +28,11 @@ import { useTranslation } from 'react-i18next';
 import { useAudioContext } from '../../context/AudioContext';
 import { digitSize, driftAt } from '../../lib/focus/deskClock';
 import { MIN_RECORDED_SEC } from '../../lib/focus/runningSession';
+import { describeRemaining } from '../../lib/time/describeDuration';
 import { formatCountdown, formatWallClock } from '../../lib/time/duration';
 import { useIs24Hour } from '../../lib/time/useIs24Hour';
 import { haptics } from '../../lib/ui/haptics';
+import { useAnnounce } from '../../lib/ui/useAnnounce';
 import { useCountdown, type CountdownStart } from './useCountdown';
 import { usePickups } from './usePickups';
 
@@ -169,6 +171,7 @@ export function FocusTimer({
 
   const pickupsRef = useRef(0);
   const endedRef = useRef(false);
+  const wasPausedRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -265,14 +268,18 @@ export function FocusTimer({
   // with the clock stopped while it does.
   const askToLeave = useCallback(() => {
     haptics.tap();
-    if (total - remaining < MIN_RECORDED_SEC) {
+    // Less than nothing means the phone's clock was set back, which says nothing about how long
+    // the session has really run, so it is asked about like any other.
+    const elapsed = total - remaining;
+    if (elapsed >= 0 && elapsed < MIN_RECORDED_SEC) {
       endedRef.current = true;
       onCancel();
       return;
     }
+    if (!isLeaving) wasPausedRef.current = isPaused;
     if (!isPaused) pause();
     setLeaving(true);
-  }, [isPaused, onCancel, pause, remaining, total]);
+  }, [isLeaving, isPaused, onCancel, pause, remaining, total]);
 
   const stay = useCallback(() => {
     haptics.tap();
@@ -280,14 +287,24 @@ export function FocusTimer({
     resume();
   }, [resume]);
 
+  // Going back takes back the question and nothing else: a session paused before it stays paused.
+  const closeQuestion = useCallback(() => {
+    if (!wasPausedRef.current) {
+      stay();
+      return;
+    }
+    haptics.tap();
+    setLeaving(false);
+  }, [stay]);
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (isLeaving) stay();
+      if (isLeaving) closeQuestion();
       else askToLeave();
       return true;
     });
     return () => subscription.remove();
-  }, [askToLeave, isLeaving, stay]);
+  }, [askToLeave, closeQuestion, isLeaving]);
 
   // Deliberately silent. The phone is already in the reader's hand when this fires, so the words
   // are seen without a buzz, and a vibration at that moment lands as a telling-off.
@@ -351,6 +368,7 @@ export function FocusTimer({
       : isNudging
         ? t('focusMode.gentleWarning')
         : null;
+  useAnnounce(message);
 
   const countdown = formatCountdown(remaining);
   const drift = driftAt((total - remaining) / 60);
@@ -369,17 +387,23 @@ export function FocusTimer({
     : digitSize(widest, ringSize * 0.78, ringSize);
 
   const digits = (
-    <Text
-      style={[styles.digits, { fontSize }, isPaused && styles.digitsPaused]}
-      // Already as large as the screen allows, whatever the phone's text size.
-      allowFontScaling={false}
-      numberOfLines={1}
-      adjustsFontSizeToFit
+    // The digits themselves are kept from a screen reader: it would read out every second.
+    <View
+      accessible
       accessibilityRole="timer"
-      accessibilityLabel={t('focusMode.remainingA11y', { time: countdown })}
+      accessibilityLabel={describeRemaining(t, remaining, !isPaused)}
     >
-      {countdown}
-    </Text>
+      <Text
+        style={[styles.digits, { fontSize }, isPaused && styles.digitsPaused]}
+        // Already as large as the screen allows, whatever the phone's text size.
+        allowFontScaling={false}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        importantForAccessibility="no"
+      >
+        {countdown}
+      </Text>
+    </View>
   );
 
   const header = (
@@ -469,7 +493,13 @@ export function FocusTimer({
   );
 
   const messageLine = (
-    <Text style={styles.message} accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3}>
+    // Without a message the line only keeps its place, which is nothing to stop at.
+    <Text
+      style={styles.message}
+      maxFontSizeMultiplier={1.3}
+      importantForAccessibility={message ? 'auto' : 'no'}
+      accessibilityElementsHidden={!message}
+    >
       {message ?? ' '}
     </Text>
   );

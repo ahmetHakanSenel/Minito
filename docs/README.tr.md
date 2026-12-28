@@ -45,7 +45,7 @@ Geçmiş, ilerleme ve proje planlayıcısı cihazlar arasında senkronize olur, 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/numbers-tr-dark.svg">
-    <img src="assets/numbers-tr-light.svg" alt="CI'da doğrulanmış: 3 pakette 582 otomatik test, 20 kotasında 60 paralel çağrıdan 20'si kabul, her biri bir teste bağlı 31 modellenmiş tehdit, sıfır lint uyarısı. 20 görevlik çevrimdışı yapay zekâ ölçümü: 20 görevin 20'si ilk denemede ve doğru dilde geçerli, 4,0 sn p95 model gecikmesi" width="100%">
+    <img src="assets/numbers-tr-light.svg" alt="CI'da doğrulanmış: 3 pakette 616 otomatik test, 20 kotasında 60 paralel çağrıdan 20'si kabul, her biri bir teste bağlı 31 modellenmiş tehdit, sıfır lint uyarısı. 20 görevlik çevrimdışı yapay zekâ ölçümü: 20 görevin 20'si ilk denemede ve doğru dilde geçerli, 4,0 sn p95 model gecikmesi" width="100%">
   </picture>
 </p>
 
@@ -101,7 +101,7 @@ iddia nasıl test ediliyor ve nasıl işletilecek.
 | Aşama | Ne olur |
 | ----- | ------- |
 | **Giriş kontrolleri** | Önce kurulumun hazır olup olmadığına bakılır (`503`); böylece anonim sağlık yoklaması yanlış yapılandırılmış bir kurulumu görür. Sonra JWT (`401`) ve istek gövdesi (`400`; metin uzunluk kontrolünden önce kırpılır) |
-| **Denetim ve kota** | İkisi paralel çalışır. Güvenlik kotadan önce gelir. Kriz desteğiyle yalnızca kendine zarar içeriği karşılanır; denetimin işaretlediği diğer her şey sade bir dille reddedilir. Bir istek hesabın, cihazın, ağın ve bütün sistemin bütçesine aynı anda sığmalıdır; ya hepsinden birer birim düşülür ya hiçbirinden. İkisi de hata durumunda açık kalır ve her hata günlüğe yazılır |
+| **Denetim ve kota** | Önce kota düşülür; hizmet verilecek her istek denetlenir. Güvenlik yine kotadan önce gelir: reddedilen istek de kendi küçük payı içinde denetlenir. Kriz desteğiyle yalnızca kendine zarar içeriği karşılanır; denetimin işaretlediği diğer her şey sade bir dille reddedilir. Bir istek hesabın, cihazın, ağın ve bütün sistemin bütçesine aynı anda sığmalıdır; ya hepsinden birer birim düşülür ya hiçbirinden. İkisi de hata durumunda açık kalır ve her hata günlüğe yazılır |
 | **Çit** | Kullanıcı metnindeki her `<` ve `>`, `‹ ›` olur. Etiket adlarını silmek yetmez: tek geçişte silmek yeni bir etiket oluşturabilir (`</task_</task_input>input>`) |
 | **Üretim** | Sağlayıcının JSON modu, çağrı başına 9 sn; ağ hatası ya da 5xx durumunda bir kez yeniden deneme. `429` asla yeniden denenmez |
 | **Doğrulama ve onarım** | Zod sözleşmesi: 3–7 adım, ilk adım `easy`, her adım 1–10 dakika. Sözleşmeyi bozan yanıta tam bir onarım isteği gider. Sorunlar günlüğe model çıktısını alıntılamayacak biçimde yeniden yazılır |
@@ -243,8 +243,8 @@ varsayılana bırakılmaz, açıkça çizilir. Aşağıdaki her madde bir teste 
 
 | Paket | Test | Neyi kanıtlar |
 | ----- | ---: | ------------- |
-| Uygulama (Jest) | 391 | Planlayıcı modeli, senkronizasyon motoru ve zamanlayıcısı; API istemcisinin her HTTP durumunda nasıl geri çekildiği; kurcalamayı reddeden ve çökmeye dayanıklı oturum deposu; Apple nonce'u; sürelerin, masa saatinin, telefonu elde tutma tespitinin ve ses geçişlerinin aritmetiği; her statik `t()` anahtarı dahil çeviri eşitliği |
-| Edge Functions (Deno) | 132 | İstek akışındaki sıralama ve hata kuralları, yapay zekâ sözleşmesi ve onarım, planın hangi dilde döndüğü, sağlayıcı zaman aşımları ve yeniden denemeler, denetimin açık kalması, Auth kesintisi, uyarı kuralları ve bildirim geçişleri |
+| Uygulama (Jest) | 423 | Planlayıcı modeli, senkronizasyon motoru ve zamanlayıcısı; API istemcisinin her HTTP durumunda nasıl geri çekildiği; kurcalamayı reddeden ve çökmeye dayanıklı oturum deposu; Apple nonce'u; sürelerin, masa saatinin, telefonu elde tutma tespitinin ve ses geçişlerinin aritmetiği; her statik `t()` anahtarı dahil çeviri eşitliği |
+| Edge Functions (Deno) | 134 | İstek akışındaki sıralama ve hata kuralları, yapay zekâ sözleşmesi ve onarım, planın hangi dilde döndüğü, sağlayıcı zaman aşımları ve yeniden denemeler, denetimin açık kalması, Auth kesintisi, uyarı kuralları ve bildirim geçişleri |
 | Veritabanı (Postgres) | 59 | Kullanıcılar arası RLS, Supabase varsayılanları altında yetkiler, kota eş zamanlılığı, zincirleme silmeler, planlayıcı korumaları, şema geneli kurallar, el kitabındaki SQL |
 | Şema sapması | | Kayıtlı TypeScript tipleri, migration'ların ürettiğiyle birebir aynı |
 | Gizli bilgiler | | Tüm git geçmişinde gitleaks taraması |

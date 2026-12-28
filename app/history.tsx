@@ -9,7 +9,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CloudOff, ListChecks } from 'lucide-react-native';
@@ -20,6 +21,7 @@ import { confirmDeleteBreakdown } from '../src/features/tasks/ui/confirmDeleteBr
 import { TaskHistoryRow, useRelativeTime } from '../src/features/tasks/ui/TaskHistoryList';
 import type { TaskBreakdown } from '../src/repositories/taskRepository';
 import { useDialog } from '../src/components/feedback/Dialog';
+import { useAnnounce } from '../src/lib/ui/useAnnounce';
 import { haptics } from '../src/lib/ui/haptics';
 import { goBack } from '../src/lib/ui/navigation';
 
@@ -44,6 +46,15 @@ export default function HistoryScreen() {
     remove,
   } = useTaskHistory();
 
+  const hasFailed = status === 'error' || status === 'unavailable';
+  useAnnounce(
+    hasFailed
+      ? t(items.length > 0 ? 'tasks.refreshFailed' : 'tasks.syncError')
+      : loadMoreFailed
+        ? t('tasks.loadMoreFailed')
+        : null
+  );
+
   // Progress changes while a task is open in focus mode, so the list reloads on every return.
   useFocusEffect(
     useCallback(() => {
@@ -54,7 +65,8 @@ export default function HistoryScreen() {
   const handleOpen = useCallback(
     (item: TaskBreakdown) => {
       haptics.selection();
-      router.push(historyRoute(item));
+      // Not push: two quick taps would open the screen twice.
+      router.navigate(historyRoute(item));
     },
     [router]
   );
@@ -80,9 +92,15 @@ export default function HistoryScreen() {
 
   const renderEmpty = () => {
     if (status === 'loading') {
-      return <ActivityIndicator color="#A78BFA" style={styles.loading} />;
+      return (
+        <ActivityIndicator
+          color="#A78BFA"
+          style={styles.loading}
+          accessibilityLabel={t('common.loading')}
+        />
+      );
     }
-    if (status === 'error' || status === 'unavailable') {
+    if (hasFailed) {
       return (
         <EmptyState
           icon={CloudOff}
@@ -97,9 +115,29 @@ export default function HistoryScreen() {
     );
   };
 
+  // The rows from the last good load stay, so what failed has to be said next to them.
+  const renderHeader = () =>
+    items.length > 0 && hasFailed ? (
+      <TouchableOpacity
+        onPress={() => void refresh()}
+        disabled={isRefreshing}
+        style={styles.footer}
+        accessibilityRole="button"
+      >
+        <Text style={styles.footerText}>{t('tasks.refreshFailed')}</Text>
+        <Text style={styles.footerAction}>{t('tasks.retry')}</Text>
+      </TouchableOpacity>
+    ) : null;
+
   const renderFooter = () => {
     if (isLoadingMore) {
-      return <ActivityIndicator color="#A78BFA" style={styles.footer} />;
+      return (
+        <ActivityIndicator
+          color="#A78BFA"
+          style={styles.footer}
+          accessibilityLabel={t('common.loading')}
+        />
+      );
     }
     if (loadMoreFailed) {
       return (
@@ -117,7 +155,7 @@ export default function HistoryScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
@@ -132,7 +170,9 @@ export default function HistoryScreen() {
         >
           <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('tasks.historyTitle')}</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          {t('tasks.historyTitle')}
+        </Text>
         <View style={styles.backButton} />
       </View>
 
@@ -140,9 +180,14 @@ export default function HistoryScreen() {
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
-        onEndReached={() => void loadMore()}
+        onEndReached={() => {
+          // The list says "end reached" again each time its footer changes height, so a failed page
+          // would ask over and over. From there on it is the person's to press.
+          if (!loadMoreFailed) void loadMore();
+        }}
         onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
@@ -160,7 +205,7 @@ export default function HistoryScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -177,8 +222,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },

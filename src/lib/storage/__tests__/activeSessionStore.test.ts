@@ -1,9 +1,15 @@
-import { readPlanReminder } from '../../reminders/planReminder';
-import { loadActiveSession } from '../activeSessionStore';
+import { clearStepTimer } from '../../focus/stepTimer';
+import { clearPlanReminder, readPlanReminder } from '../../reminders/planReminder';
+import { forgetActiveSessionOf, loadActiveSession } from '../activeSessionStore';
+import { removeJson } from '../jsonStore';
 
 const HOUR = 60 * 60 * 1000;
 let mockSession: unknown;
-jest.mock('../../reminders/planReminder', () => ({ readPlanReminder: jest.fn() }));
+jest.mock('../../focus/stepTimer', () => ({ clearStepTimer: jest.fn(async () => {}) }));
+jest.mock('../../reminders/planReminder', () => ({
+  readPlanReminder: jest.fn(),
+  clearPlanReminder: jest.fn(async () => {}),
+}));
 jest.mock('../accountStore', () => ({
   accountKey: (file: string) => file,
   readAccountJson: async () => mockSession,
@@ -39,5 +45,30 @@ describe('loadActiveSession', () => {
     mockSession = leftHoursAgo(60);
     remindedHoursAgo(25);
     expect(await loadActiveSession()).toBeNull();
+  });
+});
+
+describe('forgetActiveSessionOf', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('leaves nothing to resume or be reminded of once the task is deleted', async () => {
+    mockSession = { ...leftHoursAgo(1), taskId: 'thesis' };
+    await forgetActiveSessionOf('thesis');
+    expect(removeJson).toHaveBeenCalledWith('active-session');
+    expect(clearPlanReminder).toHaveBeenCalled();
+    expect(clearStepTimer).toHaveBeenCalled();
+  });
+
+  it('keeps the unfinished plan when another task is deleted', async () => {
+    mockSession = { ...leftHoursAgo(1), taskId: 'thesis' };
+    await forgetActiveSessionOf('dishes');
+    expect(removeJson).not.toHaveBeenCalled();
+    expect(clearPlanReminder).not.toHaveBeenCalled();
+  });
+
+  it('keeps a plan that was never saved as a task', async () => {
+    mockSession = leftHoursAgo(1);
+    await forgetActiveSessionOf('dishes');
+    expect(removeJson).not.toHaveBeenCalled();
   });
 });

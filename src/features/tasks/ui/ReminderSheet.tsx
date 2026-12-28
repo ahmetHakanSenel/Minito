@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   remove: {
-    minHeight: 44,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

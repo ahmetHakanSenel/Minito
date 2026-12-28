@@ -16,15 +16,19 @@
     "title": "Welcome to Minito",
     "subtitle": "Break down your tasks into manageable steps",
     "inputPlaceholder": "e.g. Clean my room",
-    "breakButton": "Minitize It!",
+    "breakButton": "Minitize it!",
     "breaking": "Minitizing...",
     "noSteps": "No steps available. Please go back and try again.",
     "resumeTitle": "Pick up where you left off",
     "resumeFallbackLabel": "Your task",
     "resumeDismiss": "Dismiss the unfinished session",
+    "dismissTitle": "Remove the unfinished plan?",
+    "dismissUnsaved": "This plan isn't in your history, so it can't be brought back.",
+    "dismissReminder": "The reminder you set goes with it.",
+    "dismissConfirm": "Remove",
     "backHome": "Back to home",
     "inputLabel": "What are you putting off?",
-    "charactersLeft": "{{count}} characters left"
+    "charactersLeft": "Characters left: {{count}}"
   },
   "examples": {
     "title": "Or start with one of these",
@@ -126,13 +130,12 @@
     "step": "Step {{current}} of {{total}}",
     "completed": "✓ Completed",
     "next": "Next",
-    "previous": "Previous",
-    "complete": "DONE",
+    "previous": "Previous step",
+    "complete": "Done",
     "startWith": "First, just this",
     "introTitle": "We'll start together",
     "introSteps": "Then {{total}} small steps",
-    "ready": "I'm Ready",
-    "stoppingPoint": "Permission to stop",
+    "ready": "I'm ready",
     "difficulty": {
       "easy": "Easy",
       "medium": "Medium",
@@ -143,7 +146,7 @@
     "hideTimer": "Hide the timer",
     "readyMade": {
       "unavailable": "These are general, ready-made steps. Try again a little later for a plan of your own.",
-      "noConsent": "These are general, ready-made steps. For a plan of your own, allow AI under Privacy & Data."
+      "noConsent": "These are general, ready-made steps. For a plan of your own, allow AI under Privacy & data."
     }
   },
   "stuck": {
@@ -191,7 +194,7 @@
     ],
     "subtitle_one": "“{{title}}”, in one small step",
     "subtitle_other": "“{{title}}”, in {{count}} small steps",
-    "breakAnother": "Minitize Another",
+    "breakAnother": "Minitize another",
     "writeOwn": "Now write down yours"
   },
   "login": {
@@ -201,9 +204,9 @@
     "namePlaceholder": "What should we call you?",
     "emailPlaceholder": "Email",
     "passwordPlaceholder": "Password",
-    "signIn": "Sign In",
-    "signUp": "Create Account",
-    "switchToSignUp": "Don't have an account? Sign up",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "switchToSignUp": "Don't have an account? Create one",
     "switchToSignIn": "Already have an account? Sign in",
     "or": "or",
     "continueWithApple": "Continue with Apple",
@@ -221,20 +224,21 @@
       "invalid_email": "Please enter a valid email address.",
       "rate_limited": "Too many attempts. Please wait a moment and try again.",
       "network": "Network error. Check your connection and try again.",
-      "provider_unavailable": "This sign-in method isn't available on this device.",
+      "provider_unavailable": "That didn't work this time. Try again, or use another way.",
       "unknown": "Something went wrong. Please try again.",
       "guest_unavailable": "Starting without an account isn't available right now. You can sign in or create an account.",
       "invalid_code": "That code is wrong or has expired. Check the latest email, or ask for a new code."
     },
     "guest": "Start",
     "guestHint": "No email, no password. You can create an account later and keep everything.",
+    "offline": "Can't connect right now. Minito keeps trying.",
     "guestSubtitle": "Write down one task. Get one small first step.",
     "forgotPassword": "Forgot your password?",
     "guestTitle": "Starting is the hard part",
     "haveAccount": "I have an account"
   },
   "privacy": {
-    "title": "Privacy & Data",
+    "title": "Privacy & data",
     "subtitle": "Manage your data and account settings",
     "signedInAs": "Signed in as",
     "userId": "User ID",
@@ -242,31 +246,30 @@
       "title": "Help improve Minito",
       "text": "Minito counts a few moments, such as finishing a first step or a focus session, to see whether it really helps. What you write and how long you focus are never part of it."
     },
-    "gdpr": "Your Rights (GDPR)",
+    "gdpr": "Your rights (GDPR)",
     "exportData": {
-      "title": "Export Your Data",
-      "description": "Download a copy of all your data stored in Minito: your plans, your projects, the record of your plan requests and the moments counted.",
-      "button": "Export Data",
-      "success": "Your data has been exported and is ready to share"
+      "title": "Export your data",
+      "description": "Download a copy of all your data stored in Minito: your plans, your projects, your focus history, the record of your plan requests and the moments counted.",
+      "button": "Export data"
     },
     "deleteAccount": {
-      "title": "Delete Account",
+      "title": "Delete account",
       "description": "Permanently delete your account and all associated data. This action cannot be undone.",
-      "button": "Delete Account",
-      "confirmTitle": "Delete Account",
+      "button": "Delete account",
+      "confirmTitle": "Delete account",
       "confirmMessage": "Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently deleted.",
-      "success": "Your account has been deleted"
+      "success": "Your account has been deleted",
+      "stillSignedIn": "Your account and data have been deleted. The connection dropped before you were signed out; tap Sign out once you are back online."
     },
-    "signOut": "Sign Out",
+    "signOut": "Sign out",
     "privacyNotice": {
-      "title": "Privacy First:",
-      "text": "Your plans are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The record of plan requests never holds what you wrote, only a scrambled code that cannot be turned back into text. To keep the daily plan limit fair, we also count requests by a scrambled device ID and network address; neither can be read back, and the counters are deleted within about a day."
+      "title": "Privacy first:",
+      "text": "Your plans are saved to your account so you can pick them up on any device. Only you can see them, you can delete any of them with a long press, and all of them are removed when you delete your account. The record of plan requests never holds what you wrote. It keeps a scrambled code that cannot be turned back into text and the steps that were made, for up to 90 days, even if you delete the plan. To keep the daily plan limit fair, we also count requests by a scrambled device ID and network address; neither can be read back, and the counters are deleted within about a day."
     }
   },
   "panic": {
     "headline": "You come first. The task can wait.",
     "description": "If you might hurt yourself or you are in danger, call your local emergency number now. If not, take your time: the steps below are for you.",
-    "footer": "Remember: You're not alone. It's okay to ask for help.",
     "steps": {
       "pause": {
         "title": "Let's pause and take a breath",
@@ -281,27 +284,31 @@
         "body": "If you have a trusted friend, family member, or professional support line, consider reaching out to them. Asking for help when you need it is not a sign of weakness, but of strength."
       }
     },
-    "callLine": "Call {{number}}"
+    "callLine": "Call {{number}}",
+    "callFailed": "This device couldn't open the call. You can call {{number}} from another phone."
   },
   "feedback": {
-    "question": "Were these steps the right size?",
+    "question": "Did these steps suit you?",
     "helpful": "Just right",
-    "tooLarge": "Steps too big",
-    "tooSmall": "Steps too small",
+    "tooLarge": "Too big",
+    "tooSmall": "Too small",
     "wrongTone": "Tone was off",
     "thanks": "Noted. Thank you."
   },
   "offline": {
     "banner": "Minito can't be reached right now. Try again in a moment.",
-    "title": "Offline Mode"
+    "title": "Offline mode"
   },
   "errors": {
     "network": "Network error occurred",
-    "unknown": "An unknown error occurred",
     "signInFailed": "Failed to sign in",
-    "signOutFailed": "Failed to sign out",
-    "exportFailed": "Failed to export data",
-    "deleteFailed": "Failed to delete account",
+    "signOutFailed": "Could not sign you out. Try again in a moment.",
+    "exportFailed": "Your data could not be exported. Try again in a moment.",
+    "deleteFailed": "Deleting did not finish. Try again in a moment.",
+    "sessionNotSaved": "This session could not be added to your insights. Your phone may be out of space.",
+    "pageTitle": "Couldn't open the page",
+    "page": "You can open the address in a browser:\n{{url}}",
+    "deleteUnconfirmed": "Couldn't confirm that your account was deleted. Check your connection and try again.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "cancelled": "Operation was cancelled"
   },
@@ -311,7 +318,7 @@
     "pause": "Pause",
     "reset": "Reset",
     "editHint": "Opens a dial to set minutes and seconds",
-    "done": "Done",
+    "done": "Set",
     "increase": "Add a minute",
     "decrease": "Remove a minute",
     "timeUp": "Time's up",
@@ -339,18 +346,19 @@
   "dashboard": {
     "guest": "Guest",
     "welcome": "Hello",
-    "signOut": "Sign Out",
+    "signOut": "Sign out",
+    "menu": "Menu",
     "coreFeatureTitle": "What are you putting off?",
     "coreFeatureSubtitle": "Write it down. Get one small first step."
   },
   "errorBoundary": {
     "title": "Something went wrong",
-    "message": "This screen hit an unexpected error. It has been reported, and trying again usually helps.",
+    "message": "This screen hit an unexpected error. Trying again usually helps.",
     "retry": "Try again"
   },
   "health": {
-    "backendDown": "Minito's server can't be reached right now. Check your connection; meanwhile tasks are split with offline steps.",
-    "aiDown": "The AI service isn't responding right now, so tasks are split with offline steps for the moment.",
+    "backendDown": "Minito's server can't be reached right now. Check your connection; meanwhile you can go on with ready-made steps.",
+    "aiDown": "The AI isn't responding right now. Meanwhile you can go on with ready-made steps.",
     "retry": "Try again"
   },
   "settings": {
@@ -377,12 +385,15 @@
     "version": "Minito v{{version}}"
   },
   "planner": {
+    "delete": "Delete project",
     "deleteTitle": "Delete this project?",
     "deleteMessage": "Delete “{{title}}” and its steps from all your devices?",
     "deleteHint": "Long press to delete",
     "emptyTitle": "No projects yet",
     "emptyText": "Group bigger goals into projects and Minito keeps the next step in view.",
-    "emptyAction": "Add a project",
+    "emptyAction": "New project",
+    "unsyncedTitle": "Your projects aren't here yet",
+    "unsyncedText": "Projects from your other devices appear here once Minito connects.",
     "suggest": "Ask Minito for steps",
     "suggesting": "Preparing steps…",
     "suggestNote": "Suggests first steps for your project. Uses one of your plans for the day.",
@@ -394,13 +405,13 @@
     "projectName": "Project name",
     "projectNamePlaceholder": "e.g. Graduation thesis",
     "color": "Color",
-    "suggestionsTitle": "Suggested tasks (tap to add):",
-    "subtasks": "Subtasks",
-    "subtaskPlaceholder": "Add a task…",
+    "suggestionsTitle": "Suggested steps (tap to add):",
+    "subtasks": "Steps",
+    "subtaskPlaceholder": "Add a step…",
     "create": "Create project",
     "nextStep": "Next step",
     "due": "Due {{date}}",
-    "addSubtask": "Add subtask",
+    "addSubtask": "Add step",
     "removeSubtask": "Remove {{title}}",
     "colors": {
       "purple": "Purple",
@@ -434,7 +445,7 @@
     "stepsProgress": "{{done}}/{{total}} steps",
     "completed": "Completed",
     "syncError": "Couldn't load your history.",
-    "retry": "Retry",
+    "retry": "Try again",
     "longPressHint": "Long press to delete",
     "deleteTitle": "Delete this plan?",
     "deleteMessage": "It will be removed from all your devices.",
@@ -447,9 +458,12 @@
       "daysAgo": "{{count}}d ago"
     },
     "seeAll": "See all",
-    "historyTitle": "Task history",
-    "historyUnavailable": "Your history could not be loaded right now. Your tasks are safe; try again in a moment.",
-    "loadMoreFailed": "Could not load older tasks.",
+    "historyTitle": "Plan history",
+    "historyUnavailable": "Your plans are safe. Try again in a moment.",
+    "loadMoreFailed": "Couldn't load older plans.",
+    "refreshFailed": "Couldn't refresh the list.",
+    "failedTitle": "Couldn't make a plan",
+    "failedMessage": "What you wrote is still here. You can try again, or put it another way.",
     "refusedTitle": "I can't break this one down",
     "refusedMessage": "Something in how it's written is outside what Minito can help with. Try describing the task a different way.",
     "limit": {
@@ -466,7 +480,8 @@
     }
   },
   "audio": {
-    "title": "Focus Sounds",
+    "title": "Focus sounds",
+    "playing": "Focus sounds, playing: {{name}}",
     "tracks": {
       "deep_brown": {
         "name": "Deep brown",
@@ -497,8 +512,8 @@
         "description": "Calm music without words"
       }
     },
-    "playHint": "Plays this ambience",
-    "pauseHint": "Pauses this ambience",
+    "playHint": "Plays this sound",
+    "pauseHint": "Pauses this sound",
     "longPressHint": "Long press pauses or resumes the sound"
   },
   "stats": {
@@ -529,21 +544,22 @@
     "start": "Start",
     "focusSession": "FOCUS SESSION",
     "duration": "DURATION",
-    "ambience": "AMBIENCE",
-    "mute": "Mute",
-    "durationOption": "{{count}}m",
+    "sound": "SOUND",
+    "mute": "No sound",
+    "durationOption": "{{count}} min",
     "minDuration": "Pick at least 10 seconds."
   },
   "sessionComplete": {
     "subtitle": "of focus on “{{task}}”",
     "undisturbed": "You never picked up your phone.",
-    "taskDone": "Task done",
+    "taskDone": "I finished it",
     "more": "5 more minutes",
     "later": "I’ll finish it later"
   },
   "notifications": {
-    "sessionEnd": "Session end",
-    "sessionEndSilent": "Session end, no sound",
+    "sessionEnd": "End of a timer",
+    "sessionEndSilent": "End of a timer, no sound",
+    "stepTimeUp": "The time you set for this step is over.",
     "timeUp": "Time is up",
     "focused": "You focused for {{duration}}.",
     "offerTitle": "Tell you when time is up?",
@@ -569,6 +585,10 @@
     "thisMorning": "This morning",
     "once": "One reminder, then nothing more.",
     "remove": "Remove the reminder",
+    "failedTitle": "Couldn't set the reminder",
+    "needsAccess": "I can only remind you if notifications are allowed.",
+    "removeFailedTitle": "Couldn't remove the reminder",
+    "tryAgain": "Something went wrong. Try again in a moment.",
     "pushTitle": "You asked me to remind you",
     "pushBody": "Your next small step is ready."
   },
@@ -657,10 +677,11 @@
   "aiConsent": {
     "title": "AI prepares your plan",
     "message": "To make steps for your task, what you write is sent to OpenAI. If you get stuck on a step, that step and the reason you pick are sent too. Your name and email address are not. Without your permission, Minito works with general, ready-made steps.",
-    "changeLater": "You can change this any time under Privacy & Data.",
+    "changeLater": "You can change this any time under Privacy & data.",
     "allow": "Allow",
-    "decline": "Ready-made steps",
+    "decline": "Use ready-made steps",
     "notNow": "Not now",
+    "saveFailed": "Your choice couldn't be saved. Nothing has changed; try again in a moment.",
     "setting": "Personal plans with AI"
   },
   "passwordReset": {

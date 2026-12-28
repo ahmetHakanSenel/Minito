@@ -24,7 +24,9 @@ export function WeekProgressCard({ week }: WeekProgressCardProps) {
 
   return (
     <Animated.View entering={FadeIn.duration(220)} style={styles.card}>
-      <Text style={styles.title}>{caps(t('stats.week.title'))}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {caps(t('stats.week.title'))}
+      </Text>
       <View style={styles.figures}>
         {figures.map(({ value, label }) => (
           <View

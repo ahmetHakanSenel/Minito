@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "minito",
+    "name": "Minito",
     "slug": "minito",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,7 +16,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.hsenelsorganization.minito",
-      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"]
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
+      "blockedPermissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "ios": {
       "supportsTablet": true,

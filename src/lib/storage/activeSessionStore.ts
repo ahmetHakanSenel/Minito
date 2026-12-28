@@ -1,6 +1,7 @@
 import { accountKey, readAccountJson } from './accountStore';
 import { writeJson, removeJson } from './jsonStore';
-import { readPlanReminder } from '../reminders/planReminder';
+import { clearStepTimer } from '../focus/stepTimer';
+import { clearPlanReminder, readPlanReminder } from '../reminders/planReminder';
 import { normalizeSteps, type BreakdownStep } from '../breakdownSteps';
 
 /**
@@ -58,5 +59,14 @@ export async function loadActiveSession(): Promise<ActiveSession | null> {
 
 export async function clearActiveSession(): Promise<void> {
   const key = accountKey(FILE);
-  if (key) await removeJson(key);
+  await Promise.all([clearStepTimer(), key ? removeJson(key) : undefined]);
+}
+
+/** A deleted task leaves nothing to resume and nothing to be reminded of. */
+export async function forgetActiveSessionOf(taskId: string): Promise<void> {
+  const key = accountKey(FILE);
+  if (!key) return;
+  const session = await readAccountJson<ActiveSession>(FILE, key);
+  if (session?.taskId !== taskId) return;
+  await Promise.all([removeJson(key), clearPlanReminder(), clearStepTimer()]);
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -8,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,7 @@ import { useLeaveAccount } from '../src/features/auth/controller/useLeaveAccount
 import { SUPPORTED_LANGUAGES } from '../src/lib/i18n';
 import { useChangeLanguage } from '../src/lib/i18n/I18nProvider';
 import { useDialog } from '../src/components/feedback/Dialog';
+import { useOpenSitePage } from '../src/components/feedback/useOpenSitePage';
 import { haptics } from '../src/lib/ui/haptics';
 import { goBack } from '../src/lib/ui/navigation';
 import { useHapticsPreference } from '../src/features/settings/useHapticsPreference';
@@ -39,12 +41,18 @@ import { useEndAlert } from '../src/features/settings/useEndAlert';
 import { useChimePreference } from '../src/features/settings/useChimePreference';
 import { useProjects } from '../src/context/ProjectContext';
 import { getFocusSessions, rewriteFocusSessions } from '../src/lib/stats/sessionStore';
-import { openSitePage, siteUrl, type SitePage } from '../src/lib/site/links';
+import { siteUrl, type SitePage } from '../src/lib/site/links';
 import { buildDemoSessions, isDemoSession } from '../src/lib/stats/demoSessions';
 
 const LANGUAGE_LABELS: Record<string, string> = {
   en: 'EN',
   tr: 'TR',
+};
+
+// Read aloud, each in its own language: two letters say little to someone who cannot see them.
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  tr: 'Türkçe',
 };
 
 type SettingRowProps = {
@@ -57,7 +65,7 @@ type SettingRowProps = {
 function SettingRow({ icon, label, onPress, danger = false }: SettingRowProps) {
   return (
     <TouchableOpacity
-      style={styles.settingItem}
+      style={[styles.settingItem, !onPress && styles.settingItemOff]}
       onPress={() => {
         haptics.tap();
         onPress?.();
@@ -87,11 +95,12 @@ export default function SettingsScreen() {
   const { enabled: hapticsEnabled, setEnabled: setHapticsEnabled } = useHapticsPreference();
   const { enabled: chimeEnabled, setEnabled: setChimeEnabled } = useChimePreference();
   const endAlert = useEndAlert();
+  const openSitePage = useOpenSitePage();
   const { projects } = useProjects();
   const currentLanguage = (i18n.language || 'en').split('-')[0];
   const openOn = (page: SitePage) => {
     const url = siteUrl(page, currentLanguage);
-    return url ? () => openSitePage(url) : undefined;
+    return url ? () => void openSitePage(url) : undefined;
   };
   const openPolicy = openOn('privacy');
   const openTerms = openOn('terms');
@@ -128,7 +137,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
@@ -140,7 +149,9 @@ export default function SettingsScreen() {
         >
           <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('settings.title')}</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          {t('settings.title')}
+        </Text>
         <View style={styles.backButton} />
       </View>
 
@@ -149,7 +160,9 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.sectionTitle}>{caps(t('settings.preferences'))}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {caps(t('settings.preferences'))}
+        </Text>
         <View style={styles.section}>
           <View style={styles.settingItem}>
             <View style={styles.settingIcon}>
@@ -167,10 +180,16 @@ export default function SettingsScreen() {
                       changeLanguage(language);
                     }}
                     style={[styles.segmentButton, isActive && styles.segmentButtonActive]}
+                    hitSlop={{ top: 10, bottom: 10 }}
                     accessibilityRole="button"
+                    accessibilityLabel={LANGUAGE_NAMES[language] ?? language}
                     accessibilityState={{ selected: isActive }}
                   >
-                    <Text style={[styles.segmentText, isActive && styles.segmentTextActive]}>
+                    {/* Bigger than this it leaves too little room for the word beside it. */}
+                    <Text
+                      style={[styles.segmentText, isActive && styles.segmentTextActive]}
+                      maxFontSizeMultiplier={1.3}
+                    >
                       {LANGUAGE_LABELS[language] ?? language}
                     </Text>
                   </TouchableOpacity>
@@ -228,7 +247,7 @@ export default function SettingsScreen() {
               />
             </View>
           ) : null}
-          {endAlert.enabled && !endAlert.isOnTime ? (
+          {endAlert.isAllowed && !endAlert.isOnTime ? (
             <SettingRow
               icon={<AlarmClock size={20} color="#FFFFFF" strokeWidth={2} />}
               label={t('settings.onTime')}
@@ -237,12 +256,14 @@ export default function SettingsScreen() {
           ) : null}
         </View>
 
-        <Text style={styles.sectionTitle}>{caps(t('settings.support'))}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {caps(t('settings.support'))}
+        </Text>
         <View style={styles.section}>
           <SettingRow
             icon={<Shield size={20} color="#FFFFFF" strokeWidth={2} />}
             label={t('settings.privacy')}
-            onPress={() => router.push('/privacy')}
+            onPress={() => router.navigate('/privacy')}
           />
           {openPolicy && (
             <SettingRow
@@ -267,17 +288,25 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        <Text style={styles.sectionTitle}>{caps(t('settings.account'))}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {caps(t('settings.account'))}
+        </Text>
         <View style={styles.section}>
           {isGuest && (
             <SettingRow
               icon={<UserPlus size={20} color="#FFFFFF" strokeWidth={2} />}
               label={t('account.create')}
-              onPress={() => router.push('/account')}
+              onPress={() => router.navigate('/account')}
             />
           )}
           <SettingRow
-            icon={<LogOut size={20} color="#EF4444" strokeWidth={2} />}
+            icon={
+              isLeaving ? (
+                <ActivityIndicator size="small" color="#EF4444" />
+              ) : (
+                <LogOut size={20} color="#EF4444" strokeWidth={2} />
+              )
+            }
             label={t('settings.signOut')}
             onPress={isLeaving ? undefined : () => void leave()}
             danger
@@ -296,7 +325,7 @@ export default function SettingsScreen() {
 
         <View style={{ height: 100 }} />
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -313,8 +342,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -350,6 +379,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  settingItemOff: {
+    opacity: 0.5,
   },
   settingIcon: {
     width: 40,
@@ -393,6 +425,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   segmentButton: {
+    minWidth: 48,
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,

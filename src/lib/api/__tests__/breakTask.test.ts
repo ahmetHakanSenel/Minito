@@ -1,4 +1,5 @@
 import { AxiosError, AxiosHeaders } from 'axios';
+import { AuthRetryableFetchError } from '@supabase/supabase-js';
 import { breakTask } from '../breakTask';
 import { tracedAxios } from '../../requestTracing';
 import { getDeviceId } from '../../deviceId';
@@ -75,6 +76,31 @@ describe('breakTask', () => {
       expect(mockedPost).not.toHaveBeenCalled();
     }
   );
+
+  it('gives offline steps, not a sign-in, when an old session cannot be renewed', async () => {
+    mockedGetSession.mockResolvedValue({
+      data: { session: null },
+      error: new AuthRetryableFetchError('Network request failed', 0),
+    } as never);
+
+    await expect(breakTask('Clean the kitchen')).resolves.toMatchObject({
+      success: true,
+      source: 'offline',
+    });
+    expect(mockedPost).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for as long as Auth keeps trying', async () => {
+    jest.useFakeTimers();
+    try {
+      mockedGetSession.mockReturnValue(new Promise(() => {}) as never);
+      const result = breakTask('Clean the kitchen');
+      await jest.advanceTimersByTimeAsync(6_000);
+      await expect(result).resolves.toMatchObject({ success: true, source: 'offline' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   it('offers crisis support for text the server never saw', async () => {
     const crisis = { success: false, fallbackReason: FallbackReason.CONTENT_FLAGGED, crisis: true };

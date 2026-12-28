@@ -1,7 +1,7 @@
 import React from 'react';
 import { StatusBar, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { SafeArea } from '../src/components/layout/SafeArea';
+import { useNavigation, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
 import { useDialog } from '../src/components/feedback/Dialog';
@@ -15,15 +15,17 @@ export { RouteErrorBoundary as ErrorBoundary } from '../src/components/feedback/
 export default function AccountScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const navigation = useNavigation();
   const dialog = useDialog();
 
   const handleDone = () => {
-    goBack(router);
+    // Signing up takes a moment. Someone who has already left stays where they went.
+    if (navigation.isFocused()) goBack(router);
     void dialog.alert({ title: t('account.doneTitle'), message: t('account.doneMessage') });
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeArea className="flex-1 bg-background" edges={['top']}>
       <StatusBar barStyle="light-content" />
       <View className="flex-row items-center px-2 pt-2">
         <TouchableOpacity
@@ -31,7 +33,7 @@ export default function AccountScreen() {
             haptics.tap();
             goBack(router);
           }}
-          className="w-11 h-11 items-center justify-center"
+          className="w-[48px] h-[48px] items-center justify-center"
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
         >
@@ -39,11 +41,14 @@ export default function AccountScreen() {
         </TouchableOpacity>
       </View>
       <AuthForm purpose="upgrade" onDone={handleDone}>
-        <Text className="text-textMain text-3xl font-bold text-center mb-2">
+        <Text
+          className="text-textMain text-3xl font-bold text-center mb-2"
+          accessibilityRole="header"
+        >
           {t('account.title')}
         </Text>
         <Text className="text-textMuted text-base text-center mb-8">{t('account.subtitle')}</Text>
       </AuthForm>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

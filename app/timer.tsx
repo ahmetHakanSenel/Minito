@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { useDialog } from '../src/components/feedback/Dialog';
 import {
   FocusTimer,
   type FocusTimerClock,
@@ -33,6 +35,8 @@ type Ending = FocusTimerResult & { endedAway: boolean; isFresh: boolean; wasUndi
  */
 export default function TimerScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
+  const dialog = useDialog();
   const params = useLocalSearchParams<{
     projectId: string;
     taskId: string;
@@ -106,7 +110,13 @@ export default function TimerScreen() {
   // However the screen is left, the sound that was playing before the session comes back.
   useEffect(() => () => void endSession(), [endSession]);
 
-  const leave = useCallback(() => goBack(router), [router]);
+  // A second tap before the screen is gone would go back twice, past the planner.
+  const hasLeftRef = useRef(false);
+  const leave = useCallback(() => {
+    if (hasLeftRef.current) return;
+    hasLeftRef.current = true;
+    goBack(router);
+  }, [router]);
 
   const handleEnd = useCallback(
     (ended: FocusTimerResult) => {
@@ -117,7 +127,9 @@ export default function TimerScreen() {
         source: 'timer',
         projectId: params.projectId,
         taskId: params.taskId,
-      }).catch(() => {});
+      }).catch(() =>
+        dialog.alert({ title: t('common.error'), message: t('errors.sessionNotSaved') })
+      );
       // A session someone walked out of is counted, and the screen simply goes back to the plan.
       if (ended.completed) {
         void trackUsage('session_finished');
@@ -137,7 +149,7 @@ export default function TimerScreen() {
         });
       } else leave();
     },
-    [forget, leave, params.projectId, params.taskId]
+    [dialog, forget, leave, params.projectId, params.taskId, t]
   );
 
   const offerOnTime = useOfferOnTime();

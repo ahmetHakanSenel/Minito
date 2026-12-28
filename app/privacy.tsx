@@ -8,19 +8,20 @@ import {
   ActivityIndicator,
   Switch,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react-native';
 import { useAuth } from '../src/features/auth/controller/AuthContext';
-import { deleteUserAccount, exportUserData } from '../src/lib/api/userData';
+import { exportUserData, UserDataError } from '../src/lib/api/userData';
 import { useLeaveAccount } from '../src/features/auth/controller/useLeaveAccount';
-import { clearDeviceData } from '../src/features/auth/deviceData';
-import { File, Paths } from 'expo-file-system';
+import { eraseAccount } from '../src/features/auth/deviceData';
 import * as Sharing from 'expo-sharing';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { loadAiConsent, saveAiConsent } from '../src/lib/storage/aiConsentStore';
-import { getPreferences } from '../src/lib/storage/preferencesStore';
+import { writeExport } from '../src/lib/storage/exportFile';
+import { getPreferences, loadPreferences } from '../src/lib/storage/preferencesStore';
+import { getFocusSessions } from '../src/lib/stats/sessionStore';
 import { setUsageReports } from '../src/lib/usage/usageEvents';
 import { useDialog } from '../src/components/feedback/Dialog';
 import { haptics } from '../src/lib/ui/haptics';
@@ -60,7 +61,7 @@ const Button = ({
       }}
       onPress={onPress}
       disabled={disabled || loading}
-      className={`${bgColor} rounded-xl py-4 px-6 mb-4`}
+      className={`${bgColor} rounded-xl py-4 px-6 ${disabled && !loading ? 'opacity-50' : ''}`}
       style={buttonStyle}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -84,19 +85,22 @@ const Choice = ({
 }: {
   title: string;
   text: string;
-  value: boolean;
+  /** Null until it has been read: a switch that shows off and then jumps on says two things. */
+  value: boolean | null;
   onChange: (value: boolean) => void;
 }) => (
   <View className="bg-surface rounded-2xl p-6 mb-6">
     <View className="flex-row items-center justify-between mb-2">
       <Text className="text-textMain text-base font-medium flex-1 mr-4">{title}</Text>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
-        thumbColor="#FFFFFF"
-        accessibilityLabel={title}
-      />
+      {value === null ? null : (
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          trackColor={{ false: 'rgba(255, 255, 255, 0.15)', true: '#8B5CF6' }}
+          thumbColor="#FFFFFF"
+          accessibilityLabel={title}
+        />
+      )}
     </View>
     <Text className="text-textMuted text-sm">{text}</Text>
   </View>
@@ -112,23 +116,32 @@ export default function PrivacyScreen() {
   const { leave, isLeaving } = useLeaveAccount();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [isAiAllowed, setIsAiAllowed] = useState(false);
+  const [isAiAllowed, setIsAiAllowed] = useState<boolean | null>(null);
   const [isUsageReported, setIsUsageReported] = useState(getPreferences().usageReports);
+
+  // One way out at a time: the account may be gone before the other has begun.
+  const isGoing = deleting || isLeaving;
 
   useEffect(() => {
     void loadAiConsent().then((answer) => setIsAiAllowed(answer === 'granted'));
   }, []);
 
-  const handleAiConsent = (isAllowed: boolean) => {
+  const handleAiConsent = async (isAllowed: boolean) => {
     haptics.tap();
     setIsAiAllowed(isAllowed);
-    void saveAiConsent(isAllowed ? 'granted' : 'declined');
+    if (await saveAiConsent(isAllowed ? 'granted' : 'declined')) return;
+    // The switch shows what holds, not what was asked for: off would promise that nothing is sent.
+    setIsAiAllowed((await loadAiConsent()) === 'granted');
+    await dialog.alert({ title: t('common.error'), message: t('aiConsent.saveFailed') });
   };
 
-  const handleUsageReports = (isOn: boolean) => {
+  const handleUsageReports = async (isOn: boolean) => {
     haptics.tap();
     setIsUsageReported(isOn);
-    void setUsageReports(isOn).catch(() => {});
+    if (await setUsageReports(isOn).catch(() => false)) return;
+    // As above: the switch shows what holds.
+    setIsUsageReported((await loadPreferences()).usageReports);
+    await dialog.alert({ title: t('common.error'), message: t('aiConsent.saveFailed') });
   };
 
   const handleExportData = async () => {
@@ -141,22 +154,19 @@ export default function PrivacyScreen() {
       setExporting(true);
       haptics.press();
 
-      const data = await exportUserData();
+      const data = {
+        ...(await exportUserData()),
+        // Kept on the phone only, so the server cannot include it.
+        this_phone: {
+          focus_sessions: await getFocusSessions(),
+          ai_consent: await loadAiConsent(),
+        },
+      };
 
-      const exportFile = new File(Paths.cache, `minito-export-${Date.now()}.json`);
-      exportFile.create();
-      exportFile.write(JSON.stringify(data, null, 2));
-
-      const isAvailable = await Sharing.isAvailableAsync();
-      if (isAvailable) {
-        await Sharing.shareAsync(exportFile.uri);
-        haptics.success();
-        await dialog.alert({
-          title: t('common.success'),
-          message: t('privacy.exportData.success', {
-            defaultValue: 'Your data has been exported and is ready to share',
-          }),
-        });
+      if (await Sharing.isAvailableAsync()) {
+        // The share sheet speaks for itself. It closes the same way when it is cancelled, so there
+        // is no telling here whether the copy went anywhere.
+        await Sharing.shareAsync(writeExport(data).uri);
       } else {
         await dialog.alert({ title: t('common.error'), message: t('errors.exportFailed') });
       }
@@ -188,31 +198,38 @@ export default function PrivacyScreen() {
       setDeleting(true);
       haptics.commit();
 
-      const deletedUserId = user.id;
-      await deleteUserAccount();
-      // The server copy is gone; what this phone keeps goes with it.
-      await clearDeviceData(deletedUserId);
-      await signOut();
+      await eraseAccount(user.id);
+      // Past this point the account is gone, whatever happens to the sign-out.
+      const isSignedOut = await signOut().then(
+        () => true,
+        () => false
+      );
 
       haptics.success();
       await dialog.alert({
         title: t('common.success'),
-        message: t('privacy.deleteAccount.success', {
-          defaultValue: 'Your account has been deleted',
-        }),
+        message: t(
+          isSignedOut ? 'privacy.deleteAccount.success' : 'privacy.deleteAccount.stillSignedIn'
+        ),
       });
-      router.replace('/');
+      if (isSignedOut) router.replace('/');
     } catch (error) {
       console.error('Delete error:', error);
       haptics.error();
-      await dialog.alert({ title: t('common.error'), message: t('errors.deleteFailed') });
+      await dialog.alert({
+        title: t('common.error'),
+        // Without an answer from the server there is no knowing whether it was deleted.
+        message: t(
+          error instanceof UserDataError ? 'errors.deleteFailed' : 'errors.deleteUnconfirmed'
+        ),
+      });
     } finally {
       setDeleting(false);
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeArea className="flex-1 bg-background" edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       <View className="flex-row items-center px-2 pt-2">
@@ -221,7 +238,7 @@ export default function PrivacyScreen() {
             haptics.tap();
             goBack(router);
           }}
-          className="w-11 h-11 items-center justify-center"
+          className="w-[48px] h-[48px] items-center justify-center"
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
         >
@@ -230,8 +247,11 @@ export default function PrivacyScreen() {
       </View>
 
       <ScrollView className="flex-1">
-        <View className="flex-1 px-6 pb-8 pt-2">
-          <Text className="text-textMain text-3xl font-bold mb-2">{t('privacy.title')}</Text>
+        {/* Room to scroll the last lines clear of the sound button. */}
+        <View className="flex-1 px-6 pb-[100px] pt-2">
+          <Text className="text-textMain text-3xl font-bold mb-2" accessibilityRole="header">
+            {t('privacy.title')}
+          </Text>
           <Text className="text-textMuted text-base mb-8">{t('privacy.subtitle')}</Text>
 
           {/* User Info */}
@@ -253,20 +273,22 @@ export default function PrivacyScreen() {
                 title={t('aiConsent.setting')}
                 text={t('aiConsent.message')}
                 value={isAiAllowed}
-                onChange={handleAiConsent}
+                onChange={(isAllowed) => void handleAiConsent(isAllowed)}
               />
               <Choice
                 title={t('privacy.usage.title')}
                 text={t('privacy.usage.text')}
                 value={isUsageReported}
-                onChange={handleUsageReports}
+                onChange={(isOn) => void handleUsageReports(isOn)}
               />
             </>
           )}
 
           {/* GDPR Section */}
           <View className="mb-8">
-            <Text className="text-textMain text-xl font-semibold mb-4">{t('privacy.gdpr')}</Text>
+            <Text className="text-textMain text-xl font-semibold mb-4" accessibilityRole="header">
+              {t('privacy.gdpr')}
+            </Text>
 
             <View className="bg-surface rounded-2xl p-6 mb-4">
               <Text className="text-textMain text-base font-medium mb-2">
@@ -280,7 +302,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.exportData.button')}
                 variant="secondary"
                 loading={exporting}
-                disabled={!user}
+                disabled={!user || isGoing}
               />
             </View>
 
@@ -296,7 +318,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.deleteAccount.button')}
                 variant="danger"
                 loading={deleting}
-                disabled={!user}
+                disabled={!user || isGoing || exporting}
               />
             </View>
           </View>
@@ -309,6 +331,7 @@ export default function PrivacyScreen() {
                 title={t('privacy.signOut')}
                 variant="secondary"
                 loading={isLeaving}
+                disabled={isGoing || exporting}
               />
             </View>
           )}
@@ -322,6 +345,6 @@ export default function PrivacyScreen() {
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

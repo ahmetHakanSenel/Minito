@@ -124,12 +124,12 @@ const en: Strings = {
     footer: 'model · task-breakdown-v2 · 3.5 s · 1,381 tokens',
   },
   numbers: {
-    alt: 'Verified in CI: 582 automated tests across 3 suites; 20 of 60 parallel calls granted under a quota of 20; 31 threats modeled, each tied to a test; zero lint warnings. Offline AI baseline over 20 tasks: 20 of 20 valid on the first try and in the right language; 4.0 s p95 model latency, 2.8 s p50',
+    alt: 'Verified in CI: 616 automated tests across 3 suites; 20 of 60 parallel calls granted under a quota of 20; 31 threats modeled, each tied to a test; zero lint warnings. Offline AI baseline over 20 tasks: 20 of 20 valid on the first try and in the right language; 4.0 s p95 model latency, 2.8 s p50',
     groups: [
       {
         caption: 'Verified in CI',
         items: [
-          ['582', 'automated tests', '3 suites, every push'],
+          ['616', 'automated tests', '3 suites, every push'],
           ['20 / 60', 'parallel calls granted', 'quota of 20, never more'],
           ['31', 'threats modeled', 'each tied to a test'],
           ['0', 'lint warnings', 'enforced in CI'],
@@ -149,7 +149,7 @@ const en: Strings = {
     tag: 'break-task · request path',
     heading: 'Every path ends in a valid plan or a defined error.',
     gate: ['Request checks', 'ready · JWT · body'],
-    guard: ['Moderation + quota', 'parallel · fail open'],
+    guard: ['Quota + moderation', 'in order · fail open'],
     fence: ['Fenced prompt', 'v4 · input is data'],
     generate: ['Generate', 'JSON mode · 9 s/call'],
     validate: ['Validate', 'zod contract'],
@@ -249,12 +249,12 @@ const tr: Strings = {
     footer: 'model · task-breakdown-v2 · 3,5 sn · 1.381 jeton',
   },
   numbers: {
-    alt: "CI'da doğrulanmış: 3 pakette 582 otomatik test; 20 kotasında 60 paralel çağrıdan 20'si kabul; her biri bir teste bağlı 31 modellenmiş tehdit; sıfır lint uyarısı. 20 görevlik çevrimdışı yapay zekâ ölçümü: 20 görevin 20'si ilk denemede ve doğru dilde geçerli; 4,0 sn p95 model gecikmesi, 2,8 sn p50",
+    alt: "CI'da doğrulanmış: 3 pakette 616 otomatik test; 20 kotasında 60 paralel çağrıdan 20'si kabul; her biri bir teste bağlı 31 modellenmiş tehdit; sıfır lint uyarısı. 20 görevlik çevrimdışı yapay zekâ ölçümü: 20 görevin 20'si ilk denemede ve doğru dilde geçerli; 4,0 sn p95 model gecikmesi, 2,8 sn p50",
     groups: [
       {
         caption: "CI'da doğrulanmış",
         items: [
-          ['582', 'otomatik test', '3 paket, her push'],
+          ['616', 'otomatik test', '3 paket, her push'],
           ['20 / 60', 'kabul edilen çağrı', 'kota 20, fazlası yok'],
           ['31', 'modellenmiş tehdit', 'her biri teste bağlı'],
           ['0', 'lint uyarısı', "CI'da zorunlu"],
@@ -274,7 +274,7 @@ const tr: Strings = {
     tag: 'break-task · istek yolu',
     heading: 'Her yol, geçerli bir planla ya da tanımlı bir hatayla biter.',
     gate: ['İstek kontrolleri', 'hazır · JWT · gövde'],
-    guard: ['Denetim + kota', 'paralel · açık kalır'],
+    guard: ['Kota + denetim', 'sırayla · açık kalır'],
     fence: ['Çitli istem', 'v4 · girdi = veri'],
     generate: ['Üretim', 'JSON modu · 9 sn'],
     validate: ['Doğrulama', 'zod sözleşmesi'],

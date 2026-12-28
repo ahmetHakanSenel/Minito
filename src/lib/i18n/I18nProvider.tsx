@@ -1,5 +1,4 @@
 import React, { useEffect, useState, ReactNode } from 'react';
-import { View, ActivityIndicator } from 'react-native';
 import i18n, { initI18n, saveLanguagePreference } from './config';
 import { I18nextProvider } from 'react-i18next';
 
@@ -28,24 +27,8 @@ export function I18nProvider({ children }: I18nProviderProps) {
     initialize();
   }, []);
 
-  // Show loading indicator until i18n is ready
-  // Always provide I18nextProvider to prevent "NO_I18NEXT_INSTANCE" error
-  if (!isReady) {
-    return (
-      <I18nextProvider i18n={i18n}>
-        <View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: '#121212',
-          }}
-        >
-          <ActivityIndicator size="small" color="#8B5CF6" />
-        </View>
-      </I18nextProvider>
-    );
-  }
+  // A moment under the splash screen; a spinner here would only flash between it and the app.
+  if (!isReady) return null;
 
   return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 }

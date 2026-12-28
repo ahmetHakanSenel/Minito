@@ -52,6 +52,8 @@ export type NewProjectInput = {
 
 interface ProjectContextValue {
   projects: Project[];
+  /** An account whose projects have never been fetched here: an empty list may not be the truth. */
+  isAwaitingFirstSync: boolean;
   addProject: (project: NewProjectInput) => boolean;
   addTask: (projectId: string, title: string) => void;
   deleteProject: (projectId: string) => void;
@@ -71,7 +73,7 @@ const nowIso = () => new Date().toISOString();
 // ─── Provider ───────────────────────────────────────────────────────────────────────────────────
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const userId = user?.id ?? null;
 
   const [state, setState] = useState<PlannerState>(EMPTY_PLANNER_STATE);
@@ -203,9 +205,13 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
   const projects = useMemo(() => selectProjects(state), [state]);
 
+  // A guest has no other device that projects could still come from.
+  const isAwaitingFirstSync = !isGuest && !state.lastSyncedAt;
+
   const value = useMemo<ProjectContextValue>(
     () => ({
       projects,
+      isAwaitingFirstSync,
       addProject,
       addTask,
       deleteProject,
@@ -213,7 +219,16 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       completeTaskById,
       getNextStep,
     }),
-    [projects, addProject, addTask, deleteProject, toggleTask, completeTaskById, getNextStep]
+    [
+      projects,
+      isAwaitingFirstSync,
+      addProject,
+      addTask,
+      deleteProject,
+      toggleTask,
+      completeTaskById,
+      getNextStep,
+    ]
   );
 
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;

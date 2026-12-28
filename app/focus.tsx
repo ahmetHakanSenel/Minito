@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Platform,
   View,
   Text,
   ScrollView,
@@ -9,14 +10,25 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { FittingScrollView } from '../src/components/layout/FittingScrollView';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useCaps } from '../src/lib/i18n/caps';
-import Animated, { FadeInDown, SlideOutRight, LinearTransition } from 'react-native-reanimated';
-import { ArrowRight } from 'lucide-react-native';
+import Animated, {
+  FadeInDown,
+  SlideOutRight,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
+import { ArrowRight, X } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { FocusCard, PremiumStepAnimation, ConfettiAnimation, InlineTimer } from '../src/components';
+import {
+  FocusCard,
+  PremiumStepAnimation,
+  ConfettiAnimation,
+  FloatingAudioButton,
+  InlineTimer,
+} from '../src/components';
 import { STEP_CELEBRATION_MS } from '../src/components/PremiumStepAnimation';
 import { parseTimeFromStep } from '../src/lib/timeParser';
 import { normalizeSteps, type BreakdownStep } from '../src/lib/breakdownSteps';
@@ -27,11 +39,12 @@ import { trackUsage } from '../src/lib/usage/usageEvents';
 import { unstickStep } from '../src/lib/api/unstickStep';
 import type { StuckReason } from '../src/lib/api/breakTask';
 import { replaceStep, shiftCompleted } from '../src/features/tasks/replaceStep';
+import { useStepTimer } from '../src/features/tasks/controller/useStepTimer';
 import { StuckHelp } from '../src/features/tasks/ui/StuckHelp';
 import { useTaskProgressSync } from '../src/features/tasks/controller/useTaskProgressSync';
 import { clearPlanReminder, dropReminderOfOtherPlan } from '../src/lib/reminders/planReminder';
 import { haptics } from '../src/lib/ui/haptics';
-import { goHome } from '../src/lib/ui/navigation';
+import { goBack, goHome } from '../src/lib/ui/navigation';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
 
@@ -72,6 +85,7 @@ export default function FocusModeScreen() {
   const caps = useCaps();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const { setCompletionPulse } = useAuroraContext();
   const params = useLocalSearchParams<{
     steps: string;
@@ -115,13 +129,24 @@ export default function FocusModeScreen() {
   const [showStepAnimation, setShowStepAnimation] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [timerCompletionLoop, setTimerCompletionLoop] = useState(false);
+  // Clamped so the intro index (-1) and a stale resume index both land on a real step.
+  const stepIndex = Math.min(Math.max(currentStepIndex, 0), steps.length - 1);
+  const stepKey = `${stepIndex}-${steps[stepIndex]?.id}`;
   // Asking for a timer is a decision about this step, not about the whole session.
-  const [timerRequested, setTimerRequested] = useState(false);
+  const [timerRequestedFor, setTimerRequestedFor] = useState<string | null>(null);
+  const stepTimer = useStepTimer(
+    { taskId: params.taskId, input: params.input || '' },
+    stepKey,
+    steps[stepIndex]?.title ?? '',
+    () => setTimerRequestedFor(stepKey)
+  );
+  const [isTimerCounting, setTimerCounting] = useState(false);
   // Why the current step looks the way it does, right after it replaced one that did not work.
   const [stuckNote, setStuckNote] = useState<{ stepId: string; text: string } | null>(null);
   const [isUnsticking, setIsUnsticking] = useState(false);
   const nextTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isMounted = useRef(true);
+  const isFinished = useRef(false);
 
   // A timer's completion pulse belongs to the step that produced it. If the
   // user advances/goes back without pressing that timer's own stop control,
@@ -131,8 +156,8 @@ export default function FocusModeScreen() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing the pulse when the step changes is what this effect is for
     setTimerCompletionLoop(false);
-    setTimerRequested(false);
-  }, [currentStepIndex]);
+    setTimerRequestedFor((step) => (step === stepKey ? step : null));
+  }, [stepKey]);
 
   const totalSteps = steps.length;
   const readyMadeReason =
@@ -159,7 +184,8 @@ export default function FocusModeScreen() {
   // Persist progress so an OS kill (user left to actually do the step —
   // the core use case) never loses the session
   useEffect(() => {
-    if (steps.length === 0) return;
+    // A finished plan was just cleared; saving it again would offer it for resuming.
+    if (steps.length === 0 || isFinished.current) return;
     void saveActiveSession({
       input: params.input || '',
       steps,
@@ -192,17 +218,21 @@ export default function FocusModeScreen() {
 
   // The home screen keeps one unfinished plan. With this one taking the place, a reminder that was
   // set for another would bring someone back to the wrong thing.
+  // Without steps there is no plan here to take it.
+  const hasPlan = steps.length > 0;
   useEffect(() => {
+    if (!hasPlan) return;
     void dropReminderOfOtherPlan({ taskId: params.taskId, input: params.input || '' }).catch(
       () => {}
     );
-  }, [params.taskId, params.input]);
+  }, [hasPlan, params.taskId, params.input]);
 
   useEffect(() => {
     // Haptic feedback on mount
     haptics.tap();
   }, []);
 
+  const isAdvancing = useRef(false);
   const handleNext = () => {
     // From empathy screen (-1) to first step (0)
     if (currentStepIndex === -1) {
@@ -212,6 +242,9 @@ export default function FocusModeScreen() {
     }
 
     if (currentStepIndex < totalSteps - 1) {
+      // The button locks with the next drawing, which a busy phone can keep waiting.
+      if (isAdvancing.current) return;
+      isAdvancing.current = true;
       countFirstStep();
       // Clear any existing next timeout
       if (nextTimeoutRef.current) {
@@ -233,6 +266,7 @@ export default function FocusModeScreen() {
         nextTimeoutRef.current = setTimeout(() => {
           setShowStepAnimation(false);
           setCurrentStepIndex((index) => index + 1);
+          isAdvancing.current = false;
           haptics.selection();
           nextTimeoutRef.current = null;
         }, STEP_CELEBRATION_MS);
@@ -264,30 +298,31 @@ export default function FocusModeScreen() {
     setCompletedSteps((previous) => shiftCompleted(previous, index, result.steps.length));
     setStuckNote(result.note ? { stepId: changed[index].id, text: result.note } : null);
     // The same position now holds another step, so what belonged to the old one goes.
-    setTimerRequested(false);
     setTimerCompletionLoop(false);
     syncSteps(changed);
     haptics.success();
   };
 
   const handleComplete = () => {
+    if (isFinished.current) return;
+    // Recorded at the press, not when the confetti lands: someone who leaves while it falls has
+    // still finished.
+    isFinished.current = true;
     countFirstStep();
     setCompletedSteps((previous) => new Set(previous).add(currentStepIndex));
-
-    // For final step: NO tick animation, only confetti
-    setShowStepAnimation(false); // Don't show tick animation
-    setShowConfetti(true); // Trigger confetti explosion
-
-    // Fire the success pattern at the moment of explosion
+    recordFinishedPlan();
     haptics.success();
 
-    // Navigation will be handled by ConfettiAnimation's onComplete callback
-    // after both cannons finish their animations
+    if (reducedMotion) {
+      openSuccess();
+      return;
+    }
+    // The final step has no tick animation, only confetti, whose end opens the success screen.
+    setShowStepAnimation(false);
+    setShowConfetti(true);
   };
 
-  const handleConfettiComplete = () => {
-    setShowConfetti(false);
-
+  const recordFinishedPlan = () => {
     // Session finished: there is nothing left to restore.
     void clearActiveSession().catch(() => {});
     void clearPlanReminder().catch(() => {});
@@ -302,7 +337,10 @@ export default function FocusModeScreen() {
       source: 'steps',
       stepsCompleted: totalSteps,
     }).catch(() => {});
+  };
 
+  const openSuccess = () => {
+    setShowConfetti(false);
     try {
       router.replace({
         pathname: '/success',
@@ -331,7 +369,7 @@ export default function FocusModeScreen() {
 
   if (steps.length === 0) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <SafeArea style={styles.safeArea} edges={['top']}>
         <StatusBar barStyle="light-content" />
         <View style={styles.emptyContainer}>
           <View style={styles.emptyCard}>
@@ -347,15 +385,15 @@ export default function FocusModeScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
   // Empathy/Hook intro screen (currentStepIndex === -1)
   const isEmpathyScreen = currentStepIndex === -1 && hasEmpathyScreen;
 
-  // Clamped so the intro index (-1) and a stale resume index both land on a real step.
-  const currentStep = steps[Math.min(Math.max(currentStepIndex, 0), totalSteps - 1)];
+  const currentStep = steps[stepIndex];
+  const timerRequested = timerRequestedFor === stepKey;
   const stated = statedDuration(currentStep);
   const estimated = estimatedDuration(currentStep);
   // The step's own time, or the estimate once the reader has asked to see a clock.
@@ -366,12 +404,10 @@ export default function FocusModeScreen() {
   const isBusy = showStepAnimation || showConfetti || isUnsticking;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
       {/* Confetti animation for final step only - triggers on Focus Screen */}
-      {isFinalStep && (
-        <ConfettiAnimation visible={showConfetti} onComplete={handleConfettiComplete} />
-      )}
+      {isFinalStep && <ConfettiAnimation visible={showConfetti} onComplete={openSuccess} />}
       {/* Premium step completion animation - NOT for final step */}
       {!isFinalStep && (
         <PremiumStepAnimation
@@ -380,6 +416,20 @@ export default function FocusModeScreen() {
           totalSteps={totalSteps}
         />
       )}
+      {/* iOS has no back button. The plan is kept, so leaving is never losing it. */}
+      <View style={styles.topBar}>
+        <TouchableOpacity
+          onPress={() => {
+            haptics.tap();
+            goBack(router);
+          }}
+          style={styles.closeButton}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+        >
+          <X size={24} color="#A1A1AA" strokeWidth={2} />
+        </TouchableOpacity>
+      </View>
       {/* Said once, where the plan begins. Generic steps passed off as a plan for this task read
           as Minito not having understood it. */}
       {readyMadeReason && currentStepIndex <= 0 && (
@@ -457,7 +507,8 @@ export default function FocusModeScreen() {
           key={`${currentStepIndex}-${currentStep.id}`}
           entering={FadeInDown.duration(220)}
           exiting={SlideOutRight.duration(220)}
-          layout={LinearTransition.duration(220)}
+          // Reanimated drops the new size, not only the movement, when motion is reduced.
+          layout={reducedMotion ? undefined : LinearTransition.duration(220)}
           style={styles.contentContainer}
         >
           <FittingScrollView contentContainerStyle={styles.stepScrollContent}>
@@ -478,17 +529,23 @@ export default function FocusModeScreen() {
                   <StuckHelp disabled={showStepAnimation || showConfetti} onPick={handleStuck} />
                 }
                 timerCompletionLoop={timerCompletionLoop}
-                // Offered only where the step does not already carry a time of its own.
+                // Offered only where the step does not already carry a time of its own, and not
+                // while it counts: putting the timer away then would throw the countdown away.
                 onToggleTimer={
-                  !stated && estimated ? () => setTimerRequested((open) => !open) : undefined
+                  !stated && estimated && !isTimerCounting
+                    ? () => setTimerRequestedFor(timerRequested ? null : stepKey)
+                    : undefined
                 }
                 isTimerOpen={timerRequested}
                 timerSlot={
-                  timerDuration ? (
+                  timerDuration && stepTimer.isLoaded ? (
                     <InlineTimer
                       initialMinutes={timerDuration.minutes}
                       initialSeconds={timerDuration.seconds}
+                      from={stepTimer.restored}
+                      onClock={stepTimer.handleClock}
                       onCompletionStateChange={setTimerCompletionLoop}
+                      onCountingChange={setTimerCounting}
                     />
                   ) : undefined
                 }
@@ -497,7 +554,8 @@ export default function FocusModeScreen() {
           </FittingScrollView>
         </AnimatedView>
       )}
-    </SafeAreaView>
+      {Platform.OS === 'ios' && <FloatingAudioButton isInFocus />}
+    </SafeArea>
   );
 }
 
@@ -511,8 +569,21 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     zIndex: 10,
   },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    zIndex: 10,
+  },
+  closeButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   readyMadeNotice: {
-    marginTop: 12,
+    marginTop: 4,
     marginHorizontal: 24,
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -552,7 +623,8 @@ const styles = StyleSheet.create({
   emptyAction: {
     marginTop: 20,
     alignSelf: 'center',
-    paddingVertical: 12,
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 24,
     borderRadius: 16,
     backgroundColor: 'rgba(139, 92, 246, 0.9)',

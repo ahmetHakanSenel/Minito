@@ -34,7 +34,9 @@ export function SoundList({ onScreen = true }: SoundListProps) {
             }}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={t(`audio.tracks.${track.id}.name`)}
+            accessibilityLabel={`${t(`audio.tracks.${track.id}.name`)}. ${t(
+              `audio.tracks.${track.id}.description`
+            )}`}
             accessibilityState={{ selected: isActive }}
             accessibilityHint={isSounding ? t('audio.pauseHint') : t('audio.playHint')}
           >
@@ -46,12 +48,10 @@ export function SoundList({ onScreen = true }: SoundListProps) {
               onScreen={onScreen}
             />
             <View style={styles.text}>
-              <Text style={styles.name} numberOfLines={1}>
+              <Text style={styles.name} numberOfLines={2}>
                 {t(`audio.tracks.${track.id}.name`)}
               </Text>
-              <Text style={styles.description} numberOfLines={1}>
-                {t(`audio.tracks.${track.id}.description`)}
-              </Text>
+              <Text style={styles.description}>{t(`audio.tracks.${track.id}.description`)}</Text>
             </View>
             <Glyph size={18} color={glyphColor} fill={glyphColor} strokeWidth={1.5} />
           </TouchableOpacity>

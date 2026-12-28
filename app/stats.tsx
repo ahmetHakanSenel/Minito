@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar } from 'react-native';
 
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../src/components/layout/SafeArea';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { ArrowLeft, BarChart3 } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -95,7 +95,7 @@ export default function AnalyticsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeArea style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle="light-content" />
 
       {/* Header */}
@@ -108,7 +108,9 @@ export default function AnalyticsScreen() {
         >
           <ArrowLeft size={24} color="#FFFFFF" strokeWidth={1.8} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('stats.title')}</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          {t('stats.title')}
+        </Text>
         <View style={styles.backButton} />
       </Animated.View>
 
@@ -148,7 +150,7 @@ export default function AnalyticsScreen() {
         {/* Bottom padding */}
         <View style={{ height: 100 }} />
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -165,16 +167,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.9)',
-    letterSpacing: 0.5,
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
   scrollView: {
     flex: 1,

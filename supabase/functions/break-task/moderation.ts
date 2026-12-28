@@ -32,8 +32,8 @@ export type Moderator = (input: string) => Promise<ModerationVerdict>;
 
 export const MODERATION_MODEL = 'omni-moderation-latest';
 
-// Moderation runs in parallel with the quota check, but the AI budget starts counting at the same
-// moment. A slow moderation call must not quietly eat the time the model needs.
+// The AI budget starts counting before moderation does. A slow moderation call must not quietly eat
+// the time the model needs.
 const MODERATION_TIMEOUT_MS = 3_000;
 
 /**

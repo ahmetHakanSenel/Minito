@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../layout/SafeArea';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { playChime } from '../../lib/audio/chime';
 import { describeDuration } from '../../lib/time/describeDuration';
 import { haptics } from '../../lib/ui/haptics';
+import { useAnnounce } from '../../lib/ui/useAnnounce';
 import { ConfettiAnimation } from '../ConfettiAnimation';
 import { SuccessIcon } from '../SuccessIcon';
 
@@ -42,11 +43,13 @@ export function SessionComplete({
   }, []);
 
   const duration = describeDuration(t, durationSec);
+  // The countdown made way for this screen without anyone pressing anything.
+  useAnnounce(`${t('timer.timeUp')}. ${duration}`);
 
   return (
     <View style={styles.root}>
       {isFresh ? <ConfettiAnimation visible /> : null}
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <SafeArea style={styles.root} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Animated.View
             entering={ZoomIn.springify().damping(12).mass(0.8).stiffness(150)}
@@ -56,24 +59,28 @@ export function SessionComplete({
           </Animated.View>
 
           <Animated.View entering={FadeIn.delay(60).duration(220)}>
-            <Text style={styles.title}>{duration}</Text>
-            <Text style={styles.subtitle}>{t('sessionComplete.subtitle', { task: title })}</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {duration}
+            </Text>
+            {title ? (
+              <Text style={styles.subtitle}>{t('sessionComplete.subtitle', { task: title })}</Text>
+            ) : null}
             {wasUndisturbed ? (
               <Text style={styles.note}>{t('sessionComplete.undisturbed')}</Text>
             ) : null}
           </Animated.View>
 
           <Animated.View entering={FadeIn.delay(120).duration(220)} style={styles.actions}>
-            <TouchableOpacity
-              style={[styles.button, styles.primary]}
-              onPress={() => {
-                haptics.success();
-                onTaskDone();
-              }}
-              accessibilityRole="button"
-            >
-              <Text style={styles.buttonText}>{t('sessionComplete.taskDone')}</Text>
-            </TouchableOpacity>
+            {/* The step may have been deleted on another device while the session ran. */}
+            {title ? (
+              <TouchableOpacity
+                style={[styles.button, styles.primary]}
+                onPress={onTaskDone}
+                accessibilityRole="button"
+              >
+                <Text style={styles.buttonText}>{t('sessionComplete.taskDone')}</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity
               style={[styles.button, styles.secondary]}
               onPress={() => {
@@ -96,7 +103,7 @@ export function SessionComplete({
             </TouchableOpacity>
           </Animated.View>
         </ScrollView>
-      </SafeAreaView>
+      </SafeArea>
     </View>
   );
 }

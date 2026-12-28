@@ -6,9 +6,9 @@ import Animated, {
   Extrapolation,
   cancelAnimation,
   interpolate,
-  runOnJS,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
   type SharedValue,
@@ -38,6 +38,8 @@ const SPARKS = [at(250), at(760)];
 const LABEL_IN = [at(300), at(480)];
 const GLOW_FADE = [at(400), at(840)];
 const EXIT = [at(840), 1];
+// Everything drawn, nothing leaving yet: the picture shown when motion is reduced.
+const STILL = at(800);
 
 const SEAL = 132;
 const CENTER = SEAL / 2;
@@ -63,7 +65,6 @@ function slice(clock: number, [from, to]: number[]): number {
 
 interface PremiumStepAnimationProps {
   visible: boolean;
-  onComplete?: () => void;
   /** Steps done so far, including this one, and the total: shown under the seal. */
   completedCount?: number;
   totalSteps?: number;
@@ -105,28 +106,25 @@ function Spark({ index, clock }: { index: number; clock: SharedValue<number> }) 
 
 export const PremiumStepAnimation: React.FC<PremiumStepAnimationProps> = ({
   visible,
-  onComplete,
   completedCount,
   totalSteps,
 }) => {
   const { t } = useTranslation();
+  const reducedMotion = useReducedMotion();
   const clock = useSharedValue(0);
 
   useEffect(() => {
     cancelAnimation(clock);
     clock.value = 0;
     if (!visible) return;
-    clock.value = withTiming(
-      1,
-      { duration: STEP_CELEBRATION_MS, easing: Easing.linear },
-      (done) => {
-        if (done && onComplete) runOnJS(onComplete)();
-      }
-    );
+    // A reduced `withTiming` jumps to its end, which here is the moment everything has gone.
+    if (reducedMotion) {
+      clock.value = STILL;
+      return;
+    }
+    clock.value = withTiming(1, { duration: STEP_CELEBRATION_MS, easing: Easing.linear });
     return () => cancelAnimation(clock);
-    // onComplete is read when the clock finishes; restarting on its identity would replay it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, clock]);
+  }, [visible, clock, reducedMotion]);
 
   const scrimStyle = useAnimatedStyle(() => ({
     opacity: slice(clock.value, SCRIM_IN) * (1 - slice(clock.value, EXIT)),
@@ -262,7 +260,7 @@ const styles = StyleSheet.create({
   },
   scrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(5, 5, 16, 0.62)',
+    backgroundColor: 'rgba(5, 5, 16, 0.88)',
   },
   group: {
     alignItems: 'center',

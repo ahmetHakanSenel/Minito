@@ -15,13 +15,17 @@
   "home": {
     "title": "Minito'ya hoş geldin",
     "subtitle": "Görevlerini yönetilebilir adımlara böl",
-    "inputPlaceholder": "örn: Odamı topla",
+    "inputPlaceholder": "örn. Odamı topla",
     "breakButton": "Minito'la!",
     "breaking": "Minito'luyor...",
-    "noSteps": "Adım bulunamadı. Geri dönüp yeniden dene.",
+    "noSteps": "Adım bulunamadı. Geri dönüp tekrar dene.",
     "resumeTitle": "Kaldığın yerden devam et",
     "resumeFallbackLabel": "Görevin",
     "resumeDismiss": "Yarım kalan oturumu kapat",
+    "dismissTitle": "Yarım kalan plan kaldırılsın mı?",
+    "dismissUnsaved": "Bu plan, plan geçmişinde yok; kaldırırsan geri getiremezsin.",
+    "dismissReminder": "Kurduğun hatırlatma da kaldırılır.",
+    "dismissConfirm": "Kaldır",
     "backHome": "Ana ekrana dön",
     "inputLabel": "Neyi erteliyorsun?",
     "charactersLeft": "{{count}} karakter kaldı"
@@ -126,13 +130,12 @@
     "step": "Adım {{current}} / {{total}}",
     "completed": "✓ Tamamlandı",
     "next": "İleri",
-    "previous": "Geri",
-    "complete": "YAPTIM",
+    "previous": "Önceki adım",
+    "complete": "Yaptım",
     "startWith": "Önce sadece şu",
     "introTitle": "Birlikte başlıyoruz",
     "introSteps": "Sonrası {{total}} küçük adım",
     "ready": "Hazırım",
-    "stoppingPoint": "Burada bırakabilirsin",
     "difficulty": {
       "easy": "Kolay",
       "medium": "Orta",
@@ -142,8 +145,8 @@
     "addTimer": "Bu adıma sayaç ekle",
     "hideTimer": "Sayacı gizle",
     "readyMade": {
-      "unavailable": "Bunlar hazır, genel adımlar. Sana özel bir plan için biraz sonra yeniden dene.",
-      "noConsent": "Bunlar hazır, genel adımlar. Sana özel plan için Gizlilik ve Veri ekranından yapay zekâya izin verebilirsin."
+      "unavailable": "Bunlar hazır, genel adımlar. Sana özel bir plan için biraz sonra tekrar dene.",
+      "noConsent": "Bunlar hazır, genel adımlar. Sana özel plan için Gizlilik ve veri ekranından yapay zekâya izin verebilirsin."
     }
   },
   "stuck": {
@@ -201,40 +204,41 @@
     "namePlaceholder": "Sana nasıl hitap edelim?",
     "emailPlaceholder": "E-posta",
     "passwordPlaceholder": "Şifre",
-    "signIn": "Giriş Yap",
-    "signUp": "Hesap Oluştur",
-    "switchToSignUp": "Hesabın yok mu? Kayıt ol",
+    "signIn": "Giriş yap",
+    "signUp": "Hesap oluştur",
+    "switchToSignUp": "Hesabın yok mu? Hesap oluştur",
     "switchToSignIn": "Zaten hesabın var mı? Giriş yap",
     "or": "veya",
-    "continueWithApple": "Apple ile Devam Et",
-    "continueWithGoogle": "Google ile Devam Et",
+    "continueWithApple": "Apple ile devam et",
+    "continueWithGoogle": "Google ile devam et",
     "checkEmail": "E-postanı onaylamak için gelen kutunu kontrol et, sonra giriş yap.",
-    "backendUnavailable": "Minito şu an sunucusuna ulaşamıyor, bu yüzden giriş yapılamıyor. Biraz sonra yeniden dene.",
+    "backendUnavailable": "Minito şu an sunucusuna ulaşamıyor, bu yüzden giriş yapılamıyor. Biraz sonra tekrar dene.",
     "errors": {
       "invalid_input": "Geçerli bir e-posta ve en az 6 karakterli bir şifre gir.",
-      "backend_unavailable": "Minito şu an sunucusuna ulaşamıyor. Biraz sonra yeniden dene.",
+      "backend_unavailable": "Minito şu an sunucusuna ulaşamıyor. Biraz sonra tekrar dene.",
       "invalid_name": "Sana nasıl hitap edeceğimizi yaz.",
       "invalid_credentials": "E-posta veya şifre hatalı.",
       "email_not_confirmed": "Giriş yapmadan önce e-postanı onayla.",
       "user_already_exists": "Bu e-posta ile kayıtlı bir hesap zaten var.",
       "weak_password": "Şifre çok zayıf. En az 6 karakter kullan.",
       "invalid_email": "Geçerli bir e-posta adresi gir.",
-      "rate_limited": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
-      "network": "Ağ hatası. Bağlantını kontrol edip yeniden dene.",
-      "provider_unavailable": "Bu giriş yöntemi bu cihazda kullanılamıyor.",
-      "unknown": "Bir şeyler ters gitti. Yeniden dene.",
+      "rate_limited": "Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.",
+      "network": "Ağ hatası. Bağlantını kontrol edip tekrar dene.",
+      "provider_unavailable": "Bu yöntem şu an işe yaramadı. Tekrar dene ya da başka bir yol seç.",
+      "unknown": "Bir şeyler ters gitti. Tekrar dene.",
       "guest_unavailable": "Hesapsız başlama şu an kullanılamıyor. Giriş yapabilir ya da hesap oluşturabilirsin.",
       "invalid_code": "Kod yanlış ya da süresi dolmuş. En son gelen e-postaya bak ya da yeni kod iste."
     },
     "guest": "Başla",
-    "guestHint": "E-posta yok, parola yok. Sonra hesap açarsan her şey seninle kalır.",
+    "guestHint": "E-posta yok, şifre yok. Sonra hesap açarsan her şey seninle kalır.",
+    "offline": "Şu an bağlantı kurulamıyor. Minito denemeyi sürdürüyor.",
     "guestSubtitle": "Bir iş yaz. Küçük bir ilk adım al.",
     "forgotPassword": "Şifreni mi unuttun?",
     "guestTitle": "En zoru başlamak",
     "haveAccount": "Hesabım var"
   },
   "privacy": {
-    "title": "Gizlilik ve Veri",
+    "title": "Gizlilik ve veri",
     "subtitle": "Verilerini ve hesap ayarlarını yönet",
     "signedInAs": "Giriş yapıldı",
     "userId": "Kullanıcı ID",
@@ -245,28 +249,27 @@
     "gdpr": "Hakların (KVKK)",
     "exportData": {
       "title": "Verilerini dışa aktar",
-      "description": "Minito'da saklanan tüm verilerinin bir kopyasını indir: planların, projelerin, plan isteklerinin kaydı ve sayılan anlar.",
-      "button": "Verileri Dışa Aktar",
-      "success": "Verilerin dışa aktarıldı ve paylaşıma hazır"
+      "description": "Minito'da saklanan tüm verilerinin bir kopyasını indir: planların, projelerin, odak geçmişin, plan isteklerinin kaydı ve sayılan anlar.",
+      "button": "Verileri dışa aktar"
     },
     "deleteAccount": {
-      "title": "Hesabı Sil",
+      "title": "Hesabı sil",
       "description": "Hesabını ve ilişkili tüm verileri kalıcı olarak sil. Bu işlem geri alınamaz.",
-      "button": "Hesabı Sil",
-      "confirmTitle": "Hesabı Sil",
+      "button": "Hesabı sil",
+      "confirmTitle": "Hesabı sil",
       "confirmMessage": "Hesabını silmek istediğinden emin misin? Bu işlem geri alınamaz. Tüm verilerin kalıcı olarak silinecek.",
-      "success": "Hesabın silindi"
+      "success": "Hesabın silindi",
+      "stillSignedIn": "Hesabın ve verilerin silindi. Bağlantı koptuğu için çıkış tamamlanamadı; internete bağlanınca Çıkış yap'a dokun."
     },
-    "signOut": "Çıkış Yap",
+    "signOut": "Çıkış yap",
     "privacyNotice": {
-      "title": "Gizlilik Öncelikli:",
-      "text": "Planların, her cihazdan devam edebilmen için hesabına kaydedilir. Onları yalnızca sen görebilirsin, basılı tutarak istediğini silebilirsin ve hesabını sildiğinde hepsi kaldırılır. Plan isteklerinin kaydında yazdığın metin değil, yalnızca metne geri çevrilemeyen karışık bir kod durur. Günlük plan sınırı adil kalsın diye istekleri, okunamaz hale getirilmiş cihaz kimliği ve ağ adresine göre de sayarız; bunlardan geri dönüp cihazına ulaşılamaz ve sayaçlar yaklaşık bir gün içinde silinir."
+      "title": "Gizlilik öncelikli:",
+      "text": "Planların, her cihazdan devam edebilmen için hesabına kaydedilir. Onları yalnızca sen görebilirsin, basılı tutarak istediğini silebilirsin ve hesabını sildiğinde hepsi kaldırılır. Plan isteklerinin kaydında yazdığın metin değil, metne geri çevrilemeyen karışık bir kod ve hazırlanan adımlar durur; planı silsen de bu kayıt 90 güne kadar kalır. Günlük plan sınırı adil kalsın diye istekleri, okunamaz hale getirilmiş cihaz kimliği ve ağ adresine göre de sayarız; bunlardan geri dönüp cihazına ulaşılamaz ve sayaçlar yaklaşık bir gün içinde silinir."
     }
   },
   "panic": {
     "headline": "Önce sen. Görev bekleyebilir.",
     "description": "Kendine zarar vermekten korkuyorsan ya da tehlikedeysen hemen 112'yi ara. Değilse acelemiz yok, aşağıdakiler senin için.",
-    "footer": "Unutma: Yalnız değilsin. Yardım istemekten çekinme.",
     "steps": {
       "pause": {
         "title": "Biraz durup nefes alalım",
@@ -281,32 +284,36 @@
         "body": "Güvendiğin bir arkadaşın, aile üyen ya da profesyonel bir destek hattı varsa, onlarla iletişime geçmeyi düşünebilirsin. İhtiyaç duyduğunda yardım istemek güçsüzlük değil, güç göstergesidir."
       }
     },
-    "callLine": "Ara: {{number}}"
+    "callLine": "Ara: {{number}}",
+    "callFailed": "Arama bu cihazda açılamadı. Başka bir telefondan {{number}} numarasını arayabilirsin."
   },
   "feedback": {
     "question": "Adımlar sana uygun muydu?",
     "helpful": "Tam kıvamında",
-    "tooLarge": "Adımlar fazla büyük",
-    "tooSmall": "Adımlar fazla küçük",
+    "tooLarge": "Fazla büyük",
+    "tooSmall": "Fazla küçük",
     "wrongTone": "Üslup tutmadı",
     "thanks": "Not aldım, teşekkürler."
   },
   "offline": {
-    "banner": "Minito'ya şu an ulaşılamıyor. Birazdan yeniden dene.",
-    "title": "Çevrimdışı Mod"
+    "banner": "Minito'ya şu an ulaşılamıyor. Birazdan tekrar dene.",
+    "title": "Çevrimdışı mod"
   },
   "errors": {
     "network": "Ağ hatası oluştu",
-    "unknown": "Bilinmeyen bir hata oluştu",
     "signInFailed": "Giriş yapılamadı",
-    "signOutFailed": "Çıkış yapılamadı",
-    "exportFailed": "Veri dışa aktarılamadı",
-    "deleteFailed": "Hesap silinemedi",
+    "signOutFailed": "Çıkış yapılamadı. Birazdan tekrar dene.",
+    "exportFailed": "Verilerin dışa aktarılamadı. Birazdan tekrar dene.",
+    "deleteFailed": "Silme tamamlanamadı. Birazdan tekrar dene.",
+    "sessionNotSaved": "Bu oturum içgörülerine kaydedilemedi. Telefonunda yer kalmamış olabilir.",
+    "pageTitle": "Sayfa açılamadı",
+    "page": "Adresi bir tarayıcıda açabilirsin:\n{{url}}",
+    "deleteUnconfirmed": "Hesabının silindiği doğrulanamadı. Bağlantını kontrol edip tekrar dene.",
     "sessionExpired": "Oturumunun süresi doldu. Lütfen yeniden giriş yap.",
     "cancelled": "İşlem iptal edildi"
   },
   "timer": {
-    "title": "Zamanlayıcı",
+    "title": "Sayaç",
     "start": "Başla",
     "pause": "Duraklat",
     "reset": "Sıfırla",
@@ -339,18 +346,19 @@
   "dashboard": {
     "guest": "Misafir",
     "welcome": "Merhaba",
-    "signOut": "Çıkış Yap",
+    "signOut": "Çıkış yap",
+    "menu": "Menü",
     "coreFeatureTitle": "Neyi erteliyorsun?",
     "coreFeatureSubtitle": "Yaz, sana küçük bir ilk adım çıkaralım."
   },
   "errorBoundary": {
     "title": "Bir şeyler ters gitti",
-    "message": "Bu ekranda beklenmedik bir hata oluştu. Hata raporlandı; tekrar denemek genellikle işe yarar.",
+    "message": "Bu ekranda beklenmedik bir hata oluştu. Tekrar denemek genellikle işe yarar.",
     "retry": "Tekrar dene"
   },
   "health": {
-    "backendDown": "Minito sunucusuna şu an ulaşılamıyor. Bağlantını kontrol et; bu sırada görevler çevrimdışı adımlarla bölünür.",
-    "aiDown": "AI servisi şu an yanıt vermiyor; görevler bu sırada çevrimdışı adımlarla bölünür.",
+    "backendDown": "Minito sunucusuna şu an ulaşılamıyor. Bağlantını kontrol et; bu sırada hazır adımlarla devam edebilirsin.",
+    "aiDown": "Yapay zekâ şu an yanıt vermiyor; bu sırada hazır adımlarla devam edebilirsin.",
     "retry": "Tekrar dene"
   },
   "settings": {
@@ -361,7 +369,7 @@
     "chime": "Bitiş sesi",
     "chimeHint": "Süre dolunca iki yumuşak nota",
     "endAlert": "Süre bitince haber ver",
-    "endAlertHint": "Başka bir uygulamadayken bildirim gelir",
+    "endAlertHint": "Minito açık değilken bildirim gelir",
     "onTime": "Tam vaktinde gelmesine izin ver",
     "language": "Dil",
     "support": "Destek",
@@ -373,35 +381,38 @@
     "account": "Hesap",
     "signOut": "Çıkış yap",
     "signOutConfirmTitle": "Çıkış yapılsın mı?",
-    "signOutConfirmMessage": "İstediğin zaman tekrar giriş yapabilirsin; görevlerin senkronize kalır.",
+    "signOutConfirmMessage": "İstediğin zaman tekrar giriş yapabilirsin; planların senkronize kalır.",
     "version": "Minito v{{version}}"
   },
   "planner": {
+    "delete": "Projeyi sil",
     "deleteTitle": "Bu proje silinsin mi?",
     "deleteMessage": "“{{title}}” ve adımları tüm cihazlarından silinsin mi?",
     "deleteHint": "Silmek için basılı tut",
     "emptyTitle": "Henüz proje yok",
     "emptyText": "Büyük hedeflerini projelere ayır; Minito sıradaki adımı hep önünde tutsun.",
-    "emptyAction": "Proje ekle",
+    "emptyAction": "Yeni proje",
+    "unsyncedTitle": "Projelerin henüz gelmedi",
+    "unsyncedText": "Başka cihazlarındaki projeler, bağlantı kurulunca burada görünür.",
     "suggest": "Minito'dan adım iste",
     "suggesting": "Adımlar hazırlanıyor…",
     "suggestNote": "Projen için ilk adımları önerir. Günlük plan hakkından birini kullanır.",
     "suggestLimited": "Şimdilik plan hakkın doldu. Adımları kendin ekleyebilirsin.",
-    "suggestUnavailable": "Şu an öneri alınamadı. Adımları kendin ekleyebilir ya da birazdan yeniden deneyebilirsin.",
+    "suggestUnavailable": "Şu an öneri alınamadı. Adımları kendin ekleyebilir ya da birazdan tekrar deneyebilirsin.",
     "title": "Planlayıcı",
     "activeProjects": "Aktif projeler",
     "newProject": "Yeni proje",
     "projectName": "Proje adı",
-    "projectNamePlaceholder": "Örn: Bitirme tezi",
+    "projectNamePlaceholder": "Örn. Bitirme tezi",
     "color": "Renk",
-    "suggestionsTitle": "Önerilen görevler (eklemek için dokun):",
-    "subtasks": "Alt görevler",
-    "subtaskPlaceholder": "Yeni görev ekle…",
+    "suggestionsTitle": "Önerilen adımlar (eklemek için dokun):",
+    "subtasks": "Adımlar",
+    "subtaskPlaceholder": "Yeni adım ekle…",
     "create": "Proje oluştur",
     "nextStep": "Sonraki adım",
     "due": "Bitiş: {{date}}",
-    "addSubtask": "Alt görev ekle",
-    "removeSubtask": "{{title}} görevini kaldır",
+    "addSubtask": "Adım ekle",
+    "removeSubtask": "{{title}} adımını kaldır",
     "colors": {
       "purple": "Mor",
       "green": "Yeşil",
@@ -422,21 +433,21 @@
     "saveFailed": "Adın kaydedilemedi. Lütfen tekrar dene."
   },
   "tasks": {
-    "recentTitle": "Son görevler",
-    "emptyTitle": "Henüz görev yok",
+    "recentTitle": "Son planlar",
+    "emptyTitle": "Henüz plan yok",
     "progress": {
       "title": "Minito üzerinde çalışıyor",
       "analyzing": "Yazdığın okunuyor…",
       "generating": "Küçük adımlar bulunuyor…",
       "finalizing": "Kolay bir başlangıç seçiliyor…"
     },
-    "empty": "Parçaladığın görevler seni burada bekleyecek.",
+    "empty": "Yaptığın planlar seni burada bekleyecek.",
     "stepsProgress": "{{done}}/{{total}} adım",
     "completed": "Tamamlandı",
     "syncError": "Geçmiş yüklenemedi.",
     "retry": "Tekrar dene",
     "longPressHint": "Silmek için basılı tut",
-    "deleteTitle": "Bu görev silinsin mi?",
+    "deleteTitle": "Bu plan silinsin mi?",
     "deleteMessage": "Tüm cihazlarından kaldırılacak.",
     "deleteFailed": "Silinemedi. Lütfen tekrar dene.",
     "rateLimited": "Saatlik sınıra ulaştın. Biraz sonra tekrar dene.",
@@ -447,9 +458,12 @@
       "daysAgo": "{{count}} gün önce"
     },
     "seeAll": "Tümünü gör",
-    "historyTitle": "Görev geçmişi",
-    "historyUnavailable": "Geçmişin şu an yüklenemedi. Görevlerin güvende; birazdan tekrar dene.",
-    "loadMoreFailed": "Eski görevler yüklenemedi.",
+    "historyTitle": "Plan geçmişi",
+    "historyUnavailable": "Planların güvende. Birazdan tekrar dene.",
+    "loadMoreFailed": "Eski planlar yüklenemedi.",
+    "refreshFailed": "Liste yenilenemedi.",
+    "failedTitle": "Plan hazırlanamadı",
+    "failedMessage": "Yazdığın burada duruyor. Tekrar deneyebilir ya da başka sözlerle yazabilirsin.",
     "refusedTitle": "Bunu adımlara bölemiyorum",
     "refusedMessage": "Yazılış biçimindeki bir şey Minito'nun yardım edebileceği alanın dışında kalıyor. Görevi başka bir şekilde anlatmayı dener misin?",
     "limit": {
@@ -466,7 +480,8 @@
     }
   },
   "audio": {
-    "title": "Odak Sesleri",
+    "title": "Odak sesleri",
+    "playing": "Odak sesleri, çalıyor: {{name}}",
     "tracks": {
       "deep_brown": {
         "name": "Derin kahverengi",
@@ -497,8 +512,8 @@
         "description": "Sözsüz, sakin müzik"
       }
     },
-    "playHint": "Bu ambiyansı çalar",
-    "pauseHint": "Bu ambiyansı duraklatır",
+    "playHint": "Bu sesi çalar",
+    "pauseHint": "Bu sesi duraklatır",
     "longPressHint": "Basılı tutmak sesi duraklatır ya da sürdürür"
   },
   "stats": {
@@ -529,7 +544,7 @@
     "start": "Başlat",
     "focusSession": "ODAK OTURUMU",
     "duration": "SÜRE",
-    "ambience": "AMBİYANS",
+    "sound": "SES",
     "mute": "Sessiz",
     "durationOption": "{{count}} dk",
     "minDuration": "En az 10 saniye seç."
@@ -537,13 +552,14 @@
   "sessionComplete": {
     "subtitle": "“{{task}}” için odaklandın",
     "undisturbed": "Telefonu hiç eline almadın.",
-    "taskDone": "Görev tamamlandı",
+    "taskDone": "Bunu bitirdim",
     "more": "5 dakika daha",
     "later": "Sonra devam ederim"
   },
   "notifications": {
-    "sessionEnd": "Oturum bitişi",
-    "sessionEndSilent": "Oturum bitişi, sessiz",
+    "sessionEnd": "Süre bitişi",
+    "sessionEndSilent": "Süre bitişi, sessiz",
+    "stepTimeUp": "Bu adım için ayırdığın süre bitti.",
     "timeUp": "Süre doldu",
     "focused": "{{duration}} odaklandın.",
     "offerTitle": "Süre bitince haber vereyim mi?",
@@ -569,6 +585,10 @@
     "thisMorning": "Bu sabah",
     "once": "Bir kez hatırlatır, sonra susar.",
     "remove": "Hatırlatmayı kaldır",
+    "failedTitle": "Hatırlatma kurulamadı",
+    "needsAccess": "Hatırlatabilmem için bildirimlere izin vermen gerekiyor.",
+    "removeFailedTitle": "Hatırlatma kaldırılamadı",
+    "tryAgain": "Bir şeyler ters gitti. Birazdan tekrar dene.",
     "pushTitle": "Hatırlatmamı istemiştin",
     "pushBody": "Sıradaki küçük adımın hazır."
   },
@@ -657,10 +677,11 @@
   "aiConsent": {
     "title": "Planını yapay zekâ hazırlıyor",
     "message": "Sana özel adımlar için yazdığın metin OpenAI'ye gönderilir. Bir adımda takılırsan o adım ve seçtiğin neden de gönderilir. Adın ve e-posta adresin gönderilmez. İzin vermezsen Minito hazır, genel adımlarla çalışır.",
-    "changeLater": "Seçimini Gizlilik ve Veri ekranından istediğin zaman değiştirebilirsin.",
+    "changeLater": "Seçimini Gizlilik ve veri ekranından istediğin zaman değiştirebilirsin.",
     "allow": "İzin ver",
-    "decline": "Hazır adımlar",
+    "decline": "Hazır adımlarla başla",
     "notNow": "Şimdi değil",
+    "saveFailed": "Seçimin kaydedilemedi, bir şey değişmedi. Birazdan tekrar dene.",
     "setting": "Yapay zekâ ile kişisel plan"
   },
   "passwordReset": {

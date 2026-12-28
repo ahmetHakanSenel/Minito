@@ -94,11 +94,15 @@ export async function sendUsage(): Promise<void> {
   }
 }
 
-/** Switched off, nothing more is noted, and what was still waiting is thrown away. */
-export async function setUsageReports(isOn: boolean): Promise<void> {
+/**
+ * Switched off, nothing more is noted, and what was still waiting is thrown away. False when the
+ * choice could not be saved, in which case the earlier one still stands.
+ */
+export async function setUsageReports(isOn: boolean): Promise<boolean> {
   const key = accountKey(FILE);
-  await inTurn(async () => {
-    await updatePreferences({ usageReports: isOn });
+  return inTurn(async () => {
+    if (!(await updatePreferences({ usageReports: isOn }))) return false;
     if (!isOn && key) await removeJson(key);
+    return true;
   });
 }

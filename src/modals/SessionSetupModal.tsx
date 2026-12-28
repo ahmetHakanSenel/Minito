@@ -77,6 +77,16 @@ function StartButton({ onPress, disabled }: { onPress: () => void; disabled: boo
 // SESSION SETUP MODAL
 // ============================================================================
 
+/** What the sheet is drawn over; see BehindDashboard. */
+export function BehindSessionSetup({ children }: { children: React.ReactNode }) {
+  const { isOpen } = useSessionSetup();
+  return (
+    <View style={styles.behind} importantForAccessibility={isOpen ? 'no-hide-descendants' : 'auto'}>
+      {children}
+    </View>
+  );
+}
+
 /**
  * Built once, a moment after the planner, and merely shown on the tap. Three wheels are some
  * hundred and twenty rows: created on the tap itself, they kept the finger waiting for a second.
@@ -99,6 +109,8 @@ export function SessionSetupModal() {
     setDurationSec(seconds);
   }, []);
   const [trackId, setTrackId] = useState<string | null>(null);
+  // Held from the press until the sheet opens again: it can still be tapped while it fades.
+  const isStartingRef = useRef(false);
   const [now, setNow] = useState(() => Date.now());
   const is24Hour = useIs24Hour();
 
@@ -116,6 +128,7 @@ export function SessionSetupModal() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a cancelled choice is dropped
     chooseDuration(getPreferences().sessionSeconds);
     if (!visible) return;
+    isStartingRef.current = false;
     beginSession();
     setNow(Date.now());
     setTrackId(isPlaying ? (currentTrack?.id ?? null) : null);
@@ -130,8 +143,14 @@ export function SessionSetupModal() {
     sessionSetup.close();
   }, [endSession]);
 
-  // The planner going away takes its sheet with it.
-  useEffect(() => sessionSetup.close, []);
+  // The planner going away takes its sheet with it, and the sound that was being tried out.
+  useEffect(
+    () => () => {
+      if (sessionSetup.isOpen()) void endSession();
+      sessionSetup.close();
+    },
+    [endSession]
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -162,7 +181,6 @@ export function SessionSetupModal() {
   );
 
   const offerEndAlert = useOfferEndAlert();
-  const isStartingRef = useRef(false);
   const handleStart = useCallback(async () => {
     const seconds = Math.max(MIN_SESSION_SEC, durationRef.current);
     void updatePreferences({ sessionSeconds: seconds });
@@ -170,7 +188,6 @@ export function SessionSetupModal() {
     // Asks once in the app's life, before the clock starts, so no session time is spent on it.
     isStartingRef.current = true;
     await offerEndAlert().catch(() => {});
-    isStartingRef.current = false;
     // The chosen ambience is already playing; the session keeps it until it ends.
     sessionSetup.close();
     router.push({
@@ -209,7 +226,7 @@ export function SessionSetupModal() {
             </View>
             <TouchableOpacity
               onPress={handleClose}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
@@ -217,7 +234,7 @@ export function SessionSetupModal() {
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.taskTitle} numberOfLines={2}>
+          <Text style={styles.taskTitle} numberOfLines={2} accessibilityRole="header">
             {task?.title}
           </Text>
 
@@ -238,7 +255,10 @@ export function SessionSetupModal() {
                     accessibilityRole="button"
                     accessibilityState={{ selected: isActive }}
                   >
-                    <Text style={[styles.presetText, isActive && styles.presetTextActive]}>
+                    <Text
+                      style={[styles.presetText, isActive && styles.presetTextActive]}
+                      maxFontSizeMultiplier={1.6}
+                    >
                       {t('session.durationOption', { count: minutes })}
                     </Text>
                   </TouchableOpacity>
@@ -268,7 +288,7 @@ export function SessionSetupModal() {
           {/* Ambience */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{t('session.ambience')}</Text>
+              <Text style={styles.sectionTitle}>{t('session.sound')}</Text>
             </View>
 
             <ScrollView
@@ -286,6 +306,7 @@ export function SessionSetupModal() {
                 <TrackChip
                   key={track.id}
                   label={t(`audio.tracks.${track.id}.name`)}
+                  hint={t(`audio.tracks.${track.id}.description`)}
                   active={trackId === track.id}
                   onPress={() => handleTrackSelect(track.id)}
                   icon={<SoundArt track={track} size={24} radius={8} isPlaying={false} />}
@@ -304,19 +325,22 @@ export function SessionSetupModal() {
 
 type TrackChipProps = {
   label: string;
+  /** What the sound is like, and whether it needs headphones. */
+  hint?: string;
   active: boolean;
   onPress: () => void;
   icon: React.ReactNode;
   accent?: string;
 };
 
-function TrackChip({ label, active, onPress, icon, accent = '#8B5CF6' }: TrackChipProps) {
+function TrackChip({ label, hint, active, onPress, icon, accent = '#8B5CF6' }: TrackChipProps) {
   return (
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.8}
       style={[styles.trackChip, active && { borderColor: accent, backgroundColor: `${accent}26` }]}
       accessibilityRole="button"
+      accessibilityHint={hint}
       accessibilityState={{ selected: active }}
     >
       {icon}
@@ -332,6 +356,9 @@ function TrackChip({ label, active, onPress, icon, accent = '#8B5CF6' }: TrackCh
 // ============================================================================
 
 const styles = StyleSheet.create({
+  behind: {
+    flex: 1,
+  },
   layer: {
     ...StyleSheet.absoluteFill,
     zIndex: 200,
@@ -396,6 +423,8 @@ const styles = StyleSheet.create({
   },
   preset: {
     flex: 1,
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 10,
     borderRadius: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
@@ -408,6 +437,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(139, 92, 246, 0.5)',
   },
   presetText: {
+    textAlign: 'center',
     fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.6)',
@@ -430,6 +460,7 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   trackChip: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

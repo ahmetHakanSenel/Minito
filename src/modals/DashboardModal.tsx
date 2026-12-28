@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../features/auth/controller/AuthContext';
 import { haptics } from '../lib/ui/haptics';
 import { homeMenu, useHomeMenuOpen } from '../lib/ui/homeMenu';
+import { useIsSheetOpen } from '../lib/ui/openSheets';
 import { useReveal } from '../lib/ui/useReveal';
 
 const CARD_GAP = 12;
@@ -30,6 +31,26 @@ const ACTIONS: { screen: MenuScreen; icon: LucideIcon; label: string }[] = [
 
 interface DashboardModalProps {
   onNavigate: (screen: MenuScreen) => void;
+}
+
+/**
+ * What the menu is drawn over. Android's screen reader would otherwise walk on into the screen
+ * that nobody can see; iOS keeps to the menu by itself. A component of its own, so that opening
+ * the menu does not redraw what is inside.
+ */
+export function BehindDashboard({ children }: { children: React.ReactNode }) {
+  const isMenuOpen = useHomeMenuOpen();
+  // The reminder question comes up over the same screen.
+  const isSheetOpen = useIsSheetOpen();
+  const isCovered = isMenuOpen || isSheetOpen;
+  return (
+    <View
+      style={styles.behind}
+      importantForAccessibility={isCovered ? 'no-hide-descendants' : 'auto'}
+    >
+      {children}
+    </View>
+  );
 }
 
 /**
@@ -122,7 +143,10 @@ export const DashboardModal: React.FC<DashboardModalProps> = ({ onNavigate }) =>
                 accessibilityLabel={t(label)}
               >
                 <Icon size={26} color="#FFFFFF" strokeWidth={1.75} />
-                <Text style={styles.actionLabel}>{t(label)}</Text>
+                {/* Past this a name no longer fits its tile and breaks in the middle. */}
+                <Text style={styles.actionLabel} maxFontSizeMultiplier={1.4}>
+                  {t(label)}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -133,6 +157,9 @@ export const DashboardModal: React.FC<DashboardModalProps> = ({ onNavigate }) =>
 };
 
 const styles = StyleSheet.create({
+  behind: {
+    flex: 1,
+  },
   // Opaque: at anything less, the words of the screen underneath showed through the tiles.
   overlay: {
     ...StyleSheet.absoluteFill,
@@ -166,9 +193,9 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.55)',
   },
   closeButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',

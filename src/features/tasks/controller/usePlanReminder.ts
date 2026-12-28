@@ -21,6 +21,23 @@ import { useOfferOnTime } from '../../settings/useEndAlert';
 type Due = { at: number; isToday: boolean };
 const dueAt = (at: number): Due => ({ at, isToday: isSameDay(at, Date.now()) });
 
+/** Goes to the phone's settings, and is done once the person is back. */
+async function visitSettings(): Promise<void> {
+  let stopListening = () => {};
+  const isBack = new Promise<void>((resolve) => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') resolve();
+    });
+    stopListening = () => subscription.remove();
+  });
+  try {
+    await Linking.openSettings();
+    await isBack;
+  } finally {
+    stopListening();
+  }
+}
+
 /** The reminder of the plan on the home screen: when it is due, and setting or removing it. */
 export function usePlanReminder(plan: ActiveSession | null) {
   const { t } = useTranslation();
@@ -38,9 +55,15 @@ export function usePlanReminder(plan: ActiveSession | null) {
       setAvailable(access !== 'unavailable');
       setDue(at !== null && at > Date.now() ? dueAt(at) : null);
     };
-    read().catch(() => {});
+    const refresh = () => void read().catch(() => {});
+    refresh();
+    // "Tomorrow" becomes "today", and what was due passes, while the app is in the background.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
     return () => {
       cancelled = true;
+      subscription.remove();
     };
   }, [plan]);
 
@@ -60,30 +83,51 @@ export function usePlanReminder(plan: ActiveSession | null) {
   const set = useCallback(
     async (at: number) => {
       if (!plan) return;
-      const access = await notificationAccess();
-      if (access === 'blocked') {
-        const goThere = await dialog.confirm({
-          title: t('notifications.blockedTitle'),
-          message: t('notifications.blockedText'),
-          confirmLabel: t('notifications.openSettings'),
-          cancelLabel: t('common.cancel'),
-        });
-        if (goThere) await Linking.openSettings();
+      // The sheet has closed by now, so a reminder that was not set has to be said: silence reads
+      // as a promise to remind.
+      try {
+        const access = await notificationAccess();
+        if (access === 'blocked') {
+          const goThere = await dialog.confirm({
+            title: t('notifications.blockedTitle'),
+            message: t('notifications.blockedText'),
+            confirmLabel: t('notifications.openSettings'),
+            cancelLabel: t('common.cancel'),
+          });
+          if (!goThere) return;
+          await visitSettings();
+          // The time was already chosen. With notifications allowed there is nothing left to ask.
+          if ((await notificationAccess()) !== 'granted' || at <= Date.now()) return;
+        } else if (access !== 'granted' && !(await requestNotificationAccess())) {
+          await dialog.alert({
+            title: t('reminder.failedTitle'),
+            message: t('reminder.needsAccess'),
+          });
+          return;
+        }
+        await setPlanReminder(plan, at);
+      } catch {
+        await dialog.alert({ title: t('reminder.failedTitle'), message: t('reminder.tryAgain') });
         return;
       }
-      if (access !== 'granted' && !(await requestNotificationAccess())) return;
-      await setPlanReminder(plan, at);
       setDue(dueAt(at));
       void trackUsage('reminder_set');
-      await offerOnTime();
+      await offerOnTime().catch(() => {});
     },
     [dialog, offerOnTime, plan, t]
   );
 
   const remove = useCallback(async () => {
-    setDue(null);
-    await clearPlanReminder();
-  }, []);
+    try {
+      await clearPlanReminder();
+      setDue(null);
+    } catch {
+      await dialog.alert({
+        title: t('reminder.removeFailedTitle'),
+        message: t('reminder.tryAgain'),
+      });
+    }
+  }, [dialog, t]);
 
   return { isAvailable, due, set, remove };
 }
