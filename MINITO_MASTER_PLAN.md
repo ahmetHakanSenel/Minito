@@ -164,7 +164,7 @@ Bir istek dört bütçeye birden sığmalı. Biri doluysa hiçbirinden düşülm
 | 30. gün geri dönüş | | ≥ %8 |
 | Çökmesiz oturum | | ≥ %99,5 |
 
-**Durum (26 Aralık 2026):** olay kaydı yazıldı ve test edildi, canlıya alınmadı (göç 020). Yedi olay var: uygulama açıldı, ilk adım görüldü, ilk adım bitti, plan bitti, oturum bitti, hatırlatma kuruldu, hatırlatmaya dokunuldu. Üstteki ölçülerin sorguları `docs/ops/telemetry-queries.sql` içinde 8, 9 ve 10 numara. "Açılış" ölçümde girişten sonraki ilk andır, çünkü giriş yapmamış birini kimseye bağlamıyoruz. Çökme ölçümü Sentry hesabını bekliyor.
+**Durum (28 Aralık 2026):** olay kaydı canlıda (göç 020), 90 günlük temizlik işi henüz kurulmadı. Yedi olay var: uygulama açıldı, ilk adım görüldü, ilk adım bitti, plan bitti, oturum bitti, hatırlatma kuruldu, hatırlatmaya dokunuldu. Üstteki ölçülerin sorguları `docs/ops/telemetry-queries.sql` içinde 8, 9 ve 10 numara. "Açılış" ölçümde girişten sonraki ilk andır, çünkü giriş yapmamış birini kimseye bağlamıyoruz. Çökme ölçümü Sentry hesabını bekliyor.
 
 **Gizlilik kuralı:** olaylar kendi Supabase projemize gider. Görev metni asla kaydedilmez. Reklam izleyicisi yok. İzin ve politika metni yayından önce hazır olur.
 
