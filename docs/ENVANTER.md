@@ -563,7 +563,7 @@ Kod okunarak bulundu. **Düzeltildi.** Testte ya da kodda doğrulandı:
 
 - **M145:** Misafirin planları silinmişken "Hesap silinemedi" denmiyor. Çıkış yarım kaldıysa ya da silindiği doğrulanamadıysa ekran bunu söylüyor.
 - **M130:** iPhone'da ekran okuyucu çarkın değerini yüzde değil sayı olarak okuyor.
-- **M131:** Büyük yazı boyutunda çarkın rakamları yerinden kaymıyor.
+- **M131:** Büyük yazı boyutunda çarkın rakamları yerinden kaymıyor. Seçili satırın bandı rakamlardan 4 birim yukarıdaydı, artık tam ortasında (28 Aralık, emülatörde ölçüldü).
 - **M129:** 360'tan dar ekranda üç çark ve birimleri daralıyor, kırpılmıyor.
 - **M132, M087:** Telefonun saati geri alınırsa X süreyi sormadan atmıyor.
 - **M134:** Telefon yan yatıkken de "Geçen süren kaydedilir" ve "Duraklatıldı" okunuyor.

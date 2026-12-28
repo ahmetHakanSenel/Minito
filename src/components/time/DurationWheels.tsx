@@ -84,7 +84,9 @@ export function DurationWheels({ value, onChange, onTurning, maxHours }: Duratio
         isByHandRef.current = true;
       }}
     >
-      <View pointerEvents="none" style={styles.window} />
+      <View pointerEvents="none" style={styles.windowFrame}>
+        <View style={styles.window} />
+      </View>
       {maxHours !== undefined ? (
         <>
           <Wheel
@@ -224,12 +226,14 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: '#12121C',
   },
+  // Centred by layout: `top: '50%'` leaves out the well's own padding, which put the window that
+  // much above the numbers.
+  windowFrame: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
   window: {
-    position: 'absolute',
-    left: 8,
-    right: 8,
-    top: '50%',
-    marginTop: -ROW_HEIGHT / 2,
     height: ROW_HEIGHT,
     borderRadius: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.07)',
